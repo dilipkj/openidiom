@@ -1,0 +1,59 @@
+# Sayso policy: what Sayso may read, mask, do and send, and where page text may go.
+# Every value below is the built-in default, except the example viewer role at the end,
+# which applies only after setRole('viewer'). So the file changes nothing until you edit it.
+# Lists replace the defaults; they do not add to them.
+# Quote CSS selectors, anything starting with #, and any value that holds ": ".
+# Quick check: node scripts/check-policy.mjs sayso.policy.yaml (the SDK's parsePolicy is the authority).
+
+version: 1
+enabled: true            # kill switch: false stops every ask before anything is read
+mode: act                # show: point, speak and navigate only. act: may also fill fields and press buttons
+verbs: [go, fill, press, highlight, say, finding, ink, view]
+
+# What may be read
+may_read: ["*"]          # page ids, URL globs, or "*"
+never_read: []           # pages never sent to a model, such as [billing]. Wins over may_read
+off_limits:              # CSS selectors and control ids that are never read or touched
+  - "input[type=password]"
+  - '[autocomplete^="cc-"]'
+  - '[data-sayso="off"]'
+  - "[data-private]"
+redact: [card, ssn, secret]   # masked in the page before text leaves it. Also: email, phone, or a pattern like '/ACCT-\d{6}/g'
+
+# What may be done
+needs_say_so: [send, delete, pay, submit, share, change, export]   # control ids or intents that wait for approval
+click_only: [pay, delete]     # approval by click only. A spoken or typed yes is refused
+never: []                     # control ids or intents Sayso never touches, such as [bulk-email]
+
+navigation:
+  same_origin: true      # links to other sites are blocked
+  needs_say_so: [log out, logout, sign out, delete, remove, unsubscribe, checkout, buy, pay, cancel]
+  never: ["javascript:*", "data:*", "blob:*", "file:*"]
+
+# Where page text may go. Narrow this before release: your own server's host behind the proxy,
+# api.anthropic.com for a person's own Claude key, "on-device" for the browser's built-in model.
+model_hosts: ["*"]
+
+sites:                   # the Chrome extension only. An empty allow list means every site not blocked
+  allow: []
+  block: []
+
+# How much one answer may do
+say_max_words: 14
+limits:
+  highlights: 3
+  findings: 3
+  inks: 2
+  hops: 2                # moves to pages not yet read, per ask
+  prompt_chars: 24000    # passage text sent per plan
+
+# The audit trail
+trail:
+  keep_days: 30
+  ask_text: true         # false keeps only a hash of the ask
+  quote_text: false      # true stores quote text as well as its hash
+
+# Roles: setRole('viewer') merges a role over the base. Lists replace, maps merge one level.
+roles:
+  viewer:
+    mode: show

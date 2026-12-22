@@ -1,0 +1,200 @@
+# SDK reference
+
+`Sayso.init`, the handle it returns, its events and the adapter underneath. The contract behind all of it is `packages/sdk/src/types.ts` in the Sayso source repository, which is not public yet. Nothing is on npm yet: use this skill's `assets/sayso.js` and `assets/sayso-server.mjs`. The `@sayso/...` imports below need a checkout; with the script, the same names are on `window.Sayso`.
+
+## Contents
+
+1. Packages and builds
+2. `Sayso.init(config)`
+3. The handle
+4. Events and the ask result
+5. Approval cards and outcomes
+6. Lines the app speaks
+7. Views and findings
+8. Instant commands
+9. Your own UI or a custom adapter
+10. Trail and export helpers
+11. Look and feel
+
+## 1. Packages and builds
+
+| Import | What it holds |
+|---|---|
+| `@sayso/sdk` | The engine: policy, gate, planner, runner (`createSayso`), trail, export. No DOM and no Node APIs, so it runs in a page, a service worker, Node or a Worker |
+| `@sayso/sdk/web` | The browser layer: page reader, marks, orb, bar, voice, DOM adapter, `init`, `registerWebMCP` |
+| `@sayso/sdk/providers` | `anthropic`, `openaiCompatible`, `gemini`, `proxy`, `onDevice`, `mock`, `listModels` |
+| `@sayso/server` | `createSaysoHandler`, the key proxy that re-runs the gate |
+
+To build them from a checkout of the repository:
+
+- `node scripts/build-sdk.mjs` writes `packages/sdk/dist/sayso.js` (one script, global `Sayso`: engine, web layer and the fetch-based providers, without the Anthropic SDK), `sayso.esm.js` and `sayso-engine.esm.js`.
+- `node scripts/build-server.mjs` writes `packages/server/dist/sayso-server.mjs`. Run it with `node packages/server/dist/sayso-server.mjs` (default `127.0.0.1:8787`).
+
+The engine and the browser layer have no runtime dependencies. Only the `anthropic` provider and the server import `@anthropic-ai/sdk`.
+
+## 2. `Sayso.init(config)`
+
+Wires the DOM adapter, the bar, voice, marks and the runner, and returns the handle. In the script build it is `window.Sayso.init`; from a bundler, `import * as Sayso from '@sayso/sdk/web'`. The config has four groups of fields.
+
+**The app.**
+
+| Field | Notes |
+|---|---|
+| `app` | One line describing the app. It goes into the prompt |
+| `pages` | An array, or a function returning one: `{ id, name, about?, url?, aliases?, prefix?, title? }`. Ids use letters, digits and hyphens. `aliases` are lower-case spoken names for "open ...". `prefix` is the passage id prefix for this page's unmarked text (default `P`) |
+| `current()` | Id of the page on screen |
+| `go(id)` | Navigates with the app's own router. May return a promise. Sayso then waits up to 1.5 s for `current()` to match |
+| `read(pageId)` | Optional. Passages of a page that is not on screen, `{ id, text, heading? }[]`, so the model can see it without a page move. Without it such pages are "not loaded" |
+| `controls` | An array, or a function returning one. See below |
+| `root` | Where the current page is read. Default `[data-sayso-read]`, then `main`, then the body |
+| `scroller` | The element that scrolls, when it is not the document |
+| `back()` | Optional. The app's own back. Default: the pages Sayso visited |
+| `showView(view)` | Optional. Draws a saved view. Left out, a small built-in panel shows it |
+
+Passages come from `[data-sayso-passage]` elements when the page has them (the attribute value is the id; an empty value gets the next free id; a repeated id is read once). Otherwise the reader walks the root: text grouped by block, a table row as one passage (cells joined with ` | `), runs of short list items merged (joined with ` • `), blocks over about 600 characters split at sentence ends, ids `P1, P2, ...` in document order. It skips scripts, styles, hidden elements, field values, anything matching the policy's `off_limits`, and Sayso's own UI (`[data-sayso-ui]`). Each passage keeps the nearest heading above it; `data-sayso-heading="..."` on an element sets one by hand. Passages on screen rank higher, navigation chrome lower.
+
+**Controls.** `{ id, page, kind, label, about?, intent?, options?, risk }` plus `el` (a CSS selector, an element, or a function that finds it), an optional `ring` (where the outline goes when Sayso fills it), and functions where the plain behavior is not enough. With only `el`, fill sets the value and sends `input` and `change`, a toggle sets `checked` (or clicks a switch), and run clicks it.
+
+| Function | Kinds | Does |
+|---|---|---|
+| `get()` | field, choice, toggle | Current value: text, or `true` / `"on"` for a toggle that is on |
+| `set(value)` | field, choice, toggle | Sets it, visibly. Text for a field or choice, a boolean for a toggle |
+| `ready()` | button | When the control cannot run now, the reason as a sentence; empty when it can. It becomes `notReady`, goes into the prompt, and is spoken when a press is blocked. It is read with the snapshot, before the answer's own fills, so do not make it depend on a field the same answer fills |
+| `describe()` | `asks`, `clickOnly` | What would run, with real values: part or all of an `ApprovalInfo`. Default: title "`<label>`?", detail from `about` and the other values on the page, snap from those values |
+| `run()` | button | Does it, only after approval for a control that asks. May return a `RunOutcome`. Default: clicks `el` |
+
+`intent` is one word the policy can name (`change`, `send`, `delete`, `pay`, `filter`, `export`). `risk` is `runs`, `asks` or `clickOnly`; the policy can make it stricter, never looser. `options` lists a choice's values (read from a `select` when left out). While `run()` is working, `sayso.adapter.running(id)` is true, so the app can tell Sayso's click from the person's.
+
+**The runner.**
+
+| Field | Default | Notes |
+|---|---|---|
+| `provider` | required | A `Provider`, `null`, or a function returning one (or a promise of one) per ask. `null` means the offline matcher |
+| `policy` | built-in defaults | A policy object or the text of a policy file |
+| `role` | none | Selects `roles.<name>` in the policy |
+| `actor` | `"local"` | Who is asking, written to the trail |
+| `trail` | this browser's `localStorage`, else memory | A `TrailStore` (`localStorageStore(key)`, `memoryStore()` or your own) |
+| `name` | `"Sayso"` | The assistant's name in the prompt |
+| `lines` | built-in | Override any line the app speaks (section 6) |
+
+`createSayso` (section 9) also takes `offlineFallback` (default on), `maxTokens` and `now`.
+
+**The bar and voice.**
+
+| Field | Notes |
+|---|---|
+| `voice` | `{ speak?, handsFree?, lang? }`. `speak: false` starts with spoken replies off; `handsFree: false` hides the hands-free toggle; `lang` defaults to the page's `lang` |
+| `features` | `{ mic, handsFree, voice, themes, trail }`, each on unless set to false. `mic` covers the button and hold Space |
+| `chips` | Suggested asks per page id; the key `"*"` covers pages with none |
+| `theme` | `honey` (default), `aurora`, `ocean`, `blossom`, `moss`, `graphite` |
+| `placeholder`, `position` | Input hint; `'center'` or `'right'` |
+| `mount` | The bar's host element. Default: a new element at the end of the body |
+| `storageKey` | Prefix for what the layer keeps in `localStorage` (theme, voice choice, recent asks). Default `sayso` |
+
+## 3. The handle
+
+| Member | Does |
+|---|---|
+| `ask(text, { via? })` | Runs one ask, typed or voice. Always resolves with an `AskResult`; nothing throws out of it. A new ask stops the running one and drops any open approval card |
+| `perform(action, { via? })` | Runs one action from outside the planner under the same gate and trail, for example from a WebMCP tool. Resolves with the `Decision` |
+| `personPress(controlId)` | The person pressed an `asks` control by hand: the same card, marked "Please confirm" |
+| `decide(approve, how)` | `how` is `'click'` or `'word'`. Call it only from the person's own click or word. A word on a `clickOnly` card is refused |
+| `stop()` | Stops the running ask and hushes speech |
+| `on(event, fn)` | Subscribes. Returns an unsubscribe function |
+| `setPolicy(policy)` | Returns `{ ok, errors }`. A policy with errors is not applied |
+| `setRole(role)` | Switches role, or clears it with `undefined` |
+| `policy`, `pending`, `history`, `findings`, `views`, `trail`, `busy` | Read-only state: the resolved policy, the open card, the last turns, kept findings, saved views, the trail, whether an ask is running |
+| `bar`, `adapter`, `destroy()` | `Sayso.init` only: the bar, the DOM adapter, and a teardown that removes the bar, marks and listeners |
+
+## 4. Events and the ask result
+
+| Event | Payload |
+|---|---|
+| `state` | `{ state, ask?, box?, label? }`. States: idle, listening, thinking, going, landed, speaking, ask, done, cant |
+| `heard` | `{ text, final }` from the microphone |
+| `say` | `{ id, ask, text, source: 'model' \| 'app' }`. `app` when the app replaced the model's line |
+| `hush` | Speech stopped |
+| `action` | `{ ask, ms, decision }` for every gated line |
+| `approval` | `{ card }`, or `{ card: null }` when it closes |
+| `finding` | A `Finding` |
+| `view` | A `SavedView` |
+| `trail` | Each `TrailEntry` as it is written |
+| `status` | `{ text }` for the status line |
+| `done` | The `AskResult` |
+| `error` | `{ message, code? }` |
+
+`AskResult` fields: `id, ask, via, instant?, said[], pointed[]` (passage ids), `pages[]` (visited, starting where the ask began), `verified, blocked, went, acted, asked, views, firstHighlightMs, ms, hops, engine, stop, usage?, allowance?, decisions[]`. `stop` is `end`, `max_tokens`, `refusal`, `aborted`, `instant`, `policy`, `offline`, `error` or `stopped`.
+
+## 5. Approval cards and outcomes
+
+`ApprovalInfo` (from `describe()`): `{ title, detail, snap, askLine?, noLine? }`. `snap` is any string that changes whenever what would run changes; on approve it is compared again and a change asks again. `askLine` is spoken when the card appears ("Ready to save the Acme renewal. Approve?"), `noLine` on decline.
+
+`ApprovalCard` (the `approval` event): `{ id, kind: 'control' | 'go', target, by: 'sayso' | 'you', title, detail, note, clickOnly }`. `kind: 'go'` is a navigation that needs a say-so, such as a log out link.
+
+`RunOutcome` (from `run()`): `{ say?, receipt?, passage? }`. The app speaks `say` itself, keeps `receipt` as a finding, and `passage` names where the result now shows.
+
+## 6. Lines the app speaks
+
+Override any of them with `lines`: `off`, `siteBlocked`, `nothingToRead`, `hostBlocked`, `noModel`, `allowanceOut`, `refused`, `failed`, `notFound`, `declined`, `approveAsk`, `clickOnlyNote`, `approveNote`, `changedNote`, `notReady`, `offline`, `goAsk`. Keep them short and plain; they are spoken.
+
+## 7. Views and findings
+
+A finding is `{ id, ask, passage, page, claim, at, receipt? }`, always tied to a passage.
+
+A view is text only, never markup, in one of seven kinds:
+
+| Kind | Body |
+|---|---|
+| table | `columns`, `rows: [{ cells, chunk }]` |
+| timeline | `items: [{ when, what, chunk }]` in date order |
+| steps | `items: [{ title, detail, chunk }]` |
+| checklist | `items: [{ text, chunk }]` |
+| numbers | `items: [{ label, value, note, chunk }]` |
+| bars | `items: [{ label, value, display, chunk }]` |
+| cards | `items: [{ title, detail, chunk }]` |
+
+Caps: 40 rows, 8 columns, 200 characters a cell. A row citing an unknown passage keeps its text and loses the citation (counted as `dropped`). A saved view adds `id, ask, at`. Draw views from these shapes with `textContent`, give each row a link back to its passage, and store them where the app stores user data. Views saved in shared storage are visible to everyone who can read it: say so.
+
+## 8. Instant commands
+
+Matched locally, no model, about a millisecond, logged as `instant`: scroll down or up (a bit), page down or up, again or more, top, bottom, next or previous section, section N, clear, stop or quiet, go back, and open, go to or show a page by name or alias. While a card is open: yes, approve, confirm, go ahead, do it approve; no, cancel, not now, never mind decline. "ok" and "sure" are left out on purpose. `open` still goes through the gate.
+
+## 9. Your own UI or a custom adapter
+
+`Sayso.init` gives the standard bar. For your own UI, or an app that is not a DOM page, use the engine directly:
+
+```js
+import { createSayso } from '@sayso/sdk';
+const sayso = createSayso({ adapter, provider, policy });
+sayso.on('say', ({ text }) => caption(text));
+sayso.on('approval', ({ card }) => showCard(card)); // your buttons call sayso.decide(true, 'click')
+```
+
+An `AppAdapter` is Sayso's eyes and hands:
+
+| Method | Required | Does |
+|---|---|---|
+| `snapshot()` | yes | Everything the planner may see: `{ app?, page, title?, url?, lang?, pages, passages, controls, inView?, selection? }`. Called at the start of each plan and after a move |
+| `go(pageId)` | yes | Navigate; resolve once the page can be read |
+| `highlight(passageId, range, note?)` | yes | Mark the verified range and bring it into view. Return its box for the orb |
+| `ink(passageId, range, shape)` | yes | Circle or underline the range |
+| `clearMarks(scope)` | yes | `'highlights'` on a new ask, `'all'` on "clear" |
+| `fill`, `setToggle` | for act mode | Set a control visibly |
+| `describe`, `run` | for `asks` controls | The approval card, then the action |
+| `scroll`, `back` | for instant commands | Return false when there was nothing to do |
+| `showView` | for views | Draw a saved view |
+
+`range` is `{ start, end }`, character offsets into the passage text, end exclusive. The browser layer's `Marks` class draws highlights with the CSS Custom Highlight API, so the page's DOM is never changed.
+
+**WebMCP.** `registerWebMCP(sayso)` exposes the same pages and controls as WebMCP tools with read-only and consequential hints, and routes every call through `sayso.perform`, so an outside agent meets the same gate.
+
+## 10. Trail and export helpers
+
+From `@sayso/sdk`: `createTrail({ store?, now? })`, stores `memoryStore()`, `localStorageStore(key)`, `indexedDbStore(dbName)`; `verifyEntries(entries)`, `toJSONL(entries)`, `fromJSONL(text)`; `toOTLP(entries, { serviceName?, resource? })` and `postOTLP(endpoint, entries, opts?)` (one trace per ask, a span per model call with GenAI attributes, actions and approvals as span events); `createAGUIStream(sayso, { threadId? })` maps live events to AG-UI events. The trail itself: `append`, `entries({ ask? })`, `verify()` (`{ ok, count, brokenAt? }`), `prune(keepDays)`, `clear()`, `on(fn)`.
+
+## 11. Look and feel
+
+- At rest the bar is a pill: orb, a caption of at most two lines, and Stop while thinking or speaking. Hover (140 ms), a click on the orb or `/` opens it: ask box, mic, chips, recent asks, toggles, theme dots, status line. It closes 650 ms after the pointer leaves, never while the ask box has focus or text. Esc stops a running answer first, then closes. After an ask it collapses so the highlight and the caption both show.
+- The approval card sits above the pill: who wants it ("Sayso wants to" or "Please confirm"), title, detail, note, Decline and Approve. Approve is never focused.
+- Themes: `honey` (default, `#FFB54A` to `#FF7A59` to `#C2356F`), `aurora`, `ocean`, `blossom`, `moss`, `graphite`. Light surfaces, WCAG AA contrast, visible focus rings, 44 px touch targets, `aria-live="polite"` on the caption, no layout shift, no sideways scroll at 360 px.
+- Every UI piece is a plain class mounted into a shadow root, so no custom element is required. `<sayso-bar>` and `<sayso-orb>` are optional wrappers. Under reduced motion the orb holds still shapes and marks do not animate.
