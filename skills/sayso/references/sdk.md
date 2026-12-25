@@ -1,6 +1,6 @@
 # SDK reference
 
-`Sayso.init`, the handle it returns, its events and the adapter underneath. The contract behind all of it is `packages/sdk/src/types.ts` in the Sayso source, which is not public yet. Nothing is on npm yet: use this skill's `assets/sayso.js` and `assets/sayso-server.mjs`. The `@sayso/...` imports below need a checkout; with the script, the same names are on `window.Sayso`.
+`Sayso.init`, the handle it returns, its events and the adapter underneath. In an app with a build step, `npm install github:dilipkj/sayso-skill` gives the `@sayso/sdk` imports below, with their types (it is not in the npm registry yet). With no build step, use this skill's `assets/sayso.js`: the same names are on `window.Sayso`. The server is `npx sayso-server`, or `assets/sayso-server.mjs`.
 
 ## Contents
 
@@ -23,7 +23,7 @@
 | `@sayso/sdk` | The engine: policy, gate, planner, runner (`createSayso`), trail, export. No DOM and no Node APIs, so it runs in a page, a service worker, Node or a Worker |
 | `@sayso/sdk/web` | The browser layer: page reader, marks, orb, bar, voice, DOM adapter, `init`, `registerWebMCP` |
 | `@sayso/sdk/providers` | `anthropic`, `openaiCompatible`, `gemini`, `proxy`, `onDevice`, `mock`, `listModels` |
-| `@sayso/server` | `createSaysoHandler`, the key proxy that re-runs the gate |
+| `@sayso/sdk/server` | `createSaysoHandler`, the key proxy that re-runs the gate |
 
 To build them from a checkout of the repository:
 

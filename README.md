@@ -1,12 +1,53 @@
-# Sayso skill
-
-A skill that lets Claude, Codex, ChatGPT and other agents put Sayso inside the apps and artifacts they build.
+# Sayso: the SDK and the skill
 
 With Sayso, you ask an app by typing, talking or pointing at something. It opens the right page, highlights the answer where it is written and says one short line. Before anything is sent, saved, paid or deleted, it waits for your say-so. You can also ask for a page the app never had, such as "put every payment and date in one place", and keep it.
 
 [Try the sample app](https://sayso-production-13f20cdb.up.railway.app/crm/) · [What Sayso is](https://sayso-production-13f20cdb.up.railway.app/)
 
-## Add it
+There are two ways to add it. Both are here, and both use the same SDK.
+
+| | Good for |
+|---|---|
+| [**The SDK**](#the-sdk) | You write the code. One install, then one line to see it on your app |
+| [**The skill**](#the-skill) | Claude, Codex, ChatGPT or another agent writes it for you |
+
+## The SDK
+
+```
+npm install github:dilipkj/sayso-skill
+```
+
+```js
+import * as Sayso from '@sayso/sdk/web';
+
+Sayso.auto();
+```
+
+That puts the Sayso bar on your app. It finds your links, fields and buttons itself, and needs no key: a simple keyword matcher answers. Every button it finds waits for a say-so.
+
+For real answers, run the small server that comes with it, with your own key, and point the page at it. The key never goes in the page:
+
+```
+export ANTHROPIC_API_KEY=your-key
+SAYSO_ALLOWED_ORIGINS=http://localhost:5173 npx sayso-server
+```
+
+```js
+Sayso.auto({
+  provider: Sayso.proxy({ url: 'http://127.0.0.1:8787' }),
+  policy: { model_hosts: ['127.0.0.1:8787'] },
+});
+```
+
+**[The quickstart](docs/QUICKSTART.md)** goes on from there in about ten minutes: React and Next.js, a page with no build step, naming your own pages and controls, custom views and the rules. Then:
+[every option](docs/SDK.md) ·
+[the policy](docs/POLICY.md) ·
+[models](docs/PROVIDERS.md) ·
+[the server](docs/SERVER.md) ·
+[security](docs/SECURITY.md) ·
+[inside Claude](docs/CONNECTOR.md)
+
+## The skill
 
 **Claude Code, Codex, Cursor and other coding agents**
 
@@ -20,43 +61,44 @@ If you added it before, run the same command again to get the new version.
 
 Download [the zip](https://sayso-production-13f20cdb.up.railway.app/skill/sayso.zip) and upload it under Skills. The steps for each app are on [this page](https://sayso-production-13f20cdb.up.railway.app/skill/).
 
-## Then ask
+**Then ask**
 
 > Use the sayso skill to add Sayso to this app. Start with the no-key version so I can try it.
 
 > Use the sayso skill to build me a small expense tracker with Sayso inside.
 
-A first look needs no key: a simple keyword matcher answers. For real answers in your own app, your agent sets up a small server that holds your model key, so the key never goes in the page.
-
 ## Test it in your own app
 
-Use a branch or a test copy with made-up data. Steps 1 and 5 work with no key. The others need a model, or a scripted one your agent can write. This is a preview, and it has been tested mostly with stand-in models, so your run with a real one is useful news.
+Use a branch or a test copy with made-up data. Steps 1 and 5 work with no key. The others need a model, or a scripted one you or your agent can write. This is a preview, and it has been tested mostly with stand-in models, so your run with a real one is useful news.
 
 1. **Find something.** Ask for a fact on another page. Sayso should open that page and mark the exact words.
 2. **Point at something.** Press the pointing button, or rest the pointer on a figure while you hold the talk key (Alt+S, or ⌥S on a Mac), and ask "what does this mean?"
 3. **Change something.** Ask it to fill a field and save. It should stop at a card, and nothing should be saved until you approve.
-4. **Ask for a custom view.** "Put every date and amount in one place", then "make these cards". This one needs a model and `slates: true`; ask your agent to turn it on.
+4. **Ask for a custom view.** "Put every date and amount in one place", then "make these cards". This one needs a model and `slates: true` in the options.
 5. **Ask for something that is not there.** It should say so and highlight nothing.
 
-Then have your agent measure it:
+Then measure it. The eval kit runs its 60 sample asks with a stand-in model and no key:
+
+```
+npx sayso-eval                               # with the SDK installed
+node skills/sayso/assets/sayso-eval.mjs      # or from the skill's folder
+```
+
+To test your own app, [write a few asks for it](skills/sayso/references/testing.md), or tell your agent:
 
 > Write Sayso evals for this app with made-up data, run them, and tell me what failed.
 
-The eval kit is in this folder, in one file, with nothing to install. This runs its 60 sample asks without a key:
-
-```
-node skills/sayso/assets/sayso-eval.mjs
-```
-
 **Tell me what happened.** [Open an issue](https://github.com/dilipkj/sayso-skill/issues/new) with what you asked, what you expected, what it did, and your browser and model. Leave out keys and real customer data.
 
-## What is in the folder
+## What is here
 
 | Path | What it is |
 |---|---|
+| `sdk/` | The SDK as `@sayso/sdk`, with its types |
+| `docs/` | The guides |
 | `skills/sayso/SKILL.md` | The instructions your agent follows |
 | `skills/sayso/references/` | Details on the SDK, the policy file, model providers, Claude artifacts and testing |
-| `skills/sayso/assets/sayso.js` | The whole SDK in one file |
+| `skills/sayso/assets/sayso.js` | The whole SDK in one file, for a page with no build step |
 | `skills/sayso/assets/sayso-server.mjs` | The server that holds a model key, in one file |
 | `skills/sayso/assets/sayso-eval.mjs` | The eval kit, in one file |
 | `skills/sayso/assets/evals/` | Its sample asks, and two small files to copy for your own app |

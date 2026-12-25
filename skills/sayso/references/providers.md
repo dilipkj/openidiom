@@ -77,7 +77,7 @@ What the `anthropic` provider sends, for anyone reviewing or hand-building it:
 
 ## 5. The proxy server
 
-`createSaysoHandler(opts)` from `@sayso/server` returns `(req: Request, info?) => Promise<Response>` on web-standard `Request` and `Response`, so it runs on Node, Workers, Deno, Bun and inside a framework route. Routes match on the end of the path (`/v1/plan`, `/v1/register`, `/v1/allowance`, `/healthz`), so it can sit under any prefix. It:
+`createSaysoHandler(opts)` from `@sayso/sdk/server` returns `(req: Request, info?) => Promise<Response>` on web-standard `Request` and `Response`, so it runs on Node, Workers, Deno, Bun and inside a framework route. Routes match on the end of the path (`/v1/plan`, `/v1/register`, `/v1/allowance`, `/healthz`), so it can sit under any prefix. It:
 
 - Takes the structured ask, never a prompt. It **rebuilds the prompt itself** with the SDK's `buildPrompt`, so the endpoint cannot be used as a general model proxy.
 - Calls the model with the server's key. The official SDK reads it from the environment (`new Anthropic()`): `ANTHROPIC_API_KEY` in production, or a profile from `ant auth login` on a developer's machine. The key is never in the repo, a config file or a log.
@@ -114,10 +114,10 @@ This skill's `assets/sayso-server.mjs` is the whole server in one file. Copy it 
 
 Point the page at it with `proxy({ url: 'http://127.0.0.1:8787' })`, allow the page's origin, and put `"127.0.0.1:8787"` (host and port) in `model_hosts`.
 
-With a checkout of the repository you can also mount the handler inside your own app (`@sayso/server` is not on npm yet), so that `<url>/v1/plan` reaches it, behind the same sign-in as the rest of the app. The shape, for any framework with web-standard routes:
+With the package installed (`npm install github:dilipkj/sayso-skill`) you can also mount the handler from `@sayso/sdk/server` inside your own app, so that `<url>/v1/plan` reaches it, behind the same sign-in as the rest of the app. The shape, for any framework with web-standard routes:
 
 ```js
-import { createSaysoHandler } from '@sayso/server';
+import { createSaysoHandler } from '@sayso/sdk/server';
 
 const handle = createSaysoHandler({
   authorize: async (req) => Boolean(await currentUser(req)), // your own sign-in check

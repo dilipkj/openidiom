@@ -1,0 +1,29 @@
+{
+  "name": "@sayso/sdk",
+  "version": "0.1.0",
+  "description": "Ask a web app by typing, talking or pointing. It opens the right page, highlights the answer and waits for your say-so.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "repository": { "type": "git", "url": "git+https://github.com/dilipkj/sayso-skill.git" },
+  "bugs": "https://github.com/dilipkj/sayso-skill/issues",
+  "engines": { "node": ">=20" },
+  "files": ["sdk", "docs", "skills/sayso/assets", "skills/sayso/references", "skills/sayso/scripts"],
+  "exports": {
+    ".": { "types": "./sdk/types/sdk/src/index.d.ts", "default": "./sdk/index.js" },
+    "./web": { "types": "./sdk/types/sdk/src/web/index.d.ts", "default": "./sdk/web.js" },
+    "./providers": { "types": "./sdk/types/sdk/src/providers/index.d.ts", "default": "./sdk/providers.js" },
+    "./claude": { "types": "./sdk/types/sdk/src/claude/index.d.ts", "default": "./sdk/claude.js" },
+    "./server": { "types": "./sdk/types/server/src/app.d.ts", "default": "./sdk/server.js" },
+    "./sayso.js": "./skills/sayso/assets/sayso.js",
+    "./sayso-claude.js": "./sdk/sayso-claude.js",
+    "./sayso.policy.yaml": "./skills/sayso/assets/sayso.policy.yaml",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "sayso-server": "sdk/bin/sayso-server.js",
+    "sayso-eval": "sdk/bin/sayso-eval.js",
+    "sayso-check-policy": "sdk/bin/sayso-check-policy.js"
+  },
+  "dependencies": { "@anthropic-ai/sdk": "^1.22.0" }
+}
