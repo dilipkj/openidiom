@@ -1,6 +1,6 @@
 # SDK reference
 
-`Sayso.init`, the handle it returns, its events and the adapter underneath. The contract behind all of it is `packages/sdk/src/types.ts` in the Sayso source repository, which is not public yet. Nothing is on npm yet: use this skill's `assets/sayso.js` and `assets/sayso-server.mjs`. The `@sayso/...` imports below need a checkout; with the script, the same names are on `window.Sayso`.
+`Sayso.init`, the handle it returns, its events and the adapter underneath. The contract behind all of it is `packages/sdk/src/types.ts` in the Sayso source, which is not public yet. Nothing is on npm yet: use this skill's `assets/sayso.js` and `assets/sayso-server.mjs`. The `@sayso/...` imports below need a checkout; with the script, the same names are on `window.Sayso`.
 
 ## Contents
 
@@ -61,6 +61,7 @@ Passages come from `[data-sayso-passage]` elements when the page has them (the a
 | `set(value)` | field, choice, toggle | Sets it, visibly. Text for a field or choice, a boolean for a toggle |
 | `ready()` | button | When the control cannot run now, the reason as a sentence; empty when it can. It becomes `notReady`, goes into the prompt, and is spoken when a press is blocked. It is read with the snapshot, before the answer's own fills, so do not make it depend on a field the same answer fills |
 | `describe()` | `asks`, `clickOnly` | What would run, with real values: part or all of an `ApprovalInfo`. Default: title "`<label>`?", detail from `about` and the other values on the page, snap from those values |
+| `target` | any that asks | A selector or element: what the card is about, marked on the page while it is open, such as the row a delete removes. Default: the control |
 | `run()` | button | Does it, only after approval for a control that asks. May return a `RunOutcome`. Default: clicks `el` |
 
 `intent` is one word the policy can name (`change`, `send`, `delete`, `pay`, `filter`, `export`). `risk` is `runs`, `asks` or `clickOnly`; the policy can make it stricter, never looser. `options` lists a choice's values (read from a `select` when left out). While `run()` is working, `sayso.adapter.running(id)` is true, so the app can tell Sayso's click from the person's.
@@ -84,7 +85,10 @@ Passages come from `[data-sayso-passage]` elements when the page has them (the a
 | Field | Notes |
 |---|---|
 | `voice` | `{ speak?, handsFree?, lang? }`. `speak: false` starts with spoken replies off; `handsFree: false` hides the hands-free toggle; `lang` defaults to the page's `lang` |
-| `features` | `{ mic, handsFree, voice, themes, trail }`, each on unless set to false. `mic` covers the button and hold Space |
+| `features` | `{ mic, handsFree, voice, themes, trail, point }`, each on unless set to false. `mic` covers the button and the talk key. The color dots (`themes`) show only when set to true |
+| `hotkey` | The talk key, held to speak. Default `'Alt+S'` (⌥S on a Mac). `false` turns it off; `'Space'` is opt-in |
+| `mode` | What the bar says is answering, such as `'Live model'`. Default: the provider's label |
+| `reserve` | Leaves room at the end of the page so the pill never covers the last line. Default true |
 | `chips` | Suggested asks per page id; the key `"*"` covers pages with none |
 | `theme` | `honey` (default), `aurora`, `ocean`, `blossom`, `moss`, `graphite` |
 | `placeholder`, `position` | Input hint; `'center'` or `'right'` |
@@ -127,15 +131,17 @@ Passages come from `[data-sayso-passage]` elements when the page has them (the a
 
 ## 5. Approval cards and outcomes
 
-`ApprovalInfo` (from `describe()`): `{ title, detail, snap, askLine?, noLine? }`. `snap` is any string that changes whenever what would run changes; on approve it is compared again and a change asks again. `askLine` is spoken when the card appears ("Ready to save the Acme renewal. Approve?"), `noLine` on decline.
+`ApprovalInfo` (from `describe()`): `{ title, detail, snap, askLine?, noLine?, confirmLabel? }`. `confirmLabel` is the verb on the button ("Save changes", "Delete deal"). `snap` is any string that changes whenever what would run changes; on approve it is compared again and a change asks again. `askLine` is spoken when the card appears ("Ready to save the Acme renewal. Approve?"), `noLine` on decline.
 
-`ApprovalCard` (the `approval` event): `{ id, kind: 'control' | 'go', target, by: 'sayso' | 'you', title, detail, note, clickOnly }`. `kind: 'go'` is a navigation that needs a say-so, such as a log out link.
+`ApprovalCard` (the `approval` event): `{ id, kind: 'control' | 'go', target, by: 'sayso' | 'you', title, detail, note, clickOnly, confirmLabel? }`. `kind: 'go'` is a navigation that needs a say-so, such as a log out link.
+
+**Declining puts the form back.** Every field Sayso filled for the card returns to the value it had, on decline, on a new ask and on stop. A value the person changed meanwhile stays, and Sayso says so. A control with its own `get` and `set` must round trip: `set(get())` changes nothing.
 
 `RunOutcome` (from `run()`): `{ say?, receipt?, passage? }`. The app speaks `say` itself, keeps `receipt` as a finding, and `passage` names where the result now shows.
 
 ## 6. Lines the app speaks
 
-Override any of them with `lines`: `off`, `siteBlocked`, `nothingToRead`, `hostBlocked`, `noModel`, `allowanceOut`, `refused`, `failed`, `notFound`, `declined`, `approveAsk`, `clickOnlyNote`, `approveNote`, `changedNote`, `notReady`, `offline`, `goAsk`. Keep them short and plain; they are spoken.
+Override any of them with `lines`: `off`, `siteBlocked`, `nothingToRead`, `hostBlocked`, `noModel`, `allowanceOut`, `refused`, `failed`, `notFound`, `declined`, `approveAsk`, `clickOnlyNote`, `approveNote`, `approveNoteHold`, `approveNoteTyped`, `spokenHeld`, `spokenOff`, `offLimits`, `keptEdit`, `notRestored`, `changedNote`, `notReady`, `offline`, `goAsk`. Keep them short and plain; they are spoken.
 
 ## 7. Views and findings
 
@@ -154,6 +160,14 @@ A view is text only, never markup, in one of seven kinds:
 | cards | `items: [{ title, detail, chunk }]` |
 
 Caps: 40 rows, 8 columns, 200 characters a cell. A row citing an unknown passage keeps its text and loses the citation (counted as `dropped`). A saved view adds `id, ask, at`. Draw views from these shapes with `textContent`, give each row a link back to its passage, and store them where the app stores user data. Views saved in shared storage are visible to everyone who can read it: say so.
+
+### Custom views
+
+The code calls them slates. `slates: true`, or `{ mount, nav, components, look, store }`. The handle's `slates` has `saved`, `open`, `show(id)`, `close()`, `save(title?)`, `remove(id)`, `undo()`, `refresh()`, `on(fn)`, and is `null` when they are off. `showView` is not called while slates are on.
+
+A component is `(view, { open }) => Element | null`. `view` has `kind`, `title`, `columns` (`{ name, type: 'date' | 'amount' | 'text' }`), `rows` (`{ chunk, page, state?, cells: [{ text, was? }] }`), `groups` (`{ name, rows }`), `total?` (`{ column, text }`) and `roles` (`when`, `title`, `value`: column indexes, or -1). `open(row)` closes the slate and shows the row's source. Draw `was` beside a changed value, and return `null` for a block with a `state` or groups you do not draw. Set text with `textContent`.
+
+Row states: `gone` (its passage is no longer there), `check` (it was reworded), `old` (its page could not be read), `hidden` (the policy keeps it from this person; its cells are empty).
 
 ## 8. Instant commands
 
@@ -180,6 +194,8 @@ An `AppAdapter` is Sayso's eyes and hands:
 | `ink(passageId, range, shape)` | yes | Circle or underline the range |
 | `clearMarks(scope)` | yes | `'highlights'` on a new ask, `'all'` on "clear" |
 | `fill`, `setToggle` | for act mode | Set a control visibly |
+| `capture`, `restore` | for act mode | Read a control's value before a fill, and put it back on decline. Without them a decline says the form is still changed |
+| `target` | optional | Mark what an open card is about |
 | `describe`, `run` | for `asks` controls | The approval card, then the action |
 | `scroll`, `back` | for instant commands | Return false when there was nothing to do |
 | `showView` | for views | Draw a saved view |
@@ -194,7 +210,8 @@ From `@sayso/sdk`: `createTrail({ store?, now? })`, stores `memoryStore()`, `loc
 
 ## 11. Look and feel
 
-- At rest the bar is a pill: orb, a caption of at most two lines, and Stop while thinking or speaking. Hover (140 ms), a click on the orb or `/` opens it: ask box, mic, chips, recent asks, toggles, theme dots, status line. It closes 650 ms after the pointer leaves, never while the ask box has focus or text. Esc stops a running answer first, then closes. After an ask it collapses so the highlight and the caption both show.
-- The approval card sits above the pill: who wants it ("Sayso wants to" or "Please confirm"), title, detail, note, Decline and Approve. Approve is never focused.
+- At rest it is the orb alone. While Sayso listens or answers, a pill beside the orb holds the words (at most two lines) and Stop, then folds away. Hover (140 ms), a click on the orb or `/` opens the ask field: up to four suggestions, the microphone, Send once there is text, and a small settings icon. Settings hold Hands-free, Voice replies, Marks (or Color), Custom views, Recent, Found and Trail, and each opens in the same panel. The bar closes 650 ms after the pointer leaves, never while the ask field has focus or text. Esc steps back one level, stops a running answer, then closes. After an ask it collapses so the highlight and the caption both show.
+- The approval card pours out of the pill: a small picture of what is about to happen, title, detail, note, Decline and the approving button with the card's `confirmLabel`. The approving button is never focused. A `clickOnly` card for something that cannot be undone has to be held for 0.9 seconds, by pointer or by key; a click sent by a screen reader is taken as it is. The page scrolls so the thing the card is about stays in sight.
+- `markStyle` sets how answers are marked: `highlight` (default), `underline`, `circle`, `bracket`, `spotlight`. The person can pick another in the settings. The Trail panel plays the last ask again, step by step, with no model call.
 - Themes: `honey` (default, `#FFB54A` to `#FF7A59` to `#C2356F`), `aurora`, `ocean`, `blossom`, `moss`, `graphite`. Light surfaces, WCAG AA contrast, visible focus rings, 44 px touch targets, `aria-live="polite"` on the caption, no layout shift, no sideways scroll at 360 px.
 - Every UI piece is a plain class mounted into a shadow root, so no custom element is required. `<sayso-bar>` and `<sayso-orb>` are optional wrappers. Under reduced motion the orb holds still shapes and marks do not animate.

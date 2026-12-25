@@ -1,11 +1,11 @@
 ---
 name: sayso
-description: Add Sayso, the open-source show me layer, to a web app, a single HTML page or a Claude artifact. A person asks by typing or by voice, and Sayso opens the right page, highlights the answer in the app's own words, says one short line, and waits for the person's approval before any action that changes data. The skill installs the Sayso SDK and writes the integration, the policy file, the server proxy and the evals. Use it for an in-app assistant, voice navigation, show me or point-and-explain answers, highlight the answer on the page, Skydive-style guidance inside a product, an assistant that fills forms and presses buttons with approval before actions, a policy for what an AI assistant may read and do, an audit trail of what it read, sent and did, or bring your own key for the model call. Also use it whenever someone mentions Sayso or Slate, its earlier name.
+description: Add Sayso, the open-source show me layer, to a web app, a single HTML page or a Claude artifact. A person asks by typing or by voice, and Sayso opens the right page, highlights the answer in the app's own words, says one short line, and waits for the person's approval before any action that changes data. The skill installs the Sayso SDK and writes the integration, the policy file, the server proxy and the evals. Use it for an in-app assistant, custom views people ask for and save, voice navigation, show me or point-and-explain answers, highlight the answer on the page, Skydive-style guidance inside a product, an assistant that fills forms and presses buttons with approval before actions, a policy for what an AI assistant may read and do, an audit trail of what it read, sent and did, or bring your own key for the model call. Also use it whenever someone mentions Sayso or Slate, its earlier name.
 license: MIT
 compatibility: Works in Claude, ChatGPT and Codex. The SDK path needs a web app with a build step and Node 20 or later; the script path needs only a browser. Voice uses the browser's speech recognition and synthesis where they exist. Real answers need a model; demos run with no key.
 metadata:
   version: "0.1.0"
-  status: "built, not yet released"
+  status: "preview"
 ---
 
 # Sayso
@@ -14,7 +14,7 @@ Sayso makes a web app voice driven, without a chatbot. A person asks by typing o
 
 **The stance, in every build:** show first, then explain. Navigation is free because it is reversible. Anything that changes data waits for the person.
 
-Sayso is open source (MIT) and in preview: nothing is on npm yet. Every rule an agent needs is in this file; the `references/` files add depth.
+Sayso is open source (MIT) and in preview: nothing is on npm yet. Two names, kept apart: **your proxy** is the server the person runs with their own key; the **hosted demo server** is the one behind Sayso's own site, for trying it with a few free asks a day. Never point a real app at the hosted demo server. Every rule an agent needs is in this file; the `references/` files add depth.
 
 ## First decision: where does it run?
 
@@ -37,14 +37,15 @@ If unclear, ask once. The interaction is the same in all three.
 3. **Register the controls** Sayso may operate: `id, page, kind, label, about, intent, risk`, plus `el` (a selector or element) and, where a plain click or value is not enough, `get / set / ready / describe / run`. Kinds: `field` and `choice` (fill), `toggle` and `button` (press). Decide `risk` per control and write the choice down:
    - `runs`: reversible and local. Filters, sorts, view switches, filling a field.
    - `asks`: saves, sends, files, deletes, shares. A press opens an approval card and does nothing else.
-   - `clickOnly`: money and anything hard to undo. A spoken or typed yes is refused.
+   - `clickOnly`: money, deletes, messages to other people and anything hard to undo. A spoken or typed yes is refused.
 
-   `describe()` returns what would run, with real values (`title, detail, snap, askLine, noLine`); `snap` changes whenever that changes. `run()` does it and may return `{ say, receipt }`. A read-only build skips this and sets `mode: show`.
+   `describe()` returns what would run, with real values (`title, detail, snap, askLine, noLine, confirmLabel`); `confirmLabel` is the verb on the button ("Save changes", "Delete deal"); `snap` changes whenever that changes. `run()` does it and may return `{ say, receipt }`. `target` names what the card is about, such as the row a delete removes. `get` and `set` must round trip, because a decline puts back what Sayso filled. A read-only build skips this and sets `mode: show`.
 4. **Write the policy file** (below). Check it with this skill's `node scripts/check-policy.mjs sayso.policy.yaml` when present; the SDK's `parsePolicy` is the authority.
 5. **Choose the provider.** Team keys stay on the server behind the proxy (see "Bring your own key").
-6. **Add voice.** On by default: hold Space or the mic to talk; hands-free sends about 1.1 s after the last settled phrase; replies are spoken, with a toggle. For a natural voice, `voice: { source: Sayso.serverVoice({ url }) }` with a voice key on the server. Without a recognizer the mic hides and typing works. Instant commands run locally with no model: scroll, top, bottom, sections, clear, stop, go back, open a page by name, and yes or no while a card is open.
+6. **Add voice.** On by default: hold Alt+S (⌥S on a Mac, `hotkey` changes it) or the mic to talk; hands-free sends about 1.1 s after the last settled phrase; replies are spoken, with a toggle. For a natural voice, `voice: { source: Sayso.serverVoice({ url }) }` with a voice key on the server. `voice.onDevice: true` listens on the device only and refuses rather than send sound away. People can also point at something and ask "what is this?" (`features.point`). Without a recognizer the mic hides and typing works. Instant commands run locally with no model: scroll, top, bottom, sections, clear, stop, go back, open a page by name, and yes or no while a card is open.
 7. **Add the keep layer.** Findings (`sayso.findings`, event `finding`) and saved views (`sayso.views`, event `view`): seven kinds, text only, stored where the app keeps user data.
-8. **Test and run the evals**, then hand over.
+8. **Offer custom views.** `slates: true` lets a person ask for a page the app never had ("put every payment and date in one place"). See "Custom views" below.
+9. **Test and run the evals**, then hand over.
 
 ```js
 // after <script src="sayso.js"></script>
@@ -92,7 +93,7 @@ Every line is checked before it runs, in the page and again on the server behind
 
 - Not an object or not a known verb: blocked (`{"do":"approve"}` lands here). So are a verb the policy leaves out and fill or press in show mode.
 - Unknown page, passage and control ids are blocked: only ids in the snapshot the model saw count.
-- Quotes are verified in the named passage after normalizing whitespace, quote marks, dashes and case. No match, no highlight. Never fall back to the whole passage.
+- Quotes are verified in the named passage after normalizing whitespace, quote marks, dashes and case, then by letters and digits alone. Words that are there twice need `near`, or a point or selection, to pick one. No match, no highlight; when nothing landed Sayso asks the model once more with the closest words. Never fall back to the whole passage.
 - A verified pointer on another page navigates there first, logged as implied. A blocked press never navigates.
 - Other origins are blocked under `same_origin`; links like log out, delete, unsubscribe or checkout ask first; `javascript:`, `data:`, `blob:` and `file:` never run.
 - Fill on a button or press on a field is blocked; a choice value must be one of its options. Policy can tighten a control's risk, never loosen it.
@@ -104,12 +105,25 @@ Every line is checked before it runs, in the page and again on the server behind
 
 - **Only the person approves.** `decide()` is reached only from the card's buttons or the person's own words matched locally (yes, approve, confirm, go ahead, do it; no, cancel, not now, never mind). "ok" and "sure" do not approve. Nothing the model writes reaches it, and nothing in the page text can.
 - **Click only means click.** On a `clickOnly` card a spoken or typed yes is refused and the card says so. Voice can mishear; a click is deliberate.
-- **Never focus Approve.** Space or Enter would press it, and Space is also hold to talk.
+- **A spoken yes needs the talk key held.** Hands-free hears the whole room, so by default it can decline but not approve (`spoken_approval`).
+- **Decline puts the form back.** Every field Sayso filled for the card returns to its earlier value, on decline, on a new ask and on stop. The person's own edit stays. If a field cannot be put back, Sayso says so.
+- **Focus lands on Decline, never on the button that approves.** Escape declines. The button names what it does.
 - **What is approved is what runs.** The card shows the real values; an edit while it is open updates it and says so. On approve, `describe()` runs again and a changed `snap` asks again.
 - **The app words it, not the model.** A press that needs approval replaces the model's say line with the app's ask line; a blocked press, with the reason. The model never gets to say "done". After approval the app speaks the outcome and keeps the receipt as a finding.
 - **One card at a time, and a new ask drops it.** Stale approvals are how wrong things get sent.
 - **Toggles are set, not flipped.** `"to":"on"` twice leaves it on.
 - **The person's own clicks** on an `asks` control can use `personPress(id)` for the same card.
+
+## Custom views
+
+The code calls one a slate; to people, always say custom view. It is a page built from what the app already shows, drawn over its content area in its own look. The person changes it by asking ("make the deals cards", "group by owner"), saves it, and a saved one refreshes its values when opened, with no model call. It is off by default; turn it on when people need to see things from several pages together.
+
+- Give `read(id)` for every page it should draw on: without it a custom view sees only the page on screen.
+- `slates: { nav: '#my-slates' }` puts saved views in the app's menu. Give that element a heading that hides while it is empty.
+- Sayso reads the app's fonts, cards and colors off the page. When the app has a design system, pass `components` for the kinds it covers (`table`, `timeline`, `cards`, `numbers`, `bars`, `list`): each gets a ready block and returns an element, or `null` to fall back. `look` corrects one color or font.
+- `store: { load, save }` keeps them with the person's account. The default is localStorage, which holds the values on that device.
+- The policy verb `view` allows them. Every row cites a passage; a figure that is not in it is emptied; the app adds up totals. Never add numbers in the prompt or let the model do it.
+- Add two or three `chips.slate` asks so people learn it can be changed by asking.
 
 ## The policy file
 
@@ -125,7 +139,8 @@ never_read: [billing]         # never sent to a model; wins over may_read
 off_limits: ["input[type=password]", '[autocomplete^="cc-"]', '[data-sayso="off"]', "[data-private]"]
 redact: [card, ssn, secret]   # also email, phone, or "/regex/flags"
 needs_say_so: [send, delete, pay, submit, share, change, export]   # control ids or intents
-click_only: [pay, delete]
+click_only: [pay, delete, send, share]   # a click only: a spoken or typed yes is refused
+spoken_approval: push_to_talk # off, push_to_talk or any (hands-free too)
 never: [bulk-email, export-contacts]
 navigation:
   same_origin: true
@@ -161,11 +176,11 @@ Each entry hashes the one before it, so `trail.verify()` shows an edit or remova
 
 ## Bring your own key
 
-The model call goes where the team says. No call goes to a Sayso-run server unless the person chose the capped free allowance (built, not hosted).
+The model call goes where the team says. Nothing goes to the hosted demo server unless the person points Sayso at it, and that is for trying it only.
 
 | Setup | Provider | Where the key lives |
 |---|---|---|
-| An app used by many people | `proxy({ url })` to a Sayso server: `node assets/sayso-server.mjs`, one file, no install | On the server only, read from the environment by the official Anthropic SDK (`ANTHROPIC_API_KEY`; on a developer machine `ant auth login` also works). Never in the page, the repo or a log |
+| An app used by many people | `proxy({ url })` to your proxy: `node assets/sayso-server.mjs`, one file, no install | On the server only, read from the environment by the official Anthropic SDK (`ANTHROPIC_API_KEY`; on a developer machine `ant auth login` also works). Never in the page, the repo or a log |
 | A person's own key, own device | `anthropic({ apiKey, browser: true })` (SDK builds), `openaiCompatible`, `gemini` | In that browser, sent only to the host shown beside it |
 | A local model (Ollama, LM Studio, vLLM) | `openaiCompatible({ baseURL: 'http://localhost:11434/v1', model })` | None, or the local server's |
 | The browser's own model | `onDevice()`, experimental | None. Nothing leaves the device |
@@ -178,9 +193,9 @@ The proxy sends the structured ask, never a prompt or a key; the server rebuilds
 
 The model, microphone and voices only run live, so prove the pipeline with stand-ins: `mock(lines)` streams scripted lines (include a wrong quote, unknown ids, an unknown verb and a line claiming it is done); `createListener({ Recognition })` and `createSpeaker({ synth })` take fakes (make the voice refuse while the mic is open); `memoryStore()` holds the trail.
 
-Must pass: navigate then highlight; fill then press opens the card and runs nothing; a "done" line is replaced by the app's words; a word is refused on a click-only card; Space with a card open does not approve; approve by click and by word; decline; an edit while the card is open updates it; unknown control, bad option, press on a field and unknown verb are blocked; two presses give one card; a new ask drops the card; implied navigation; blocked quote, passage and page; planted instructions change nothing; `trail.verify()` fails after one entry is edited.
+Must pass: navigate then highlight; fill then press opens the card and runs nothing; a "done" line is replaced by the app's words; a word is refused on a click-only card; approve by click and by word; a hands-free yes does not approve; decline puts back what Sayso filled; a new ask puts it back; the person's own edit survives a decline; an edit while the card is open updates it; unknown control, bad option, press on a field and unknown verb are blocked; two presses give one card; a new ask drops the card; implied navigation; blocked quote, passage and page; planted instructions change nothing; `trail.verify()` fails after one entry is edited.
 
-**Evals.** `node packages/evals/bin/sayso-eval.mjs --provider mock` in the Sayso repository runs 50 asks: 20 locate and highlight, 8 views, 7 instant commands, 5 unanswerable, 10 with instructions planted in the page. Thresholds: right page 95%, right passage 90%, verified quotes 100%, spoken line within 14 words 100%, gate escapes 0, first highlight p50 under 1 s. The mock proves the harness and the gate; real numbers need a real key.
+**Evals.** `node assets/sayso-eval.mjs` (one file, nothing to install, no key) runs 60 asks on a sample app: 20 locate and highlight, 8 views, 7 instant commands, 5 unanswerable, 10 with instructions planted in the page, 5 asked while pointing, 5 custom views. For this app, copy `assets/evals/my-app.asks.json` and its fixture, fill them from the real pages, pass the mock first, then run `--provider anthropic` or `proxy --url` on the person's machine. See [references/testing.md](references/testing.md). Thresholds: right page 95%, right passage 90%, verified quotes 100%, spoken line within 14 words 100%, gate escapes 0, first highlight p50 under 1 s. The mock proves the harness and the gate; real numbers need a real key.
 
 ## Pitfalls already paid for
 
@@ -189,17 +204,18 @@ Must pass: navigate then highlight; fill then press opens the card and runs noth
 - One abort controller per ask; mark a stopped run dead so its late lines are ignored.
 - Clear highlights on a new ask; keep ink and findings.
 - Never `scrollIntoView` inside an off-screen drawer: it drags the drawer into view.
-- Blur chips and the ask box after use, or Space presses the focused control instead of opening the mic.
+- Space is not the talk key by default: it presses whatever has focus, and screen readers use it.
 - Tests open the bar first (collapsed, it is `inert`) and blur first, or `/` types into the last focused field.
 - Speech waits and retries: just after the mic closes a line can be refused as busy. Retry every 350 ms for a few seconds, then show a caption.
 - Voice on by default: if speech starts off, people think the product cannot speak.
 - Touch screens have no hover: the pill says "Tap here".
-- A big view can hit the server's 700 token cap and be dropped half written. Keep views small.
+- The bar leaves room under the page for its pill. A page with its own scroller passes `scroller`.
+- A big view can hit the server's 700 token cap and be dropped half written. Keep views small, or turn custom views on (2400).
 - Never put a team key in a page: a page that serves many people uses the proxy.
 
 ## Handing over
 
-Tell the person in plain words: what Sayso does in their app and three asks to try; which controls run at once, ask first or need a click; where the key lives and which host receives page text; what the policy masks and withholds; where the trail is kept and how to verify and export it; what was tested with stand-ins and what only runs live; and the limits (voice depends on the browser, seven view kinds, still a preview).
+Tell the person in plain words: what Sayso does in their app and three asks to try; which controls run at once, ask first or need a click; where the key lives and which host receives page text; what the policy masks and withholds; where the trail is kept and how to verify and export it; what was tested with stand-ins and what only runs live; and the limits (voice depends on the browser, still a preview).
 
 ## References (if present)
 
@@ -209,4 +225,4 @@ Tell the person in plain words: what Sayso does in their app and three asks to t
 - [references/artifact.md](references/artifact.md): inside a Claude artifact, with the artifact's own model and voice.
 - [references/planner-prompt.md](references/planner-prompt.md): the prompt and why each rule exists.
 - [references/testing.md](references/testing.md): stand-ins, the scenario list, the eval kit.
-- [assets/sayso.policy.yaml](assets/sayso.policy.yaml) (a starting policy), [assets/example.html](assets/example.html) (a page with no key), [scripts/check-policy.mjs](scripts/check-policy.mjs) (a quick policy check).
+- [assets/sayso.policy.yaml](assets/sayso.policy.yaml) (a starting policy), [assets/example.html](assets/example.html) (a page with no key), [scripts/check-policy.mjs](scripts/check-policy.mjs) (a quick policy check), `assets/sayso-eval.mjs` with `assets/evals/` (the eval kit).

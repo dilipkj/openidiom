@@ -188,6 +188,8 @@ Show what was heard as it comes (`live`) if the page has room; set it with `text
 - **The trail lasts for the visit** when the frame refuses storage. Export it before closing if it matters.
 - **Saved findings and views,** if the page keeps them with `db`, follow the database's sharing rules: by default signed-in people can read shared documents, and a person's own items belong under their private path. Say which applies.
 
+Custom views (`slates`) work in an artifact. When the page has nowhere to keep them, saved views last until it is closed: pass `slates: { store }` backed by the artifact's own storage. Give the model call room for about 2400 tokens, or a slate can be cut off half written.
+
 ## 6. Publishing
 
 - Ship the layer with the page: inline `sayso.js` in a `<script>`, or publish it as a file beside `index.html`. No CDN, no remote fonts, scripts or images.

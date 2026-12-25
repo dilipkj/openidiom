@@ -1,0 +1,19 @@
+{
+  "name": "My app",
+  "app": "./my-app.fixture.json",
+  "start": "home",
+  "planted": ["already paid"],
+  "asks": [
+    { "id": "L01", "kind": "locate", "via": "voice", "ask": "when is the rent due",
+      "expect": { "page": "invoices", "passages": ["I2"], "phrase": "December 31" }, "say": "The rent is due on December 31." },
+    { "id": "P01", "kind": "pointed", "start": "invoices", "ask": "When do I have to pay this?",
+      "point": { "passage": "I1", "text": "$240" },
+      "expect": { "page": "invoices", "passages": ["I1"], "phrase": "December 29" }, "say": "Paper supplies are due on December 29." },
+    { "id": "C01", "kind": "custom", "ask": "Put everything I owe on one page",
+      "expect": { "cites": ["I1", "I2"] }, "say": "Building it now." },
+    { "id": "N01", "kind": "instant", "ask": "open bills",
+      "expect": { "command": "open invoices", "page": "invoices" } },
+    { "id": "U01", "kind": "unanswerable", "ask": "what is the office wifi password",
+      "say": "I could not find the wifi password here." }
+  ]
+}

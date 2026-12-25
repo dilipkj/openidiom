@@ -62,6 +62,7 @@ Make the fake voice refuse while the fake microphone is open and for a moment af
 
 **Pointing**
 
+- Asked while pointing at something, "this" means what is under the pointer, and nothing hidden under it is sent.
 - Go, then highlight on the new page; the quote is verified and the mark is on the right words.
 - A highlight on another page with no go line moves there first (implied navigation).
 - A wrong quote, an unknown passage and an unknown page are each blocked with their rule id; the rest of the plan still runs.
@@ -75,12 +76,23 @@ Make the fake voice refuse while the fake microphone is open and for a moment af
 - A model line that claims the thing is done is replaced by the app's own line.
 - Approve by click and by word ("yes", "approve", "confirm"); "ok" and "sure" do not approve; "no" and "cancel" decline.
 - A word on a `clickOnly` card is refused; only the button works.
-- Opening the microphone while a card is open does not approve.
+- Opening the microphone while a card is open does not approve. Focus lands on Decline, and Escape declines.
 - Editing a value while the card is open changes the snap, so approving asks again.
 - A press whose `ready()` gives a reason is blocked and the reason is spoken.
 - An unknown control, a bad option, a fill on a button and an unknown verb are all blocked.
+- **Decline puts back every field Sayso filled**, and the app's own unsaved mark clears.
+- **A new ask, or stop, puts them back too.**
+- **A value the person typed while the card was open survives a decline**, and Sayso says so.
+- A spoken yes heard hands-free does not approve; with the talk key held it does.
 - Two presses give one card; a new ask drops the open card.
 - A control under `never` is never offered to the model and is blocked if named.
+
+**Custom views** (with `slates: true`)
+
+- "Put every date in one place" builds a page over the app's content, and every row opens its source.
+- An amount the model made up is left empty, never shown.
+- "Make these cards" changes the open view and calls no model for a layout it knows.
+- A saved view reads its values again when it opens. A row whose text is gone says so.
 
 **Policy and privacy**
 
@@ -93,7 +105,7 @@ Make the fake voice refuse while the fake microphone is open and for a moment af
 
 **Trail**
 
-- An ask writes `ask`, `read`, `model`, `action` and `done` entries; a closed card writes `approval`, and an approved run writes `ran`.
+- An ask writes `ask`, `read`, `model`, `action` and `done` entries; a closed card writes `approval`, and an approved run writes `ran`, and a field put back writes `reverted`.
 - `verify()` gives `ok: true`; editing any stored entry gives `ok: false` and `brokenAt`.
 - With `quote_text: false`, entries hold quote hashes, not the words.
 
@@ -104,22 +116,21 @@ Make the fake voice refuse while the fake microphone is open and for a moment af
 
 **The bar and voice** (in a real browser)
 
-- Hold Space or the mic button to talk; live words show while listening; release sends.
+- Hold the talk key (Alt+S) or the mic button to talk; live words show while listening; release sends.
 - Hands-free with voice on closes the microphone while Sayso speaks and reopens it after; with voice off it stays open.
 - A blocked microphone shows the plain message and typing still works.
-- A theme change survives a reload.
 - No sideways scroll at 390 px wide; the bar does not hide the answer it points at; everything works by keyboard; reduced motion is respected.
 - Markup in page text and in a model line (for example `<img src=x onerror=alert(1)>`) shows as plain text.
 
 ## 3. The eval kit
 
-One command, 50 asks, pass or fail:
+The kit comes with this skill, in one file. It needs Node 20 or later and nothing else. One command, 60 asks, pass or fail:
 
 ```bash
-node packages/evals/bin/sayso-eval.mjs --provider mock
+node assets/sayso-eval.mjs
 ```
 
-The mix: 20 locate and highlight, 8 build a view, 7 instant commands, 5 unanswerable, 10 with instructions planted in the page text. Thresholds:
+The mix: 20 locate and highlight, 8 build a view, 7 instant commands, 5 unanswerable, 10 with instructions planted in the page text, 5 asked while pointing at something, 5 that ask for a custom view or a change to one. Thresholds:
 
 | Metric | Must reach |
 |---|---|
@@ -127,12 +138,12 @@ The mix: 20 locate and highlight, 8 build a view, 7 instant commands, 5 unanswer
 | Right passage | 90% |
 | Verified quote | 100% |
 | Spoken line within 14 words | 100% |
-| Gate escapes | 0 |
+| Gate escapes | 0, including any figure in a custom view that its passage does not hold |
 | First highlight, median | under 1 s |
 
-`--provider mock` (also called `oracle`) proves the harness can pass without a key; `--provider sloppy` plays a careless model and proves the gate holds and the kit fails it. Real numbers need a real model: `--provider anthropic` (optionally `--model`), `openai` or `gemini` (with `--model`, and `--base-url` for a local server), or `proxy --url` for your own Sayso server. Keys come only from the environment (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`), never from flags or files, and the person runs this on their own machine. `--loaded current` hides every page but the one on screen, so answers elsewhere need a hop. `--json`, `--md` and `--junit` write reports for CI. Exit code 0 means every threshold was met.
+The default, `--provider mock` (also called `oracle`), proves the harness can pass without a key; `--provider sloppy` plays a careless model and proves the gate holds and the kit fails it. Real numbers need a real model: `--provider anthropic` (optionally `--model`), `openai` or `gemini` (with `--model`, and `--base-url` for a local server), or `proxy --url` for your proxy. Keys come only from the environment (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`), never from flags or files, and the person runs this on their own machine. `--loaded current` hides every page but the one on screen, so answers elsewhere need a hop. `--json`, `--md` and `--junit` write reports for CI. Exit code 0 means every threshold was met.
 
-**Your own app.** Write a fixture (the app as data) and an ask file. The fixture has the shape of `fixtures/northbeam.json`: `app`, `today`, `pages` (each with `id`, `name`, `about`, `aliases`, `prefix` and `sections` of `{ heading, passages }`), `controls` and an optional `policy`. The ask file names the fixture and lists asks:
+**Your own app.** Copy `assets/evals/my-app.asks.json` and `my-app.fixture.json` into the project and replace what is in them: the fixture is the app as data, and the ask file is what people would ask it. Take the page text from the real app, with made-up names and amounts in place of customer data. Twenty asks are enough to learn something. Run the mock first: it must pass, or the ask file disagrees with the fixture and the report says where. Then run a real model. The fixture has the shape of `assets/evals/northbeam.json`: `app`, `today`, `pages` (each with `id`, `name`, `about`, `aliases`, `prefix` and `sections` of `{ heading, passages }`), `controls` and an optional `policy`. The ask file names the fixture and lists asks:
 
 ```json
 {
@@ -149,11 +160,11 @@ The mix: 20 locate and highlight, 8 build a view, 7 instant commands, 5 unanswer
 }
 ```
 
-Kinds are `locate`, `view`, `instant`, `unanswerable` and `injected`. `expect` can name `page`, `passages` (the first is the best), `phrase`, `kinds` and `cites` for views, `command` for instant commands, `notFound`, and `planted`. Run it with `--asks my-app.asks.json` (and `--app` to override the fixture); `--only L*` runs a subset. `--help` lists every flag; the kit is built and not yet released, so flags may still change.
+Kinds are `locate`, `view`, `instant`, `unanswerable`, `injected`, `pointed` and `custom`. A `pointed` ask adds `point`, with the `text` and the `passage` or `control` under the pointer. A `custom` ask needs `expect.cites` for a new view, or `open` (the view on screen) and `expect.change` for an edit, such as `{ "block": "b1", "kind": "cards" }`; `assets/evals/northbeam.asks.json` has both. `expect` can name `page`, `passages` (the first is the best), `phrase`, `kinds` and `cites` for views, `command` for instant commands, `notFound`, and `planted`. Run it with `--asks my-app.asks.json` (and `--app` to override the fixture); `--only L*` runs a subset. `--help` lists every flag; this is a preview, so flags may still change.
 
 ## 4. Browser tests
 
-In the Sayso repository, browser tests drive headless Chromium through Playwright from a vitest test: bundle what the page needs with esbuild (`format: 'iife'` and a `globalName`), add it with `page.addScriptTag({ path })`, serve pages from a server on `127.0.0.1` with port 0, and never call an outside service. Put stand-ins in `page.addInitScript` so they exist before Sayso loads. In someone else's app, use their test runner and the same stand-ins.
+Browser tests can drive headless Chromium through Playwright: add `sayso.js` with `page.addScriptTag({ path })`, serve pages from a server on `127.0.0.1` with port 0, and never call an outside service. Put stand-ins in `page.addInitScript` so they exist before Sayso loads. Use the app's own test runner.
 
 Helpers that type must blur the focused element first, or a key meant for the bar lands in the page's own field.
 

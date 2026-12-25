@@ -40,7 +40,8 @@ Quote anything YAML could misread: CSS selectors with `[` (`"[data-private]"`, o
 | `off_limits` | list | `input[type=password]`, `[autocomplete^="cc-"]`, `[data-sayso="off"]`, `[data-private]` | CSS selectors (DOM adapters) and control ids that are never read or touched |
 | `redact` | list | `card`, `ssn`, `secret` | Masked before any text leaves the page: `email`, `phone`, `card`, `ssn`, `secret`, or `/regex/flags` |
 | `needs_say_so` | list | `send`, `delete`, `pay`, `submit`, `share`, `change`, `export` | Control ids or intents that stop at an approval card |
-| `click_only` | list | `pay`, `delete` | Control ids or intents where a spoken or typed yes is refused |
+| `click_only` | list | `pay`, `delete`, `send`, `share` | Control ids or intents where a spoken or typed yes is refused |
+| `spoken_approval` | `off`, `push_to_talk` or `any` | `push_to_talk` | Whether a spoken yes can approve the other cards. `push_to_talk`: only while the person holds the talk key or button. `any`: in hands-free listening too, where other voices in the room can be heard. A spoken no always works |
 | `never` | list | `[]` | Control ids or intents that are blocked outright |
 | `navigation.same_origin` | boolean | `true` | Links leaving the current origin are blocked |
 | `navigation.needs_say_so` | list | `log out`, `logout`, `sign out`, `delete`, `remove`, `unsubscribe`, `checkout`, `buy`, `pay`, `cancel` | Words or globs matched against a link's name and URL. A match stops at a card |
@@ -148,6 +149,7 @@ Every action decision carries one of these ids. The trail and the evals key on t
 | `fill.ok`, `press.ok` | | allow |
 | `id.passage` | Highlight, ink or finding names an unknown passage | block |
 | `quote.not_found` | The quote is not in that passage | block |
+| `quote.ambiguous` | The quote is there more than once and nothing says which | block |
 | `limit.highlights`, `limit.inks`, `limit.findings`, `limit.say` | Over the limits (say: 2 per plan) | block |
 | `quote.verified` | The quote was found; a passage on another page implies a move | allow |
 | `finding.ok` | | allow |

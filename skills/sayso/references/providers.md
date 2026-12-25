@@ -1,6 +1,6 @@
 # Providers reference
 
-Bring your own key: the model call goes where the team says. No call ever goes to a Sayso-run server unless the person chose the capped free allowance, and that service is built but not hosted anywhere.
+Bring your own key: the model call goes where the team says. Two names are used throughout: **your proxy** is the server you run with your key, and the **hosted demo server** is the one behind Sayso's own site, which gives visitors a few free asks a day to try it. Never point an app at the hosted demo server.
 
 ## Contents
 
@@ -53,7 +53,7 @@ Every provider returns a `Provider`: `{ id, host, model, plan(req, { signal, onT
 
 **`gemini({ apiKey, model, baseURL?, generationConfig? })`.** `POST .../v1beta/models/{model}:streamGenerateContent?alt=sse`. No default model.
 
-**`proxy({ url, token?, headers? })`.** A Sayso server (sections 5 and 6). `url` is the base, without `/v1/plan`; a relative URL resolves against the page. Also exports `registerInstall(url, installId)` and `getAllowance(url, token)` for the free allowance.
+**`proxy({ url, token?, headers? })`.** Your proxy (sections 5 and 6). `url` is the base, without `/v1/plan`; a relative URL resolves against the page. Also exports `registerInstall(url, installId)` and `getAllowance(url, token)` for the free allowance.
 
 **`onDevice({ create? })`.** Chrome's built-in `LanguageModel` (the Prompt API). Experimental: the model is small and may need a download first. Host `on-device`, so the policy needs `on-device` in `model_hosts` unless it allows `"*"`.
 
@@ -82,7 +82,7 @@ What the `anthropic` provider sends, for anyone reviewing or hand-building it:
 - Takes the structured ask, never a prompt. It **rebuilds the prompt itself** with the SDK's `buildPrompt`, so the endpoint cannot be used as a general model proxy.
 - Calls the model with the server's key. The official SDK reads it from the environment (`new Anthropic()`): `ANTHROPIC_API_KEY` in production, or a profile from `ant auth login` on a developer's machine. The key is never in the repo, a config file or a log.
 - **Re-runs the gate** on every line before passing it on. The page runs its own gate again.
-- Caps each request: ask 400 characters, passage text `limits.prompt_chars`, 60 pages, 30 controls, 700 output tokens.
+- Caps each request: ask 400 characters, passage text `limits.prompt_chars`, 60 pages, 30 controls, 700 output tokens, or 2400 when the app has custom views on.
 - Logs and stores nothing about the content. Counts only.
 
 Options, all optional:
@@ -95,7 +95,7 @@ Options, all optional:
 | `name` | `"Sayso"` | The assistant's name in the prompt |
 | `authorize(req)` | none | The team's own sign-in. Return `true`, `false`, a `Response` to send back, or `{ role }` to pick a policy role |
 | `allowedOrigins` | none | Browser origins that may call it, such as `http://localhost:5173` or `chrome-extension://<id>`; `"*"` allows any. Other origins get 403 |
-| `maxTokens` | 700 | Output cap for one plan. Large views need more |
+| `maxTokens` | 700 | Output cap for one plan. Large views need more, and custom views raise it to 2400 on their own |
 | `log(line)` | none | One line per request: time, method, path, status, ms, tokens, allowance left. Never content |
 | `allowance`, `trustProxy` | off | The capped free allowance (section 7) and trusting `x-forwarded-for` behind your own proxy |
 
@@ -142,7 +142,7 @@ Keep the key in the platform's secret store, scoped to this server, and rotate i
 {"do":"_end","stop":"end","usage":{"input":0,"output":0},"model":"claude-haiku-5-5"}
 ```
 
-- A line that fails the server's gate is replaced by `{"do":"_blocked","rule":"...","reason":"..."}`. The page logs it as a blocked action with rule `server.<rule>` and never treats it as an unknown verb.
+- A line that fails the server's gate is replaced by `{"do":"_blocked","rule":"...","reason":"..."}`, with `chunk` and `quote` for a highlight that missed. The page logs it as a blocked action with rule `server.<rule>` and never treats it as an unknown verb.
 - The stream ends with `{"do":"_end","stop":"end" | "max_tokens" | "refusal","usage":{...},"model":"..."}`. The `proxy` provider consumes it and passes every other line to the planner. No end line means the stream was cut: a `network` error.
 - If the model call fails after the stream has started (the status is already 200), the end line carries `error` and `message` instead.
 
@@ -154,7 +154,7 @@ Keep the key in the platform's secret store, scoped to this server, and rotate i
 
 ## 7. The free allowance
 
-The extension's zero-setup path, on top of the same handler. Built, not hosted. Anyone who runs it pays for the model calls.
+What the hosted demo server runs, on top of the same handler, and what the extension will start with. Anyone who runs it pays for the model calls.
 
 - `POST /v1/register` gives an anonymous install an HMAC-signed token. No account, no email.
 - Caps: `SAYSO_DAILY_ASKS` per install per day (default 20); `SAYSO_DAILY_ASKS_PER_IP` (default 60, counted by a salted hash, never the address); `SAYSO_DAILY_USD_CAP` for the whole service (default 5, from real token usage). The standalone server keeps it off unless `SAYSO_ALLOWANCE_ENABLED=true`; `false` is the kill switch.

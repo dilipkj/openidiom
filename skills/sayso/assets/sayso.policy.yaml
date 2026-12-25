@@ -22,7 +22,8 @@ redact: [card, ssn, secret]   # masked in the page before text leaves it. Also: 
 
 # What may be done
 needs_say_so: [send, delete, pay, submit, share, change, export]   # control ids or intents that wait for approval
-click_only: [pay, delete]     # approval by click only. A spoken or typed yes is refused
+click_only: [pay, delete, send, share]     # approval by click only. A spoken or typed yes is refused
+spoken_approval: push_to_talk # whether a spoken yes approves other cards: off, push_to_talk (key or button held), any (hands-free too)
 never: []                     # control ids or intents Sayso never touches, such as [bulk-email]
 
 navigation:

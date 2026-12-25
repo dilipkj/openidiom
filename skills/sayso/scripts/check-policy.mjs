@@ -192,6 +192,7 @@ const SCHEMA = {
   redact: 'masks',
   needs_say_so: 'strings',
   click_only: 'strings',
+  spoken_approval: 'spoken',
   never: 'strings',
   navigation: { same_origin: 'bool', needs_say_so: 'strings', never: 'strings' },
   model_hosts: 'hosts',
@@ -246,6 +247,10 @@ function checkPolicy(data, where) {
         return;
       case 'mode':
         if (v !== 'show' && v !== 'act') err(path, `must be show or act, got ${JSON.stringify(v)}`);
+        return;
+      case 'spoken':
+        // A bare off in YAML may already have been read as false.
+        if (v !== 'off' && v !== false && v !== 'push_to_talk' && v !== 'any') err(path, `must be off, push_to_talk or any, got ${JSON.stringify(v)}`);
         return;
       case 'count':
         if (!intOf(v) || v < 0) err(path, `must be a whole number, 0 or more, got ${JSON.stringify(v)}`);
