@@ -9,10 +9,10 @@ The [Northbeam sample CRM](https://openidiom.com/crm/) uses every piece describe
 ## Install
 
 ```bash
-npm install github:dilipkj/sayso-skill
+npm install openidiom
 ```
 
-This is a preview, so it installs from GitHub and not from the npm registry. The package is `openidiom`, with types:
+This is a preview. The package is `openidiom`, with types:
 
 | Import | Use |
 | --- | --- |
@@ -714,7 +714,7 @@ It drives the standard bar. An app that draws its own is out of its reach.
 
 ## Limits
 
-- **A preview.** It is not in the npm registry yet, and options may still change.
+- **A preview.** Options may still change, so pin the version you install.
 - **Text only.** Open Idiom reads text in the DOM. It cannot read images, canvas or text inside cross-origin frames.
 - **Highlights** use the CSS Custom Highlight API. Where a browser lacks it, Open Idiom draws boxes over the text instead.
 - **Voice** depends on the browser's speech recognition and speech synthesis. Some browsers send the audio to their maker's service to recognise it. Typing works everywhere.

@@ -4,15 +4,15 @@ By the end, your web app has the Open Idiom bar. A person asks by typing, talkin
 
 You need Node 20 or later. Use a branch or a test copy of your app with made-up data.
 
-**Would you rather have your agent do it?** Paste `Read https://raw.githubusercontent.com/dilipkj/sayso-skill/main/docs/SETUP.md and add Open Idiom to this app. Then show me it working.` into it.
+**Would you rather have your agent do it?** Paste `Read https://raw.githubusercontent.com/dilipkj/openidiom/main/docs/SETUP.md and add Open Idiom to this app. Then show me it working.` into it.
 
 ## 1. Install it
 
 ```bash
-npm install github:dilipkj/sayso-skill
+npm install openidiom
 ```
 
-This is a preview, so it installs from GitHub and not from the npm registry. Your code imports it as `openidiom`, with its types:
+This is a preview. Your code imports it as `openidiom`, with its types:
 
 | Import | What it is |
 |---|---|
@@ -25,7 +25,7 @@ This is a preview, so it installs from GitHub and not from the npm registry. You
 
 To get a newer version later, run the same command again.
 
-**No build step?** Download [openidiom.js](https://raw.githubusercontent.com/dilipkj/sayso-skill/main/skills/openidiom/assets/openidiom.js), put it next to your page and load it with `<script src="openidiom.js"></script>`. Everything below is then on the global `OpenIdiom`.
+**No build step?** Download [openidiom.js](https://raw.githubusercontent.com/dilipkj/openidiom/main/skills/openidiom/assets/openidiom.js), put it next to your page and load it with `<script src="openidiom.js"></script>`. Everything below is then on the global `OpenIdiom`.
 
 ## 2. See it on your app, with no key
 

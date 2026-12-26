@@ -115,7 +115,7 @@ This skill's `assets/openidiom-server.mjs` is the whole server in one file. Copy
 
 Point the page at it with `proxy({ url: 'http://127.0.0.1:8787' })`, allow the page's origin, and put `"127.0.0.1:8787"` (host and port) in `model_hosts`.
 
-With the package installed (`npm install github:dilipkj/sayso-skill`) you can also mount the handler from `openidiom/server` inside your own app, so that `<url>/v1/plan` reaches it, behind the same sign-in as the rest of the app. The shape, for any framework with web-standard routes:
+With the package installed (`npm install openidiom`) you can also mount the handler from `openidiom/server` inside your own app, so that `<url>/v1/plan` reaches it, behind the same sign-in as the rest of the app. The shape, for any framework with web-standard routes:
 
 ```js
 import { createOpenIdiomHandler } from 'openidiom/server';

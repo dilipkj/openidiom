@@ -21,15 +21,16 @@ Find out how the app is built (framework, bundler, package manager), which comma
 Use the package manager the app already uses:
 
 ```bash
-npm install github:dilipkj/sayso-skill
-# or: pnpm add github:dilipkj/sayso-skill
-# or: yarn add openidiom@github:dilipkj/sayso-skill
-# or: bun add github:dilipkj/sayso-skill
+npm install openidiom
+# or: pnpm add openidiom
+# or: yarn add openidiom
+# or: bun add openidiom
+# if the registry does not have it: npm install github:dilipkj/openidiom
 ```
 
 The code imports it as `openidiom`. It installs from GitHub, because this is a preview.
 
-With no build step, save [openidiom.js](https://raw.githubusercontent.com/dilipkj/sayso-skill/main/skills/openidiom/assets/openidiom.js) next to the page. Everything is then on the global `OpenIdiom`.
+With no build step, save [openidiom.js](https://raw.githubusercontent.com/dilipkj/openidiom/main/skills/openidiom/assets/openidiom.js) next to the page. Everything is then on the global `OpenIdiom`.
 
 ## 3. Start it once, in the browser
 
@@ -75,7 +76,7 @@ Start the app, then run this with its address:
 npx openidiom-check http://localhost:5173
 ```
 
-It opens the app in the Chrome, Edge or Chromium that is already on the machine, at a desktop and a phone size. It clicks the orb, asks about a sentence it finds on the page, and passes only when the words are marked and on screen. It never approves anything, and it downloads nothing. With no build step, use `npx -y -p github:dilipkj/sayso-skill openidiom-check <address>`.
+It opens the app in the Chrome, Edge or Chromium that is already on the machine, at a desktop and a phone size. It clicks the orb, asks about a sentence it finds on the page, and passes only when the words are marked and on screen. It never approves anything, and it downloads nothing. With no build step, use `npx -y -p openidiom openidiom-check <address>`.
 
 Then **open the pictures** it lists in `.openidiom-check/`. Look for an orb that covers one of the app's own buttons, and for a mark on the wrong words. The check cannot tell.
 

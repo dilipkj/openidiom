@@ -1,6 +1,6 @@
 # SDK reference
 
-`OpenIdiom.init`, the handle it returns, its events and the adapter underneath. In an app with a build step, `npm install github:dilipkj/sayso-skill` gives the `openidiom` imports below, with their types (it is not in the npm registry yet). With no build step, use this skill's `assets/openidiom.js`: the same names are on `window.OpenIdiom`. The server is `npx openidiom-server`, or `assets/openidiom-server.mjs`.
+`OpenIdiom.init`, the handle it returns, its events and the adapter underneath. In an app with a build step, `npm install openidiom` gives the `openidiom` imports below, with their types. With no build step, use this skill's `assets/openidiom.js`: the same names are on `window.OpenIdiom`. The server is `npx openidiom-server`, or `assets/openidiom-server.mjs`.
 
 ## Contents
 

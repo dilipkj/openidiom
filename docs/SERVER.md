@@ -13,7 +13,7 @@ The wire format both sides speak is in [PROVIDERS.md](PROVIDERS.md#the-proxy-wir
 ## Run it locally
 
 ```sh
-npm install github:dilipkj/sayso-skill
+npm install openidiom
 export ANTHROPIC_API_KEY=<your key>
 npx openidiom-server
 ```

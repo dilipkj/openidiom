@@ -42,7 +42,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/tslib.mjs
+// node_modules/@anthropic-ai/sdk/internal/tslib.mjs
 function __classPrivateFieldSet(receiver, state, value, kind, f) {
   if (kind === "m")
     throw new TypeError("Private method is not writable");
@@ -60,12 +60,12 @@ function __classPrivateFieldGet(receiver, state, kind, f) {
   return kind === "m" ? f : kind === "a" ? f.call(receiver) : f ? f.value : state.get(receiver);
 }
 var init_tslib = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/tslib.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/tslib.mjs"() {
     "use strict";
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/errors.mjs
+// node_modules/@anthropic-ai/sdk/internal/errors.mjs
 function isAbortError(err) {
   return typeof err === "object" && err !== null && // Spec-compliant fetch implementations
   ("name" in err && err.name === "AbortError" || // Expo fetch
@@ -81,7 +81,7 @@ function toFetchOriginError(err) {
 }
 var isDroppedConnection, castToError, describeFetchFailure, fetchOriginErrors;
 var init_errors = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/errors.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/errors.mjs"() {
     "use strict";
     isDroppedConnection = (error) => (
       // By name, because an error from another realm is not an instance of this realm's `TypeError`.
@@ -128,7 +128,7 @@ var init_errors = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/core/error.mjs
+// node_modules/@anthropic-ai/sdk/core/error.mjs
 function withoutCredentials(request2) {
   if (!request2)
     return void 0;
@@ -143,7 +143,7 @@ function withoutCredentials(request2) {
 }
 var _APIError_request, AnthropicError, CredentialsError, APIError, APIUserAbortError, APIConnectionError, APIConnectionTimeoutError, RetryableError, BadRequestError, AuthenticationError, PaymentRequiredError, PermissionDeniedError, NotFoundError, RequestTimeoutError, ConflictError, PreconditionFailedError, ContentTooLargeError, UnprocessableEntityError, RateLimitError, RequestHeaderFieldsTooLargeError, ClientClosedRequestError, InternalServerError, NotImplementedError, ServiceUnavailableError, GatewayTimeoutError, OverloadedError, STATUS_ERROR_CLASSES;
 var init_error = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/core/error.mjs"() {
+  "node_modules/@anthropic-ai/sdk/core/error.mjs"() {
     "use strict";
     init_tslib();
     init_errors();
@@ -409,7 +409,7 @@ ${JSON.stringify(details, null, 2)}` : brackets;
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/utils/values.mjs
+// node_modules/@anthropic-ai/sdk/internal/utils/values.mjs
 function maybeObj(x) {
   if (typeof x !== "object") {
     return {};
@@ -433,7 +433,7 @@ function checkNever(_value) {
 }
 var startsWithSchemeRegexp, isAbsoluteURL, isArray, isReadonlyArray, validatePositiveInteger, CREDENTIAL_OPTIONS, safeJSON;
 var init_values = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/utils/values.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/utils/values.mjs"() {
     "use strict";
     init_error();
     startsWithSchemeRegexp = /^[a-z][a-z0-9+.-]*:/i;
@@ -462,10 +462,10 @@ var init_values = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/utils/sleep.mjs
+// node_modules/@anthropic-ai/sdk/internal/utils/sleep.mjs
 var sleep;
 var init_sleep = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/utils/sleep.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/utils/sleep.mjs"() {
     "use strict";
     sleep = (ms, signal) => new Promise((resolve4) => {
       if (signal?.aborted)
@@ -483,7 +483,7 @@ var init_sleep = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/utils/timeout.mjs
+// node_modules/@anthropic-ai/sdk/internal/utils/timeout.mjs
 function withTimeout(promise, ms, controller, message2) {
   if (ms === void 0)
     return promise;
@@ -497,22 +497,22 @@ function withTimeout(promise, ms, controller, message2) {
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 var init_timeout = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/utils/timeout.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/utils/timeout.mjs"() {
     "use strict";
     init_error();
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/version.mjs
+// node_modules/@anthropic-ai/sdk/version.mjs
 var VERSION;
 var init_version = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/version.mjs"() {
+  "node_modules/@anthropic-ai/sdk/version.mjs"() {
     "use strict";
     VERSION = "1.22.0";
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/detect-platform.mjs
+// node_modules/@anthropic-ai/sdk/internal/detect-platform.mjs
 function getDetectedPlatform() {
   if (typeof Deno !== "undefined" && Deno.build != null) {
     return "deno";
@@ -550,7 +550,7 @@ function getBrowserInfo() {
 }
 var isRunningInBrowser, getPlatformProperties, normalizeArch, normalizePlatform, _platformHeaders, getPlatformHeaders;
 var init_detect_platform = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/detect-platform.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/detect-platform.mjs"() {
     "use strict";
     init_version();
     isRunningInBrowser = () => {
@@ -652,7 +652,7 @@ var init_detect_platform = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/request-signal.mjs
+// node_modules/@anthropic-ai/sdk/internal/request-signal.mjs
 function makeCleanup(signal, listener) {
   return () => signal.removeEventListener("abort", listener);
 }
@@ -673,14 +673,14 @@ function releaseRequestSignal(controller) {
 }
 var cleanups, registry;
 var init_request_signal = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/request-signal.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/request-signal.mjs"() {
     "use strict";
     cleanups = /* @__PURE__ */ new WeakMap();
     registry = typeof globalThis.FinalizationRegistry === "function" ? new globalThis.FinalizationRegistry((controller) => releaseRequestSignal(controller)) : null;
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/shims.mjs
+// node_modules/@anthropic-ai/sdk/internal/shims.mjs
 function getDefaultFetch() {
   if (typeof fetch !== "undefined") {
     return fetch;
@@ -809,7 +809,7 @@ async function CancelReadableStream(stream2) {
 }
 var droppedReaders;
 var init_shims = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/shims.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/shims.mjs"() {
     "use strict";
     init_error();
     init_errors();
@@ -823,10 +823,10 @@ var init_shims = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/request-options.mjs
+// node_modules/@anthropic-ai/sdk/internal/request-options.mjs
 var FallbackEncoder;
 var init_request_options = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/request-options.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/request-options.mjs"() {
     "use strict";
     FallbackEncoder = ({ headers, body }) => {
       return {
@@ -839,16 +839,16 @@ var init_request_options = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@opentelemetry/api/dist/version.mjs
+// node_modules/@opentelemetry/api/dist/version.mjs
 var VERSION2;
 var init_version2 = __esm({
-  "../../home/user/sayso/node_modules/@opentelemetry/api/dist/version.mjs"() {
+  "node_modules/@opentelemetry/api/dist/version.mjs"() {
     "use strict";
     VERSION2 = "1.10.0";
   }
 });
 
-// ../../home/user/sayso/node_modules/@opentelemetry/api/dist/internal/semver.mjs
+// node_modules/@opentelemetry/api/dist/internal/semver.mjs
 function _makeCompatibilityCheck(ownVersion) {
   const acceptedVersions = /* @__PURE__ */ new Set([ownVersion]);
   const rejectedVersions = /* @__PURE__ */ new Set();
@@ -894,7 +894,7 @@ function _makeCompatibilityCheck(ownVersion) {
 }
 var re, isCompatible;
 var init_semver = __esm({
-  "../../home/user/sayso/node_modules/@opentelemetry/api/dist/internal/semver.mjs"() {
+  "node_modules/@opentelemetry/api/dist/internal/semver.mjs"() {
     "use strict";
     init_version2();
     re = /^(\d+)\.(\d+)\.(\d+)(-(.+))?$/;
@@ -902,7 +902,7 @@ var init_semver = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@opentelemetry/api/dist/internal/global-utils.mjs
+// node_modules/@opentelemetry/api/dist/internal/global-utils.mjs
 function _makeGlobalApi() {
   return Object.defineProperty({}, "version", {
     value: VERSION2,
@@ -944,7 +944,7 @@ function unregisterGlobal(type, diag2) {
 }
 var major, GLOBAL_OPENTELEMETRY_API_KEY, _global, _compatibleGlobalApi;
 var init_global_utils = __esm({
-  "../../home/user/sayso/node_modules/@opentelemetry/api/dist/internal/global-utils.mjs"() {
+  "node_modules/@opentelemetry/api/dist/internal/global-utils.mjs"() {
     "use strict";
     init_version2();
     init_semver();
@@ -954,7 +954,7 @@ var init_global_utils = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@opentelemetry/api/dist/diag/ComponentLogger.mjs
+// node_modules/@opentelemetry/api/dist/diag/ComponentLogger.mjs
 function logProxy(funcName, namespace, args) {
   const logger = getGlobal("diag");
   if (!logger) return;
@@ -962,7 +962,7 @@ function logProxy(funcName, namespace, args) {
 }
 var DiagComponentLogger;
 var init_ComponentLogger = __esm({
-  "../../home/user/sayso/node_modules/@opentelemetry/api/dist/diag/ComponentLogger.mjs"() {
+  "node_modules/@opentelemetry/api/dist/diag/ComponentLogger.mjs"() {
     "use strict";
     init_global_utils();
     DiagComponentLogger = class {
@@ -988,7 +988,7 @@ var init_ComponentLogger = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@opentelemetry/api/dist/diag/internal/logLevelLogger.mjs
+// node_modules/@opentelemetry/api/dist/diag/internal/logLevelLogger.mjs
 function createLogLevelDiagLogger(maxLevel, logger) {
   if (maxLevel < 0) maxLevel = 0;
   else if (maxLevel > 9999) maxLevel = 9999;
@@ -1008,15 +1008,15 @@ function createLogLevelDiagLogger(maxLevel, logger) {
   };
 }
 var init_logLevelLogger = __esm({
-  "../../home/user/sayso/node_modules/@opentelemetry/api/dist/diag/internal/logLevelLogger.mjs"() {
+  "node_modules/@opentelemetry/api/dist/diag/internal/logLevelLogger.mjs"() {
     "use strict";
   }
 });
 
-// ../../home/user/sayso/node_modules/@opentelemetry/api/dist/api/diag.mjs
+// node_modules/@opentelemetry/api/dist/api/diag.mjs
 var API_NAME, DiagAPI;
 var init_diag = __esm({
-  "../../home/user/sayso/node_modules/@opentelemetry/api/dist/api/diag.mjs"() {
+  "node_modules/@opentelemetry/api/dist/api/diag.mjs"() {
     "use strict";
     init_global_utils();
     init_ComponentLogger();
@@ -1077,10 +1077,10 @@ var init_diag = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@opentelemetry/api/dist/baggage/internal/baggage-impl.mjs
+// node_modules/@opentelemetry/api/dist/baggage/internal/baggage-impl.mjs
 var BaggageImpl;
 var init_baggage_impl = __esm({
-  "../../home/user/sayso/node_modules/@opentelemetry/api/dist/baggage/internal/baggage-impl.mjs"() {
+  "node_modules/@opentelemetry/api/dist/baggage/internal/baggage-impl.mjs"() {
     "use strict";
     BaggageImpl = class BaggageImpl2 {
       constructor(entries) {
@@ -1116,13 +1116,13 @@ var init_baggage_impl = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@opentelemetry/api/dist/baggage/utils.mjs
+// node_modules/@opentelemetry/api/dist/baggage/utils.mjs
 function createBaggage(entries = {}) {
   return new BaggageImpl(new Map(Object.entries(entries)));
 }
 var diag;
 var init_utils = __esm({
-  "../../home/user/sayso/node_modules/@opentelemetry/api/dist/baggage/utils.mjs"() {
+  "node_modules/@opentelemetry/api/dist/baggage/utils.mjs"() {
     "use strict";
     init_diag();
     init_baggage_impl();
@@ -1130,13 +1130,13 @@ var init_utils = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@opentelemetry/api/dist/context/context.mjs
+// node_modules/@opentelemetry/api/dist/context/context.mjs
 function createContextKey(description) {
   return Symbol.for(description);
 }
 var ROOT_CONTEXT;
 var init_context = __esm({
-  "../../home/user/sayso/node_modules/@opentelemetry/api/dist/context/context.mjs"() {
+  "node_modules/@opentelemetry/api/dist/context/context.mjs"() {
     "use strict";
     ROOT_CONTEXT = new class BaseContext {
       /**
@@ -1163,10 +1163,10 @@ var init_context = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@opentelemetry/api/dist/propagation/TextMapPropagator.mjs
+// node_modules/@opentelemetry/api/dist/propagation/TextMapPropagator.mjs
 var defaultTextMapGetter, defaultTextMapSetter;
 var init_TextMapPropagator = __esm({
-  "../../home/user/sayso/node_modules/@opentelemetry/api/dist/propagation/TextMapPropagator.mjs"() {
+  "node_modules/@opentelemetry/api/dist/propagation/TextMapPropagator.mjs"() {
     "use strict";
     defaultTextMapGetter = {
       get(carrier, key) {
@@ -1185,10 +1185,10 @@ var init_TextMapPropagator = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@opentelemetry/api/dist/trace/invalid-span-constants.mjs
+// node_modules/@opentelemetry/api/dist/trace/invalid-span-constants.mjs
 var INVALID_SPANID, INVALID_TRACEID, INVALID_SPAN_CONTEXT;
 var init_invalid_span_constants = __esm({
-  "../../home/user/sayso/node_modules/@opentelemetry/api/dist/trace/invalid-span-constants.mjs"() {
+  "node_modules/@opentelemetry/api/dist/trace/invalid-span-constants.mjs"() {
     "use strict";
     INVALID_SPANID = "0000000000000000";
     INVALID_TRACEID = "00000000000000000000000000000000";
@@ -1200,10 +1200,10 @@ var init_invalid_span_constants = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@opentelemetry/api/dist/trace/NonRecordingSpan.mjs
+// node_modules/@opentelemetry/api/dist/trace/NonRecordingSpan.mjs
 var NonRecordingSpan;
 var init_NonRecordingSpan = __esm({
-  "../../home/user/sayso/node_modules/@opentelemetry/api/dist/trace/NonRecordingSpan.mjs"() {
+  "node_modules/@opentelemetry/api/dist/trace/NonRecordingSpan.mjs"() {
     "use strict";
     init_invalid_span_constants();
     NonRecordingSpan = class {
@@ -1245,7 +1245,7 @@ var init_NonRecordingSpan = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@opentelemetry/api/dist/trace/spancontext-utils.mjs
+// node_modules/@opentelemetry/api/dist/trace/spancontext-utils.mjs
 function isValidHex(id, length) {
   if (typeof id !== "string" || id.length !== length) return false;
   let r = 0;
@@ -1266,7 +1266,7 @@ function wrapSpanContext(spanContext) {
 }
 var isHex;
 var init_spancontext_utils = __esm({
-  "../../home/user/sayso/node_modules/@opentelemetry/api/dist/trace/spancontext-utils.mjs"() {
+  "node_modules/@opentelemetry/api/dist/trace/spancontext-utils.mjs"() {
     "use strict";
     init_NonRecordingSpan();
     isHex = new Uint8Array([
@@ -1377,10 +1377,10 @@ var init_spancontext_utils = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@opentelemetry/api/dist/context/NoopContextManager.mjs
+// node_modules/@opentelemetry/api/dist/context/NoopContextManager.mjs
 var NoopContextManager;
 var init_NoopContextManager = __esm({
-  "../../home/user/sayso/node_modules/@opentelemetry/api/dist/context/NoopContextManager.mjs"() {
+  "node_modules/@opentelemetry/api/dist/context/NoopContextManager.mjs"() {
     "use strict";
     init_context();
     NoopContextManager = class {
@@ -1408,10 +1408,10 @@ var init_NoopContextManager = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@opentelemetry/api/dist/api/context.mjs
+// node_modules/@opentelemetry/api/dist/api/context.mjs
 var API_NAME2, NOOP_CONTEXT_MANAGER, NOOP_TOKEN, ContextAPI;
 var init_context2 = __esm({
-  "../../home/user/sayso/node_modules/@opentelemetry/api/dist/api/context.mjs"() {
+  "node_modules/@opentelemetry/api/dist/api/context.mjs"() {
     "use strict";
     init_global_utils();
     init_diag();
@@ -1507,7 +1507,7 @@ var init_context2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@opentelemetry/api/dist/trace/context-utils.mjs
+// node_modules/@opentelemetry/api/dist/trace/context-utils.mjs
 function getSpan(context2) {
   return context2.getValue(SPAN_KEY) || void 0;
 }
@@ -1529,7 +1529,7 @@ function getSpanContext(context2) {
 }
 var SPAN_KEY;
 var init_context_utils = __esm({
-  "../../home/user/sayso/node_modules/@opentelemetry/api/dist/trace/context-utils.mjs"() {
+  "node_modules/@opentelemetry/api/dist/trace/context-utils.mjs"() {
     "use strict";
     init_context();
     init_context2();
@@ -1538,13 +1538,13 @@ var init_context_utils = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@opentelemetry/api/dist/trace/NoopTracer.mjs
+// node_modules/@opentelemetry/api/dist/trace/NoopTracer.mjs
 function isSpanContext(spanContext) {
   return spanContext !== null && typeof spanContext === "object" && "spanId" in spanContext && typeof spanContext["spanId"] === "string" && "traceId" in spanContext && typeof spanContext["traceId"] === "string" && "traceFlags" in spanContext && typeof spanContext["traceFlags"] === "number";
 }
 var contextApi, NoopTracer;
 var init_NoopTracer = __esm({
-  "../../home/user/sayso/node_modules/@opentelemetry/api/dist/trace/NoopTracer.mjs"() {
+  "node_modules/@opentelemetry/api/dist/trace/NoopTracer.mjs"() {
     "use strict";
     init_context2();
     init_NonRecordingSpan();
@@ -1582,10 +1582,10 @@ var init_NoopTracer = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@opentelemetry/api/dist/trace/ProxyTracer.mjs
+// node_modules/@opentelemetry/api/dist/trace/ProxyTracer.mjs
 var NOOP_TRACER, ProxyTracer;
 var init_ProxyTracer = __esm({
-  "../../home/user/sayso/node_modules/@opentelemetry/api/dist/trace/ProxyTracer.mjs"() {
+  "node_modules/@opentelemetry/api/dist/trace/ProxyTracer.mjs"() {
     "use strict";
     init_NoopTracer();
     NOOP_TRACER = new NoopTracer();
@@ -1618,10 +1618,10 @@ var init_ProxyTracer = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@opentelemetry/api/dist/trace/span_kind.mjs
+// node_modules/@opentelemetry/api/dist/trace/span_kind.mjs
 var SpanKind;
 var init_span_kind = __esm({
-  "../../home/user/sayso/node_modules/@opentelemetry/api/dist/trace/span_kind.mjs"() {
+  "node_modules/@opentelemetry/api/dist/trace/span_kind.mjs"() {
     "use strict";
     SpanKind = /* @__PURE__ */ (function(SpanKind2) {
       SpanKind2[SpanKind2["INTERNAL"] = 0] = "INTERNAL";
@@ -1634,10 +1634,10 @@ var init_span_kind = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@opentelemetry/api/dist/trace/status.mjs
+// node_modules/@opentelemetry/api/dist/trace/status.mjs
 var SpanStatusCode;
 var init_status = __esm({
-  "../../home/user/sayso/node_modules/@opentelemetry/api/dist/trace/status.mjs"() {
+  "node_modules/@opentelemetry/api/dist/trace/status.mjs"() {
     "use strict";
     SpanStatusCode = /* @__PURE__ */ (function(SpanStatusCode2) {
       SpanStatusCode2[SpanStatusCode2["UNSET"] = 0] = "UNSET";
@@ -1648,10 +1648,10 @@ var init_status = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@opentelemetry/api/dist/trace/NoopTracerProvider.mjs
+// node_modules/@opentelemetry/api/dist/trace/NoopTracerProvider.mjs
 var NoopTracerProvider;
 var init_NoopTracerProvider = __esm({
-  "../../home/user/sayso/node_modules/@opentelemetry/api/dist/trace/NoopTracerProvider.mjs"() {
+  "node_modules/@opentelemetry/api/dist/trace/NoopTracerProvider.mjs"() {
     "use strict";
     init_NoopTracer();
     NoopTracerProvider = class {
@@ -1662,10 +1662,10 @@ var init_NoopTracerProvider = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@opentelemetry/api/dist/trace/ProxyTracerProvider.mjs
+// node_modules/@opentelemetry/api/dist/trace/ProxyTracerProvider.mjs
 var NOOP_TRACER_PROVIDER, ProxyTracerProvider;
 var init_ProxyTracerProvider = __esm({
-  "../../home/user/sayso/node_modules/@opentelemetry/api/dist/trace/ProxyTracerProvider.mjs"() {
+  "node_modules/@opentelemetry/api/dist/trace/ProxyTracerProvider.mjs"() {
     "use strict";
     init_ProxyTracer();
     init_NoopTracerProvider();
@@ -1696,20 +1696,20 @@ var init_ProxyTracerProvider = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@opentelemetry/api/dist/context-api.mjs
+// node_modules/@opentelemetry/api/dist/context-api.mjs
 var context;
 var init_context_api = __esm({
-  "../../home/user/sayso/node_modules/@opentelemetry/api/dist/context-api.mjs"() {
+  "node_modules/@opentelemetry/api/dist/context-api.mjs"() {
     "use strict";
     init_context2();
     context = ContextAPI.getInstance();
   }
 });
 
-// ../../home/user/sayso/node_modules/@opentelemetry/api/dist/propagation/NoopTextMapPropagator.mjs
+// node_modules/@opentelemetry/api/dist/propagation/NoopTextMapPropagator.mjs
 var NoopTextMapPropagator;
 var init_NoopTextMapPropagator = __esm({
-  "../../home/user/sayso/node_modules/@opentelemetry/api/dist/propagation/NoopTextMapPropagator.mjs"() {
+  "node_modules/@opentelemetry/api/dist/propagation/NoopTextMapPropagator.mjs"() {
     "use strict";
     NoopTextMapPropagator = class {
       /** Noop inject function does nothing */
@@ -1726,7 +1726,7 @@ var init_NoopTextMapPropagator = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@opentelemetry/api/dist/baggage/context-helpers.mjs
+// node_modules/@opentelemetry/api/dist/baggage/context-helpers.mjs
 function getBaggage(context2) {
   return context2.getValue(BAGGAGE_KEY) || void 0;
 }
@@ -1741,7 +1741,7 @@ function deleteBaggage(context2) {
 }
 var BAGGAGE_KEY;
 var init_context_helpers = __esm({
-  "../../home/user/sayso/node_modules/@opentelemetry/api/dist/baggage/context-helpers.mjs"() {
+  "node_modules/@opentelemetry/api/dist/baggage/context-helpers.mjs"() {
     "use strict";
     init_context();
     init_context2();
@@ -1749,10 +1749,10 @@ var init_context_helpers = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@opentelemetry/api/dist/api/propagation.mjs
+// node_modules/@opentelemetry/api/dist/api/propagation.mjs
 var API_NAME3, NOOP_TEXT_MAP_PROPAGATOR, PropagationAPI;
 var init_propagation = __esm({
-  "../../home/user/sayso/node_modules/@opentelemetry/api/dist/api/propagation.mjs"() {
+  "node_modules/@opentelemetry/api/dist/api/propagation.mjs"() {
     "use strict";
     init_global_utils();
     init_diag();
@@ -1821,20 +1821,20 @@ var init_propagation = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@opentelemetry/api/dist/propagation-api.mjs
+// node_modules/@opentelemetry/api/dist/propagation-api.mjs
 var propagation;
 var init_propagation_api = __esm({
-  "../../home/user/sayso/node_modules/@opentelemetry/api/dist/propagation-api.mjs"() {
+  "node_modules/@opentelemetry/api/dist/propagation-api.mjs"() {
     "use strict";
     init_propagation();
     propagation = PropagationAPI.getInstance();
   }
 });
 
-// ../../home/user/sayso/node_modules/@opentelemetry/api/dist/api/trace.mjs
+// node_modules/@opentelemetry/api/dist/api/trace.mjs
 var API_NAME4, TraceAPI;
 var init_trace = __esm({
-  "../../home/user/sayso/node_modules/@opentelemetry/api/dist/api/trace.mjs"() {
+  "node_modules/@opentelemetry/api/dist/api/trace.mjs"() {
     "use strict";
     init_global_utils();
     init_diag();
@@ -1891,19 +1891,19 @@ var init_trace = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@opentelemetry/api/dist/trace-api.mjs
+// node_modules/@opentelemetry/api/dist/trace-api.mjs
 var trace;
 var init_trace_api = __esm({
-  "../../home/user/sayso/node_modules/@opentelemetry/api/dist/trace-api.mjs"() {
+  "node_modules/@opentelemetry/api/dist/trace-api.mjs"() {
     "use strict";
     init_trace();
     trace = TraceAPI.getInstance();
   }
 });
 
-// ../../home/user/sayso/node_modules/@opentelemetry/api/dist/index.mjs
+// node_modules/@opentelemetry/api/dist/index.mjs
 var init_dist = __esm({
-  "../../home/user/sayso/node_modules/@opentelemetry/api/dist/index.mjs"() {
+  "node_modules/@opentelemetry/api/dist/index.mjs"() {
     "use strict";
     init_TextMapPropagator();
     init_span_kind();
@@ -1914,7 +1914,7 @@ var init_dist = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/utils/bytes.mjs
+// node_modules/@anthropic-ai/sdk/internal/utils/bytes.mjs
 function concatBytes(buffers) {
   let length = 0;
   for (const buffer2 of buffers) {
@@ -1938,12 +1938,12 @@ function decodeUTF8(bytes) {
 }
 var encodeUTF8_, decodeUTF8_;
 var init_bytes = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/utils/bytes.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/utils/bytes.mjs"() {
     "use strict";
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/decoders/line.mjs
+// node_modules/@anthropic-ai/sdk/internal/decoders/line.mjs
 function findNewlineIndex(buffer2, startIndex, hasCarriage) {
   const newline = 10;
   const carriage = 13;
@@ -1963,7 +1963,7 @@ function findNewlineIndex(buffer2, startIndex, hasCarriage) {
 }
 var _LineDecoder_buffer, _LineDecoder_carriageReturnIndex, _LineDecoder_hasCarriage, LineDecoder;
 var init_line = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/decoders/line.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/decoders/line.mjs"() {
     "use strict";
     init_tslib();
     init_bytes();
@@ -2023,10 +2023,10 @@ var init_line = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/utils/env.mjs
+// node_modules/@anthropic-ai/sdk/internal/utils/env.mjs
 var readEnv;
 var init_env = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/utils/env.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/utils/env.mjs"() {
     "use strict";
     readEnv = (env) => {
       if (typeof globalThis.process !== "undefined") {
@@ -2040,7 +2040,7 @@ var init_env = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/utils/log.mjs
+// node_modules/@anthropic-ai/sdk/internal/utils/log.mjs
 function noop() {
 }
 function makeLogFn(fnLevel, logger, logLevel) {
@@ -2090,7 +2090,7 @@ function debugLogRequestDetails(logger, message2, details) {
 }
 var defaultLogLevel, levelNumbers, parseLogLevel, noopLogger, cachedLoggers, lastEnvLevel, cachedDefaultLogger, formatRequestDetails;
 var init_log = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/utils/log.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/utils/log.mjs"() {
     "use strict";
     init_values();
     init_env();
@@ -2142,7 +2142,7 @@ var init_log = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/core/streaming.mjs
+// node_modules/@anthropic-ai/sdk/core/streaming.mjs
 async function* _iterSSEMessages(response, controller, idleTimeout) {
   if (!response.body) {
     controller.abort();
@@ -2228,7 +2228,7 @@ async function* _iterSSEMessages(response, controller, idleTimeout) {
 }
 var _Stream_client, Stream;
 var init_streaming = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/core/streaming.mjs"() {
+  "node_modules/@anthropic-ai/sdk/core/streaming.mjs"() {
     "use strict";
     init_tslib();
     init_error();
@@ -2414,7 +2414,7 @@ var init_streaming = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/headers.mjs
+// node_modules/@anthropic-ai/sdk/internal/headers.mjs
 function* iterateHeaders(headers) {
   if (!headers)
     return;
@@ -2455,7 +2455,7 @@ function* iterateHeaders(headers) {
 }
 var brand_privateNullableHeaders, clearSentinel, APPEND_HEADERS, appendHeaderValue, buildHeaders;
 var init_headers = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/headers.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/headers.mjs"() {
     "use strict";
     init_values();
     brand_privateNullableHeaders = /* @__PURE__ */ Symbol.for("brand.privateNullableHeaders");
@@ -2512,7 +2512,7 @@ var init_headers = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/tracing.mjs
+// node_modules/@anthropic-ai/sdk/internal/tracing.mjs
 function resolveOpenTelemetryOptions(option) {
   const { tracerProvider, propagation: propagation2, traces } = option === false ? { traces: false } : option ?? optionFromEnv();
   const { enabled, contentMode, maxContentBytes } = typeof traces === "boolean" ? { enabled: traces } : traces ?? {};
@@ -2917,7 +2917,7 @@ function errorType(error) {
 }
 var INSTRUMENTATION_SCOPE, ATTR_ERROR_TYPE, ATTR_GEN_AI_CONVERSATION_ID, ATTR_GEN_AI_PROVIDER_NAME, ATTR_HTTP_REQUEST_METHOD, ATTR_HTTP_REQUEST_RESEND_COUNT, ATTR_HTTP_RESPONSE_STATUS_CODE, ATTR_HTTP_ROUTE, ATTR_SERVER_ADDRESS, ATTR_SERVER_PORT, ATTR_URL_FULL, ATTR_URL_PATH, ATTR_URL_QUERY, ATTR_URL_SCHEME, ATTR_ANTHROPIC_SESSION_THREAD_ID, DEFAULT_MAX_CONTENT_BYTES, SPAN_ATTRIBUTES, CONTENT_QUERY_PARAMS, RESPONSE_HEADER_ATTRIBUTES;
 var init_tracing = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/tracing.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/tracing.mjs"() {
     "use strict";
     init_dist();
     init_error();
@@ -3011,7 +3011,7 @@ var init_tracing = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/trace-headers.mjs
+// node_modules/@anthropic-ai/sdk/internal/trace-headers.mjs
 function traceHeaderNames() {
   const names = /* @__PURE__ */ new Set(["traceparent", "tracestate", "baggage"]);
   try {
@@ -3044,24 +3044,24 @@ function withoutTraceHeaders(middleware) {
   };
 }
 var init_trace_headers = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/trace-headers.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/trace-headers.mjs"() {
     "use strict";
     init_tracing();
     init_log();
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/request-state.mjs
+// node_modules/@anthropic-ai/sdk/internal/request-state.mjs
 var attemptAborts, continuedCalls;
 var init_request_state = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/request-state.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/request-state.mjs"() {
     "use strict";
     attemptAborts = /* @__PURE__ */ new WeakMap();
     continuedCalls = /* @__PURE__ */ new WeakSet();
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/parse.mjs
+// node_modules/@anthropic-ai/sdk/internal/parse.mjs
 async function defaultParseResponse(client, props) {
   const { response, requestLogID, retryOfRequestLogID, startTime } = props;
   const body = await (async () => {
@@ -3154,7 +3154,7 @@ function addResponseIDs(value, response) {
   });
 }
 var init_parse = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/parse.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/parse.mjs"() {
     "use strict";
     init_error();
     init_errors();
@@ -3166,7 +3166,7 @@ var init_parse = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/uploads.mjs
+// node_modules/@anthropic-ai/sdk/internal/uploads.mjs
 function makeFile(fileBits, fileName, options) {
   checkFileSupport();
   return new File(fileBits, fileName ?? "", options);
@@ -3197,7 +3197,7 @@ function supportsFormData(fetchObject) {
 }
 var checkFileSupport, isAsyncIterable, multipartFormRequestOptions, supportsFormDataMap, createForm, addFormValue;
 var init_uploads = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/uploads.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/uploads.mjs"() {
     "use strict";
     init_shims();
     init_tracing();
@@ -3265,10 +3265,10 @@ var init_uploads = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/tracing/attributes.mjs
+// node_modules/@anthropic-ai/sdk/lib/internal/tracing/attributes.mjs
 var ATTR_GEN_AI_AGENT_ID, ATTR_GEN_AI_INPUT_MESSAGES, ATTR_GEN_AI_OPERATION_NAME, ATTR_GEN_AI_OUTPUT_MESSAGES, ATTR_GEN_AI_OUTPUT_TYPE, ATTR_GEN_AI_REQUEST_MODEL, ATTR_GEN_AI_REQUEST_STOP_SEQUENCES, ATTR_GEN_AI_RESPONSE_TIME_TO_FIRST_CHUNK, ATTR_GEN_AI_SYSTEM_INSTRUCTIONS, ATTR_GEN_AI_TOOL_CALL_ARGUMENTS, ATTR_GEN_AI_TOOL_CALL_ID, ATTR_GEN_AI_TOOL_DESCRIPTION, ATTR_GEN_AI_TOOL_NAME, ATTR_GEN_AI_TOOL_TYPE, GEN_AI_OPERATION_NAME_VALUE_EXECUTE_TOOL, GEN_AI_OPERATION_NAME_VALUE_INVOKE_AGENT, GEN_AI_OUTPUT_TYPE_VALUE_JSON, GEN_AI_TOOL_TYPE_VALUE_FUNCTION, ATTR_ANTHROPIC_CONTENT_TRUNCATED, ATTR_ANTHROPIC_TOOL_RESULT_CONTENT, ATTR_ANTHROPIC_TOOLSET_NAME, ATTR_ANTHROPIC_USAGE_COMPACTION_INPUT_TOKENS, ATTR_ANTHROPIC_USAGE_COMPACTION_OUTPUT_TOKENS;
 var init_attributes = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/tracing/attributes.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/internal/tracing/attributes.mjs"() {
     "use strict";
     init_tracing();
     init_tracing();
@@ -3298,7 +3298,7 @@ var init_attributes = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/tracing/content.mjs
+// node_modules/@anthropic-ai/sdk/lib/internal/tracing/content.mjs
 function setMessageContentAttributes(call, body, output, limit3) {
   const span = call.span;
   const requestSize = call.requestContentSize;
@@ -3569,13 +3569,13 @@ function utf8Length(text2) {
   return size;
 }
 var init_content = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/tracing/content.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/internal/tracing/content.mjs"() {
     "use strict";
     init_attributes();
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/tracing/response.mjs
+// node_modules/@anthropic-ai/sdk/lib/internal/tracing/response.mjs
 function setUsageSumAttributes(span, usage, complete) {
   if (!complete || !isObj(usage)) {
     return;
@@ -3596,7 +3596,7 @@ function count(usage, name) {
 }
 var INPUT_TOKEN_COUNTS;
 var init_response = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/tracing/response.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/internal/tracing/response.mjs"() {
     "use strict";
     init_values();
     init_attributes();
@@ -3608,7 +3608,7 @@ var init_response = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/tracing/api-call.mjs
+// node_modules/@anthropic-ai/sdk/lib/internal/tracing/api-call.mjs
 function messagesCreateSpanSettings(client, request2) {
   const attributes = guardTracing(client, () => {
     const outputConfig = isObj(request2.body) ? request2.body["output_config"] : void 0;
@@ -3653,7 +3653,7 @@ function recordMessagesCreateResponse(client, call, body, data) {
   }
 }
 var init_api_call = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/tracing/api-call.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/internal/tracing/api-call.mjs"() {
     "use strict";
     init_streaming();
     init_tracing();
@@ -3665,7 +3665,7 @@ var init_api_call = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/tracing/streaming.mjs
+// node_modules/@anthropic-ai/sdk/lib/internal/tracing/streaming.mjs
 function recordStreamedMessageContent(client, call, body, message2) {
   if (!call.span.isRecording() || client.openTelemetry.traces.contentMode !== "content") {
     return;
@@ -3803,7 +3803,7 @@ function without(data, path3) {
 }
 var FINAL_FROM_MESSAGE_DELTA, TOTALS_IN_MESSAGE_DELTA;
 var init_streaming2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/tracing/streaming.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/internal/tracing/streaming.mjs"() {
     "use strict";
     init_dist();
     init_error();
@@ -3830,7 +3830,7 @@ var init_streaming2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/tracing/environments.mjs
+// node_modules/@anthropic-ai/sdk/lib/internal/tracing/environments.mjs
 function startEnvironmentWorkSpan(client, work, parentContext) {
   return client._tracer?.startSpan("anthropic.environment.work", {
     kind: SpanKind.INTERNAL,
@@ -3873,7 +3873,7 @@ async function withEnvironmentWorkSpan(client, span, signal, handle) {
   guardTracing(client, () => endEnvironmentWorkSpan(span, signal));
 }
 var init_environments = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/tracing/environments.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/internal/tracing/environments.mjs"() {
     "use strict";
     init_dist();
     init_tracing();
@@ -3881,7 +3881,7 @@ var init_environments = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/stainless-helper-header.mjs
+// node_modules/@anthropic-ai/sdk/internal/stainless-helper-header.mjs
 function helperHeader(value) {
   return { [STAINLESS_HELPER_HEADER]: value };
 }
@@ -3932,7 +3932,7 @@ function stainlessHelperHeaderFromFile(file) {
 }
 var STAINLESS_HELPER_HEADER, STAINLESS_HELPER_METHOD_HEADER, SDK_HELPER_SYMBOL;
 var init_stainless_helper_header = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/stainless-helper-header.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/stainless-helper-header.mjs"() {
     "use strict";
     STAINLESS_HELPER_HEADER = "x-stainless-helper";
     STAINLESS_HELPER_METHOD_HEADER = "x-stainless-helper-method";
@@ -3940,7 +3940,7 @@ var init_stainless_helper_header = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/tracing/tools.mjs
+// node_modules/@anthropic-ai/sdk/lib/internal/tracing/tools.mjs
 function startToolRunnerSpan(client, params, conversationId) {
   if (!client._tracer)
     return void 0;
@@ -4009,7 +4009,7 @@ async function withToolUseSpan(client, tool, toolUse, options, run) {
   }
 }
 var init_tools = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/tracing/tools.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/internal/tracing/tools.mjs"() {
     "use strict";
     init_dist();
     init_stainless_helper_header();
@@ -4020,9 +4020,9 @@ var init_tools = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/tracing.mjs
+// node_modules/@anthropic-ai/sdk/lib/internal/tracing.mjs
 var init_tracing2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/tracing.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/internal/tracing.mjs"() {
     "use strict";
     init_api_call();
     init_streaming2();
@@ -4031,10 +4031,10 @@ var init_tracing2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/core/api-promise.mjs
+// node_modules/@anthropic-ai/sdk/core/api-promise.mjs
 var _APIPromise_client, APIPromise;
 var init_api_promise = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/core/api-promise.mjs"() {
+  "node_modules/@anthropic-ai/sdk/core/api-promise.mjs"() {
     "use strict";
     init_tslib();
     init_error();
@@ -4175,7 +4175,7 @@ var init_api_promise = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/core/middleware.mjs
+// node_modules/@anthropic-ai/sdk/core/middleware.mjs
 function isRetryableError(err) {
   const seen = /* @__PURE__ */ new Set();
   while (typeof err === "object" && err !== null && !seen.has(err)) {
@@ -4282,7 +4282,7 @@ function applyMiddleware(fetchFn, middleware, options, client) {
   };
 }
 var init_middleware = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/core/middleware.mjs"() {
+  "node_modules/@anthropic-ai/sdk/core/middleware.mjs"() {
     "use strict";
     init_errors();
     init_parse();
@@ -4293,10 +4293,10 @@ var init_middleware = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/qs/formats.mjs
+// node_modules/@anthropic-ai/sdk/internal/qs/formats.mjs
 var default_format, default_formatter, formatters, RFC1738;
 var init_formats = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/qs/formats.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/qs/formats.mjs"() {
     "use strict";
     default_format = "RFC3986";
     default_formatter = (v) => String(v);
@@ -4308,7 +4308,7 @@ var init_formats = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/qs/utils.mjs
+// node_modules/@anthropic-ai/sdk/internal/qs/utils.mjs
 function is_buffer(obj) {
   if (!obj || typeof obj !== "object") {
     return false;
@@ -4327,7 +4327,7 @@ function maybe_map(val, fn) {
 }
 var has, hex_table, limit, encode;
 var init_utils2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/qs/utils.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/qs/utils.mjs"() {
     "use strict";
     init_formats();
     init_values();
@@ -4395,7 +4395,7 @@ var init_utils2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/qs/stringify.mjs
+// node_modules/@anthropic-ai/sdk/internal/qs/stringify.mjs
 function is_non_nullish_primitive(v) {
   return typeof v === "string" || typeof v === "number" || typeof v === "boolean" || typeof v === "symbol" || typeof v === "bigint";
 }
@@ -4635,7 +4635,7 @@ function stringify(object, opts = {}) {
 }
 var array_prefix_generators, push_to_array, toISOString, defaults, sentinel;
 var init_stringify = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/qs/stringify.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/qs/stringify.mjs"() {
     "use strict";
     init_utils2();
     init_formats();
@@ -4681,21 +4681,21 @@ var init_stringify = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/utils/query.mjs
+// node_modules/@anthropic-ai/sdk/internal/utils/query.mjs
 function stringifyQuery(query) {
   return stringify(query, { arrayFormat: "brackets" });
 }
 var init_query = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/utils/query.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/utils/query.mjs"() {
     "use strict";
     init_stringify();
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/core/resource.mjs
+// node_modules/@anthropic-ai/sdk/core/resource.mjs
 var APIResource;
 var init_resource = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/core/resource.mjs"() {
+  "node_modules/@anthropic-ai/sdk/core/resource.mjs"() {
     "use strict";
     APIResource = class {
       constructor(client) {
@@ -4705,10 +4705,10 @@ var init_resource = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/core/pagination.mjs
+// node_modules/@anthropic-ai/sdk/core/pagination.mjs
 var _AbstractPage_client, AbstractPage, PagePromise, Page, PageCursor, BidirectionalPageCursor, ReportPageCursor;
 var init_pagination = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/core/pagination.mjs"() {
+  "node_modules/@anthropic-ai/sdk/core/pagination.mjs"() {
     "use strict";
     init_tslib();
     init_error();
@@ -4918,13 +4918,13 @@ var init_pagination = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/utils/path.mjs
+// node_modules/@anthropic-ai/sdk/internal/utils/path.mjs
 function encodeURIPath(str) {
   return str.replace(/[^A-Za-z0-9\-._~!$&'()*+,;=:@]+/g, encodeURIComponent);
 }
 var EMPTY, createPathTagFunction, path;
 var init_path = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/utils/path.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/utils/path.mjs"() {
     "use strict";
     init_error();
     EMPTY = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.create(null));
@@ -4987,10 +4987,10 @@ ${underline}`);
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/files.mjs
+// node_modules/@anthropic-ai/sdk/resources/files.mjs
 var FileNotDownloadableError, StorageQuotaExceededError, FileExpiredError, Files;
 var init_files = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/files.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/files.mjs"() {
     "use strict";
     init_resource();
     init_error();
@@ -5184,10 +5184,10 @@ var init_files = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/shared.mjs
+// node_modules/@anthropic-ai/sdk/resources/shared.mjs
 var ClaudeCodeKeyCreatorNotMemberError, ClaudeCodeVersionTooOldError, CMEKKeyDisabledError, CMEKKeyNetworkBlockedError, InferenceGeoRequiredError, OrganizationOnHoldError, OrganizationTypeNotSupportedError, OrganizationURLFetchDisabledError, ParentOrganizationRequiredError, RequestBodyEncodingInvalidError, RequestBodyEncodingUnsupportedError, RequestJSONValuesLimitExceededError, UnsupportedCharsetError, WorkspaceHumanReviewDisabledError, LinkedOrganizationBillingUnavailableError, LinkedOrganizationSpendLimitReachedError, LinkedBillingRequiredError, SandboxEgressRestrictedError, SkillNameTakenError, RequestBodyTooLargeAfterDecodingError, ContractSpendLimitReachedError, EnforcedSpendLimitReachedError, RampLimitExceededError, CMEKContextUnavailableError, CMEKKeyUnreachableError, StorageNotReadyError;
 var init_shared = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/shared.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/shared.mjs"() {
     "use strict";
     init_error();
     ClaudeCodeKeyCreatorNotMemberError = /* @__PURE__ */ (() => {
@@ -5349,10 +5349,10 @@ var init_shared = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/deployment-runs.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/deployment-runs.mjs
 var DeploymentRuns;
 var init_deployment_runs = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/deployment-runs.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/deployment-runs.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -5433,10 +5433,10 @@ var init_deployment_runs = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/deployments.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/deployments.mjs
 var Deployments;
 var init_deployments = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/deployments.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/deployments.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -5708,10 +5708,10 @@ var init_deployments = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/dreams.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/dreams.mjs
 var Dreams;
 var init_dreams = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/dreams.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/dreams.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -5907,10 +5907,10 @@ var init_dreams = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/files.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/files.mjs
 var Files2;
 var init_files2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/files.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/files.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -6100,10 +6100,10 @@ var init_files2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/models.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/models.mjs
 var Models;
 var init_models = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/models.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/models.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -6185,9 +6185,9 @@ var init_models = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@stablelib/base64/lib/base64.js
+// node_modules/@stablelib/base64/lib/base64.js
 var require_base64 = __commonJS({
-  "../../home/user/sayso/node_modules/@stablelib/base64/lib/base64.js"(exports) {
+  "node_modules/@stablelib/base64/lib/base64.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -6398,9 +6398,9 @@ var require_base64 = __commonJS({
   }
 });
 
-// ../../home/user/sayso/node_modules/fast-sha256/sha256.js
+// node_modules/fast-sha256/sha256.js
 var require_sha256 = __commonJS({
-  "../../home/user/sayso/node_modules/fast-sha256/sha256.js"(exports, module) {
+  "node_modules/fast-sha256/sha256.js"(exports, module) {
     "use strict";
     (function(root, factory) {
       var exports2 = {};
@@ -6823,9 +6823,9 @@ var require_sha256 = __commonJS({
   }
 });
 
-// ../../home/user/sayso/node_modules/standardwebhooks/dist/timing_safe_equal.js
+// node_modules/standardwebhooks/dist/timing_safe_equal.js
 var require_timing_safe_equal = __commonJS({
-  "../../home/user/sayso/node_modules/standardwebhooks/dist/timing_safe_equal.js"(exports) {
+  "node_modules/standardwebhooks/dist/timing_safe_equal.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.timingSafeEqual = timingSafeEqual;
@@ -6857,9 +6857,9 @@ var require_timing_safe_equal = __commonJS({
   }
 });
 
-// ../../home/user/sayso/node_modules/standardwebhooks/dist/index.js
+// node_modules/standardwebhooks/dist/index.js
 var require_dist = __commonJS({
-  "../../home/user/sayso/node_modules/standardwebhooks/dist/index.js"(exports) {
+  "node_modules/standardwebhooks/dist/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.Webhook = exports.WebhookVerificationError = void 0;
@@ -6989,10 +6989,10 @@ var require_dist = __commonJS({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/webhooks.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/webhooks.mjs
 var import_standardwebhooks, Webhooks;
 var init_webhooks = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/webhooks.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/webhooks.mjs"() {
     "use strict";
     init_resource();
     import_standardwebhooks = __toESM(require_dist(), 1);
@@ -7024,10 +7024,10 @@ var init_webhooks = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/agents/versions.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/agents/versions.mjs
 var Versions;
 var init_versions = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/agents/versions.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/agents/versions.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -7073,10 +7073,10 @@ var init_versions = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/agents/agents.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/agents/agents.mjs
 var Agents;
 var init_agents = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/agents/agents.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/agents/agents.mjs"() {
     "use strict";
     init_resource();
     init_versions();
@@ -7259,10 +7259,10 @@ var init_agents = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/compliance/review/cases.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/compliance/review/cases.mjs
 var Cases;
 var init_cases = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/compliance/review/cases.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/compliance/review/cases.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -7401,10 +7401,10 @@ var init_cases = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/compliance/review/items.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/compliance/review/items.mjs
 var Items;
 var init_items = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/compliance/review/items.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/compliance/review/items.mjs"() {
     "use strict";
     init_resource();
     init_headers();
@@ -7459,10 +7459,10 @@ var init_items = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/compliance/review/notices.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/compliance/review/notices.mjs
 var Notices;
 var init_notices = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/compliance/review/notices.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/compliance/review/notices.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -7518,10 +7518,10 @@ var init_notices = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/compliance/review/review.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/compliance/review/review.mjs
 var Review;
 var init_review = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/compliance/review/review.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/compliance/review/review.mjs"() {
     "use strict";
     init_resource();
     init_cases();
@@ -7547,10 +7547,10 @@ var init_review = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/compliance/compliance.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/compliance/compliance.mjs
 var Compliance;
 var init_compliance = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/compliance/compliance.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/compliance/compliance.mjs"() {
     "use strict";
     init_resource();
     init_review();
@@ -7568,10 +7568,10 @@ var init_compliance = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/utils/uuid.mjs
+// node_modules/@anthropic-ai/sdk/internal/utils/uuid.mjs
 var uuid4;
 var init_uuid = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/utils/uuid.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/utils/uuid.mjs"() {
     "use strict";
     uuid4 = function() {
       const { crypto: crypto2 } = globalThis;
@@ -7586,7 +7586,7 @@ var init_uuid = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/utils/promise.mjs
+// node_modules/@anthropic-ai/sdk/internal/utils/promise.mjs
 function promiseWithResolvers() {
   let resolve4;
   let reject;
@@ -7597,12 +7597,12 @@ function promiseWithResolvers() {
   return { promise, resolve: resolve4, reject };
 }
 var init_promise = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/utils/promise.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/utils/promise.mjs"() {
     "use strict";
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/utils/abort.mjs
+// node_modules/@anthropic-ai/sdk/internal/utils/abort.mjs
 function linkAbort(external, controller, afterMs) {
   let timer;
   const onAbort = () => {
@@ -7648,13 +7648,13 @@ async function settledOrAborted(p, signal) {
   }
 }
 var init_abort = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/utils/abort.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/utils/abort.mjs"() {
     "use strict";
     init_promise();
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/utils/backoff.mjs
+// node_modules/@anthropic-ai/sdk/internal/utils/backoff.mjs
 function isStatus(e, code2) {
   return e instanceof APIError && e.status === code2;
 }
@@ -7671,13 +7671,13 @@ function jitter(lowMs, highMs) {
   return lowMs + Math.random() * (highMs - lowMs);
 }
 var init_backoff = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/utils/backoff.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/utils/backoff.mjs"() {
     "use strict";
     init_error();
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/helper-client.mjs
+// node_modules/@anthropic-ai/sdk/lib/helper-client.mjs
 function copyClientForHelper(client, { authToken, helper }) {
   if (!authToken) {
     throw new AnthropicError(`copyClientForHelper: expected a non-empty authToken but received ${JSON.stringify(authToken)}`);
@@ -7703,7 +7703,7 @@ function copyClientForHelper(client, { authToken, helper }) {
   });
 }
 var init_helper_client = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/helper-client.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/helper-client.mjs"() {
     "use strict";
     init_error();
     init_headers();
@@ -7711,23 +7711,23 @@ var init_helper_client = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/check-json.mjs
+// node_modules/@anthropic-ai/sdk/lib/internal/check-json.mjs
 function checkJSON(body) {
   if (typeof body === "string")
     throw new AnthropicError("the response is not JSON");
   return body;
 }
 var init_check_json = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/check-json.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/internal/check-json.mjs"() {
     "use strict";
     init_error();
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/utils/base64.mjs
+// node_modules/@anthropic-ai/sdk/internal/utils/base64.mjs
 var fromBase64;
 var init_base64 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/utils/base64.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/utils/base64.mjs"() {
     "use strict";
     init_error();
     fromBase64 = (str) => {
@@ -7748,7 +7748,7 @@ var init_base64 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/environments/sessions-token.mjs
+// node_modules/@anthropic-ai/sdk/lib/internal/environments/sessions-token.mjs
 function sessionsTokenFromSecret(secret) {
   if (!secret)
     return null;
@@ -7764,7 +7764,7 @@ function sessionsTokenFromSecret(secret) {
   return typeof token === "string" && token !== "" ? token : null;
 }
 var init_sessions_token = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/environments/sessions-token.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/internal/environments/sessions-token.mjs"() {
     "use strict";
     init_base64();
     init_bytes();
@@ -7772,7 +7772,7 @@ var init_sessions_token = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/environments/stop.mjs
+// node_modules/@anthropic-ai/sdk/lib/internal/environments/stop.mjs
 async function stop(client, work, requestOptions, { force }) {
   try {
     await withDeadline(STOP_TIMEOUT_MS, (signal) => client.beta.environments.work.stop(work.id, { environment_id: work.environment_id, force }, { ...requestOptions, maxRetries: STOP_RETRIES, timeout: STOP_ATTEMPT_TIMEOUT_MS, signal }));
@@ -7786,7 +7786,7 @@ async function stop(client, work, requestOptions, { force }) {
 }
 var WORK_REQUEST_TIMEOUT_MS, STOP_RETRIES, STOP_ATTEMPT_TIMEOUT_MS, STOP_TIMEOUT_MS;
 var init_stop = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/environments/stop.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/internal/environments/stop.mjs"() {
     "use strict";
     init_abort();
     init_backoff();
@@ -7798,7 +7798,7 @@ var init_stop = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/environments/poller.mjs
+// node_modules/@anthropic-ai/sdk/lib/environments/poller.mjs
 function backoff2(attempt) {
   return backoff(attempt, POLL_BACKOFF_BASE_MS, POLL_BACKOFF_CAP_MS);
 }
@@ -7808,7 +7808,7 @@ function defaultWorkerId() {
 }
 var _WorkPoller_instances, _WorkPoller_runnerClient, _WorkPoller_consumed, _WorkPoller_controller, _WorkPoller_detachExternal, _WorkPoller_autoStop, _WorkPoller_drain, _WorkPoller_blockMs, _WorkPoller_reclaimOlderThanMs, _WorkPoller_requestOpts, _WorkPoller_poll, _WorkPoller_ack, _WorkPoller_stop, _PollDelays_log, _PollDelays_environmentId, _PollDelays_failures, _PollDelays_idle, POLL_BLOCK_MS, POLL_BACKOFF_BASE_MS, POLL_BACKOFF_CAP_MS, IDLE_REPORT_INTERVAL_MS, WorkPoller, PollDelays;
 var init_poller = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/environments/poller.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/environments/poller.mjs"() {
     "use strict";
     init_tslib();
     init_error();
@@ -8003,10 +8003,10 @@ var init_poller = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/utils/async-queue.mjs
+// node_modules/@anthropic-ai/sdk/internal/utils/async-queue.mjs
 var _AsyncQueue_items, _AsyncQueue_waiters, _AsyncQueue_closed, AsyncQueue;
 var init_async_queue = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/utils/async-queue.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/utils/async-queue.mjs"() {
     "use strict";
     init_tslib();
     AsyncQueue = /* @__PURE__ */ (() => {
@@ -8072,10 +8072,10 @@ var init_async_queue = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/tools/ToolError.mjs
+// node_modules/@anthropic-ai/sdk/lib/tools/ToolError.mjs
 var ToolError;
 var init_ToolError = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/tools/ToolError.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/tools/ToolError.mjs"() {
     "use strict";
     ToolError = /* @__PURE__ */ (() => {
       class ToolError2 extends Error {
@@ -8095,7 +8095,7 @@ var init_ToolError = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/toolsets/sanitize.mjs
+// node_modules/@anthropic-ai/sdk/lib/internal/toolsets/sanitize.mjs
 function wellFormed(text2) {
   return text2.replace(LONE_SURROGATE_RE, "\uFFFD");
 }
@@ -8134,7 +8134,7 @@ function errorTextContent(content) {
 }
 var LINE_UNSAFE, CONTROL_RE, LONE_SURROGATE_RE, FIELD_MAX, LOG_MAX;
 var init_sanitize = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/toolsets/sanitize.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/internal/toolsets/sanitize.mjs"() {
     "use strict";
     LINE_UNSAFE = "\\x00-\\x1f\\x7f-\\x9f\\u061c\\u200e\\u200f\\u2028\\u2029\\u202a-\\u202e\\u2066-\\u2069";
     CONTROL_RE = /* @__PURE__ */ (() => new RegExp(`[${LINE_UNSAFE}]+`, "g"))();
@@ -8144,7 +8144,7 @@ var init_sanitize = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/tools/BetaRunnableTool.mjs
+// node_modules/@anthropic-ai/sdk/lib/tools/BetaRunnableTool.mjs
 function toolName(tool) {
   return "name" in tool ? tool.name : "mcp_server_name" in tool ? tool.mcp_server_name : tool.type;
 }
@@ -8161,26 +8161,26 @@ async function runRunnableTool(tool, rawInput, context2) {
   }
 }
 var init_BetaRunnableTool = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/tools/BetaRunnableTool.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/tools/BetaRunnableTool.mjs"() {
     "use strict";
     init_ToolError();
     init_sanitize();
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/max-concurrent-calls.mjs
+// node_modules/@anthropic-ai/sdk/lib/internal/max-concurrent-calls.mjs
 function checkMaxConcurrentCalls(value) {
   if (value != null && !(value >= 1)) {
     throw new RangeError(`maxConcurrentCalls must be at least 1, or null for no limit (got ${value})`);
   }
 }
 var init_max_concurrent_calls = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/max-concurrent-calls.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/internal/max-concurrent-calls.mjs"() {
     "use strict";
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/tools/SessionToolRunner.mjs
+// node_modules/@anthropic-ai/sdk/lib/tools/SessionToolRunner.mjs
 function threadOf(call) {
   return call.session_thread_id || void 0;
 }
@@ -8228,7 +8228,7 @@ function sessionLog({ client, sessionId }) {
 }
 var _SessionToolRunner_instances, _SessionToolRunner_consumed, _SessionToolRunner_maxConcurrentCalls, _SessionToolRunner_controller, _SessionToolRunner_detachExternal, _SessionToolRunner_requestOptions, _SessionToolRunner_closeTools, _SessionRun_instances, _SessionRun_options, _SessionRun_log, _SessionRun_tools, _SessionRun_running, _SessionRun_countdown, _SessionRun_threadSignals, _SessionRun_stopping, _SessionRun_view, _SessionRun_connected, _SessionRun_reconnectDelayMs, _SessionRun_readAttempts, _SessionRun_handled, _SessionRun_held, _SessionRun_otelContext, _SessionRun_readConnection, _SessionRun_readStream, _SessionRun_reportIdle, _SessionRun_stop, _SessionRun_actOnView, _SessionRun_runCall, _SessionRun_execute, _SessionRun_callTool, _SessionRun_post, _SessionRun_yield, _SessionRun_requestOptions, _SessionView_instances, _SessionView_terminated, _SessionView_seenBefore, _SessionView_seenAt, _SessionView_calls, _SessionView_asyncTools, _SessionView_applyCall, _SessionView_applyResult, _SessionView_applySessionIdle, _SessionView_sendsStatus, _SessionView_applyThreadStatus, _SessionView_applyThreadIdleOrTerminated, _SessionView_applyListed, _SessionView_callsAmong, _RunningCalls_limit, _RunningCalls_hooks, _RunningCalls_calls, _ThreadSignals_byThread, _IdleCountdown_maxIdleMs, _IdleCountdown_activeAt, _IdleCountdown_endsAt, _IdleCountdown_timer, _IdleCountdown_connection, _ResultPoster_instances, _ResultPoster_options, _ResultPoster_beganAt, _ResultPoster_attempts, _ResultPoster_send, _ResultPoster_waitToRetry, STREAM_BACKOFF_START_MS, STREAM_BACKOFF_CAP_MS, TOOL_TIMEOUT_MS, TOOL_RETURN_TIMEOUT_MS, STOPPED_TOOL_TIMEOUT_MS, REQUEST_TIMEOUT_MS, REQUEST_TIMEOUT_CAP_MS, SEND_BACKOFF_START_MS, SEND_BACKOFF_CAP_MS, SEND_RETRY_WINDOW_MS, DRAIN_TIMEOUT_MS, HISTORY_EVENT_TYPES, DEFAULT_MAX_IDLE_MS, SessionToolRunner, SessionRun, SessionView, TrackedCall, RunningCalls, ThreadSignals, IdleCountdown, ResultPoster;
 var init_SessionToolRunner = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/tools/SessionToolRunner.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/tools/SessionToolRunner.mjs"() {
     "use strict";
     init_tslib();
     init_error();
@@ -8932,10 +8932,10 @@ var init_SessionToolRunner = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/environments/lease.mjs
+// node_modules/@anthropic-ai/sdk/lib/internal/environments/lease.mjs
 var _Lease_instances, _Lease_client, _Lease_work, _Lease_requestOptions, _Lease_logger, _Lease_lost, _Lease_heartbeats, _Lease_expiry, _Lease_shutdown, _Lease_lastHeartbeat, _Lease_ttlMs, _Lease_heartbeatDueAt, _Lease_expiresAt, _Lease_heartbeatUntilEnd, _Lease_extendWhenDue, _Lease_stopIfHeld, _Lease_extend, _Lease_sendHeartbeat, _Lease_recordResponse, NO_HEARTBEAT, HEARTBEAT_INTERVAL_MS, HEARTBEAT_BACKOFF_START_MS, CLAIM_TIMEOUT_MS, LAST_HEARTBEAT_TIMEOUT_MS, Lease;
 var init_lease = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/environments/lease.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/internal/environments/lease.mjs"() {
     "use strict";
     init_tslib();
     init_error();
@@ -9075,7 +9075,7 @@ var init_lease = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/tools/agent-toolset/sync-interval.mjs
+// node_modules/@anthropic-ai/sdk/tools/agent-toolset/sync-interval.mjs
 function checkMemorySyncInterval(ms, option) {
   if (!(ms >= MIN_MEMORY_SYNC_INTERVAL_MS)) {
     throw new AnthropicError(`${option} must be at least ${MIN_MEMORY_SYNC_INTERVAL_MS}ms (got ${ms}); to run without memory sync, pass \`memorySyncIntervalMs: null\` to the worker instead`);
@@ -9083,7 +9083,7 @@ function checkMemorySyncInterval(ms, option) {
 }
 var DEFAULT_MEMORY_SYNC_INTERVAL_MS, MIN_MEMORY_SYNC_INTERVAL_MS;
 var init_sync_interval = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/tools/agent-toolset/sync-interval.mjs"() {
+  "node_modules/@anthropic-ai/sdk/tools/agent-toolset/sync-interval.mjs"() {
     "use strict";
     init_error();
     DEFAULT_MEMORY_SYNC_INTERVAL_MS = 15e3;
@@ -9091,9 +9091,9 @@ var init_sync_interval = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/utils.mjs
+// node_modules/@anthropic-ai/sdk/internal/utils.mjs
 var init_utils3 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/utils.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/utils.mjs"() {
     "use strict";
     init_values();
     init_base64();
@@ -9105,7 +9105,7 @@ var init_utils3 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/helpers/beta/json-schema.mjs
+// node_modules/@anthropic-ai/sdk/helpers/beta/json-schema.mjs
 function betaTool(options) {
   const { name, inputSchema, description, run, ...extraProps } = options;
   if (inputSchema.type !== "object") {
@@ -9122,12 +9122,12 @@ function betaTool(options) {
   };
 }
 var init_json_schema = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/helpers/beta/json-schema.mjs"() {
+  "node_modules/@anthropic-ai/sdk/helpers/beta/json-schema.mjs"() {
     "use strict";
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/builtins/node.mjs
+// node_modules/@anthropic-ai/sdk/internal/builtins/node.mjs
 import * as buffer from "node:buffer";
 import * as child_process from "node:child_process";
 import * as crypto from "node:crypto";
@@ -9140,12 +9140,12 @@ import * as stream from "node:stream";
 import * as util from "node:util";
 import * as worker_threads from "node:worker_threads";
 var init_node = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/builtins/node.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/builtins/node.mjs"() {
     "use strict";
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/node.mjs
+// node_modules/@anthropic-ai/sdk/internal/node.mjs
 var node_exports = {};
 __export(node_exports, {
   buffer: () => buffer,
@@ -9161,13 +9161,13 @@ __export(node_exports, {
   worker_threads: () => worker_threads
 });
 var init_node2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/node.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/node.mjs"() {
     "use strict";
     init_node();
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/tools/agent-toolset/fs-util.mjs
+// node_modules/@anthropic-ai/sdk/tools/agent-toolset/fs-util.mjs
 function isWithin(root, p) {
   const from = path2.resolve(root);
   const to = path2.resolve(p);
@@ -9388,7 +9388,7 @@ function scrubbedShellEnv() {
 }
 var DIR_CREATE_MODE, FILE_CREATE_MODE, IGNORED_BY_HFS, MAX_SYMLINK_HOPS;
 var init_fs_util = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/tools/agent-toolset/fs-util.mjs"() {
+  "node_modules/@anthropic-ai/sdk/tools/agent-toolset/fs-util.mjs"() {
     "use strict";
     init_node2();
     init_env();
@@ -9400,7 +9400,7 @@ var init_fs_util = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/tools/agent-toolset/skills.mjs
+// node_modules/@anthropic-ai/sdk/tools/agent-toolset/skills.mjs
 async function setupSkills(ctx, signal) {
   const { client, sessionId } = ctx;
   if (!client)
@@ -9685,7 +9685,7 @@ async function readHead(file, n) {
 }
 var fs2, INCONSISTENT_LISTING, PLAIN_TYPE_CHARS, ARCHIVE_TOOL_OUTPUT_LIMIT, ARCHIVE_TOOL_HELPERS;
 var init_skills = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/tools/agent-toolset/skills.mjs"() {
+  "node_modules/@anthropic-ai/sdk/tools/agent-toolset/skills.mjs"() {
     "use strict";
     init_node2();
     init_error();
@@ -9712,7 +9712,7 @@ var init_skills = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/file-store.mjs
+// node_modules/@anthropic-ai/sdk/internal/file-store.mjs
 function isPathLegal(p) {
   return p.startsWith("/") && !p.split("/").includes("..");
 }
@@ -9897,7 +9897,7 @@ function oldEnoughToCache(st, walkStartNs) {
 }
 var fsp, C, OWNER_ONLY_DIR_MODE, OWNER_ONLY_FILE_MODE, OWNER_ONLY_EXEC_MODE, O_NOFOLLOW, O_NONBLOCK, FileStoreError, FileStore, TIMESTAMP_TRUST_MARGIN_NS, _internals, LocalFileStore, asyncDispose;
 var init_file_store = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/file-store.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/file-store.mjs"() {
     "use strict";
     init_node2();
     init_bytes();
@@ -10164,7 +10164,7 @@ var init_file_store = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/tools/agent-toolset/memories.mjs
+// node_modules/@anthropic-ai/sdk/tools/agent-toolset/memories.mjs
 function isMarker(rel) {
   return fold(partsOf(rel).join("/")) === fold(MARKER_PATH);
 }
@@ -10211,7 +10211,7 @@ function isErrno(e) {
 }
 var _SessionMemoryStores_instances, _SessionMemoryStores_client, _SessionMemoryStores_workdir, _SessionMemoryStores_syncIntervalMs, _SessionMemoryStores_syncDeletions, _SessionMemoryStores_log, _SessionMemoryStores_lastSyncAt, _SessionMemoryStores_finished, _SessionMemoryStores_stores, _SessionMemoryStores_unsaved, _SessionMemoryStores_storeRoot, _SessionMemoryStores_scanMarker, _SessionMemoryStores_syncStore, _SessionMemoryStores_save, _SessionMemoryStores_findUnsaved, _SessionMemoryStores_flushStore, _SessionMemoryStores_recover, _SessionMemoryStores_listAndSettle, _SessionMemoryStores_stampAndPull, _SessionMemoryStores_syncPath, _SessionMemoryStores_removeLocal, _SessionMemoryStores_write, _SessionMemoryStores_pullAll, _SessionMemoryStores_uploadAll, _SessionMemoryStores_listMemories, _SessionMemoryStores_upload, _SessionMemoryStores_send, _SessionMemoryStores_corroboratedDelete, _SessionMemoryStores_deleteRemote, MEMORY_FLUSH_TIMEOUT_MS, MARKER_PATH, MARKER_VERSION, DELETE_CORROBORATION_MS, LIST_PAGE_SIZE, FULL_LIST_PAGE_SIZE, FETCH_CONCURRENCY, UPLOAD_CONCURRENCY, DELETE_CAP_FLOOR, DELETE_CAP_CEILING, REQUEST_TIMEOUT_MS2, UPLOAD_AFTER_COMMAND_TIMEOUT_MS, MAX_FILES_IN_NOTE, NOT_SAVED, NOT_CONFIRMED, CHANGED_BY_ANOTHER_SESSION, SessionMemoryError, DeletePass, SessionMemoryStores;
 var init_memories = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/tools/agent-toolset/memories.mjs"() {
+  "node_modules/@anthropic-ai/sdk/tools/agent-toolset/memories.mjs"() {
     "use strict";
     init_tslib();
     init_node2();
@@ -11123,7 +11123,7 @@ ${store.memoryStoreId}`);
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/tools/agent-toolset/node.mjs
+// node_modules/@anthropic-ai/sdk/tools/agent-toolset/node.mjs
 var node_exports2 = {};
 __export(node_exports2, {
   BashSession: () => BashSession,
@@ -11797,7 +11797,7 @@ async function walk2(root, rel, fn, signal) {
 }
 var _BashSession_process, _BashSession_savedOutput, _BashProcess_instances, _BashProcess_proc, _BashProcess_group, _BashProcess_watchdog, _BashProcess_state, _BashProcess_running, _BashProcess_onExit, _BashProcess_killGroup, _RunningCommand_sentinel, _RunningCommand_streams, _CommandStream_instances, _CommandStream_sentinel, _CommandStream_held, _CommandStream_rest, _CommandStream_keep, _SavedOutput_liveDirs, _SavedOutput_dir, _SavedOutput_pending, _Shell_ctx, _Shell_savedOutput, _Shell_process, _LineRangeCollector_instances, _LineRangeCollector_filePath, _LineRangeCollector_startLine, _LineRangeCollector_endLine, _LineRangeCollector_start, _LineRangeCollector_end, _LineRangeCollector_limit, _LineRangeCollector_line, _LineRangeCollector_collected, _LineRangeCollector_collectedBytes, _LineRangeCollector_collect, _LineRangeCollector_overLimitError, fs3, BASH_OUTPUT_LIMIT, BASH_SAVED_OUTPUT_BYTES, BASH_TIMEOUT_MS, BASH_EXIT_DRAIN_MS, DEFAULT_MAX_FILE_BYTES, DEFAULT_MAX_READ_BYTES, DEFAULT_MAX_IMAGE_BASE64_BYTES, DEFAULT_MAX_PDF_BYTES, MEDIA_EXTENSIONS, READ_STREAM_CHUNK_BYTES, NEWLINE, GREP_OUTPUT_LIMIT, GREP_TIMEOUT_MS, GREP_MAX_LINE_LENGTH, GREP_BATCH_LINES, GREP_MAX_SEARCHES, GLOB_RESULT_LIMIT, BashTimeoutError, ANSI_RE, fsGlob, savedOutputDirsByContext, BashSession, BASH_SETUP, BashProcess, RunningCommand, CommandStream, SavedOutput, BASH_HOW_TO_RESTART, BASH_SHELL_GONE, BASH_COMMAND_NOT_RUN, Shell, LineRangeCollector, grepSlots, GREP_WORKER_SOURCE, WALK_MAX_DEPTH, WALK_MAX_ENTRIES;
 var init_node3 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/tools/agent-toolset/node.mjs"() {
+  "node_modules/@anthropic-ai/sdk/tools/agent-toolset/node.mjs"() {
     "use strict";
     init_tslib();
     init_error();
@@ -12279,13 +12279,13 @@ parentPort.postMessage([]);
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/environments/worker.mjs
+// node_modules/@anthropic-ai/sdk/lib/environments/worker.mjs
 function hasMemoryStore(session) {
   return session.resources.some((r) => r.type === "memory_store");
 }
 var _EnvironmentWorker_instances, _EnvironmentWorker_maxConcurrentCalls, _EnvironmentWorker_signal, _EnvironmentWorker_handlePolled, _WorkItemRun_instances, _WorkItemRun_options, _WorkItemRun_sessionId, _WorkItemRun_hasSessionsToken, _WorkItemRun_client, _WorkItemRun_logger, _WorkItemRun_logFields, _WorkItemRun_serveSession, _WorkItemRun_readSession, _WorkItemRun_memoryStoresFor, _WorkItemRun_runTools, _WorkItemRun_saveAndRemoveMemory, _WorkItemRun_saveWithinTimeout, _BackgroundSaves_controller, _BackgroundSaves_waiting, _BackgroundSaves_last, EnvironmentWorker, READ_BACKOFF_START_MS, READ_BACKOFF_CAP_MS, WorkItemRun, BackgroundSaves;
 var init_worker = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/environments/worker.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/environments/worker.mjs"() {
     "use strict";
     init_tslib();
     init_error();
@@ -12661,10 +12661,10 @@ var init_worker = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/environments/work.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/environments/work.mjs
 var BetaHeartbeatPreconditionFailedError, Work;
 var init_work = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/environments/work.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/environments/work.mjs"() {
     "use strict";
     init_resource();
     init_error();
@@ -13005,10 +13005,10 @@ var init_work = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/environments/environments.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/environments/environments.mjs
 var BetaEnvironmentArchivedError, BetaInvalidConfigTypeChangeError, BetaInvalidMetadataError, BetaEnvironmentCreateDisabledError, BetaEnvironmentUpdateDisabledError, BetaEnvironmentNotFoundError, Environments;
 var init_environments2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/environments/environments.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/environments/environments.mjs"() {
     "use strict";
     init_resource();
     init_work();
@@ -13275,10 +13275,10 @@ var init_environments2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/memory-stores/memories.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/memory-stores/memories.mjs
 var Memories;
 var init_memories2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/memory-stores/memories.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/memory-stores/memories.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -13455,10 +13455,10 @@ var init_memories2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/memory-stores/memory-versions.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/memory-stores/memory-versions.mjs
 var MemoryVersions;
 var init_memory_versions = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/memory-stores/memory-versions.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/memory-stores/memory-versions.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -13582,10 +13582,10 @@ var init_memory_versions = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/memory-stores/memory-stores.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/memory-stores/memory-stores.mjs
 var MemoryStores;
 var init_memory_stores = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/memory-stores/memory-stores.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/memory-stores/memory-stores.mjs"() {
     "use strict";
     init_resource();
     init_memories2();
@@ -13783,10 +13783,10 @@ var init_memory_stores = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/decoders/jsonl.mjs
+// node_modules/@anthropic-ai/sdk/internal/decoders/jsonl.mjs
 var JSONLDecoder;
 var init_jsonl = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/decoders/jsonl.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/decoders/jsonl.mjs"() {
     "use strict";
     init_error();
     init_shims();
@@ -13834,18 +13834,18 @@ var init_jsonl = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/error.mjs
+// node_modules/@anthropic-ai/sdk/error.mjs
 var init_error2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/error.mjs"() {
+  "node_modules/@anthropic-ai/sdk/error.mjs"() {
     "use strict";
     init_error();
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/messages/batches.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/messages/batches.mjs
 var Batches;
 var init_batches = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/messages/batches.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/messages/batches.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -14121,10 +14121,10 @@ var init_batches = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/constants.mjs
+// node_modules/@anthropic-ai/sdk/internal/constants.mjs
 var MODEL_NONSTREAMING_TOKENS;
 var init_constants = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/constants.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/constants.mjs"() {
     "use strict";
     MODEL_NONSTREAMING_TOKENS = {
       "claude-opus-4@20250514": 8192,
@@ -14134,10 +14134,10 @@ var init_constants = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/data/deprecated-models.mjs
+// node_modules/@anthropic-ai/sdk/internal/data/deprecated-models.mjs
 var DEPRECATED_MODELS;
 var init_deprecated_models = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/data/deprecated-models.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/data/deprecated-models.mjs"() {
     "use strict";
     DEPRECATED_MODELS = {
       "claude-opus-4-5": "January 22nd, 2027",
@@ -14146,25 +14146,25 @@ var init_deprecated_models = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/data/models-to-warn-with-thinking-enabled.mjs
+// node_modules/@anthropic-ai/sdk/internal/data/models-to-warn-with-thinking-enabled.mjs
 var MODELS_TO_WARN_WITH_THINKING_ENABLED;
 var init_models_to_warn_with_thinking_enabled = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/data/models-to-warn-with-thinking-enabled.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/data/models-to-warn-with-thinking-enabled.mjs"() {
     "use strict";
     MODELS_TO_WARN_WITH_THINKING_ENABLED = ["claude-opus-4-6"];
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/data.mjs
+// node_modules/@anthropic-ai/sdk/internal/data.mjs
 var init_data = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/data.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/data.mjs"() {
     "use strict";
     init_deprecated_models();
     init_models_to_warn_with_thinking_enabled();
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/beta-parser.mjs
+// node_modules/@anthropic-ai/sdk/lib/beta-parser.mjs
 function getOutputFormat(params) {
   return params?.output_format ?? params?.output_config?.format;
 }
@@ -14237,21 +14237,21 @@ function parseBetaOutputFormat(params, content) {
   }
 }
 var init_beta_parser = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/beta-parser.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/beta-parser.mjs"() {
     "use strict";
     init_error();
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/streaming.mjs
+// node_modules/@anthropic-ai/sdk/streaming.mjs
 var init_streaming3 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/streaming.mjs"() {
+  "node_modules/@anthropic-ai/sdk/streaming.mjs"() {
     "use strict";
     init_streaming();
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/beta-messages-request.mjs
+// node_modules/@anthropic-ai/sdk/lib/internal/beta-messages-request.mjs
 function messagesCreateHeaders(params, options) {
   const { betas, user_profile_id, workspace_id, tools, messages } = params;
   return buildHeaders([
@@ -14290,7 +14290,7 @@ function assertOneOutputFormat(params) {
   }
 }
 var init_beta_messages_request = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/beta-messages-request.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/internal/beta-messages-request.mjs"() {
     "use strict";
     init_error2();
     init_headers();
@@ -14300,10 +14300,10 @@ var init_beta_messages_request = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/_vendor/partial-json-parser/parser.mjs
+// node_modules/@anthropic-ai/sdk/_vendor/partial-json-parser/parser.mjs
 var LITERALS, isWhitespace, isTruncatedLiteral, tokenize, strip, unstrip, isScalar, generate, partialParse;
 var init_parser = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/_vendor/partial-json-parser/parser.mjs"() {
+  "node_modules/@anthropic-ai/sdk/_vendor/partial-json-parser/parser.mjs"() {
     "use strict";
     LITERALS = ["true", "false", "null"];
     isWhitespace = (char) => char === " " || char === "	" || char === "\n" || char === "\r";
@@ -14538,7 +14538,7 @@ var init_parser = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/message-stream-utils.mjs
+// node_modules/@anthropic-ai/sdk/internal/message-stream-utils.mjs
 function withLazyInput(prev, jsonBuf) {
   const next = {};
   for (const key of Object.keys(prev)) {
@@ -14563,20 +14563,20 @@ function withLazyInput(prev, jsonBuf) {
 }
 var JSON_BUF_PROPERTY;
 var init_message_stream_utils = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/message-stream-utils.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/message-stream-utils.mjs"() {
     "use strict";
     init_parser();
     JSON_BUF_PROPERTY = "__json_buf";
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/BetaMessageStream.mjs
+// node_modules/@anthropic-ai/sdk/lib/BetaMessageStream.mjs
 function tracksToolInput(content) {
   return content.type === "tool_use" || content.type === "server_tool_use" || content.type === "mcp_tool_use";
 }
 var _BetaMessageStream_instances, _BetaMessageStream_currentMessageSnapshot, _BetaMessageStream_params, _BetaMessageStream_connectedPromise, _BetaMessageStream_resolveConnectedPromise, _BetaMessageStream_rejectConnectedPromise, _BetaMessageStream_endPromise, _BetaMessageStream_resolveEndPromise, _BetaMessageStream_rejectEndPromise, _BetaMessageStream_listeners, _BetaMessageStream_ended, _BetaMessageStream_errored, _BetaMessageStream_aborted, _BetaMessageStream_catchingPromiseCreated, _BetaMessageStream_response, _BetaMessageStream_request_id, _BetaMessageStream_workspace_id, _BetaMessageStream_logger, _BetaMessageStream_client, _BetaMessageStream_span, _BetaMessageStream_spanBody, _BetaMessageStream_getFinalMessage, _BetaMessageStream_getFinalText, _BetaMessageStream_handleError, _BetaMessageStream_beginRequest, _BetaMessageStream_addStreamEvent, _BetaMessageStream_endRequest, _BetaMessageStream_accumulateMessage, _BetaMessageStream_toolInputParseError, BetaMessageStream;
 var init_BetaMessageStream = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/BetaMessageStream.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/BetaMessageStream.mjs"() {
     "use strict";
     init_tslib();
     init_stainless_helper_header();
@@ -15281,7 +15281,7 @@ var init_BetaMessageStream = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/toolsets/family.mjs
+// node_modules/@anthropic-ai/sdk/lib/internal/toolsets/family.mjs
 function toolsetFamily(toolset) {
   return TOOLSET_TYPE_TO_FAMILY[toolset.type];
 }
@@ -15290,7 +15290,7 @@ function isRunnableToolset(t) {
 }
 var TOOLSET_TYPE_TO_FAMILY;
 var init_family = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/toolsets/family.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/internal/toolsets/family.mjs"() {
     "use strict";
     TOOLSET_TYPE_TO_FAMILY = {
       browser_toolset_20260801: "browser",
@@ -15299,10 +15299,10 @@ var init_family = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/toolsets/errors.mjs
+// node_modules/@anthropic-ai/sdk/lib/internal/toolsets/errors.mjs
 var ToolsetUsageError, ToolsetContractError;
 var init_errors2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/toolsets/errors.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/internal/toolsets/errors.mjs"() {
     "use strict";
     init_error();
     ToolsetUsageError = /* @__PURE__ */ (() => {
@@ -15325,7 +15325,7 @@ var init_errors2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/toolsets/run.mjs
+// node_modules/@anthropic-ai/sdk/lib/internal/toolsets/run.mjs
 function notExecutedText(family) {
   return Object.prototype.hasOwnProperty.call(NOT_EXECUTED_BY_FAMILY, family) ? NOT_EXECUTED_BY_FAMILY[family] : NOT_EXECUTED;
 }
@@ -15365,7 +15365,7 @@ async function runToolsetMember(toolset, toolUse, options = {}) {
 }
 var NOT_EXECUTED, NOT_EXECUTED_BY_FAMILY;
 var init_run = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/toolsets/run.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/internal/toolsets/run.mjs"() {
     "use strict";
     init_error();
     init_ToolError();
@@ -15380,18 +15380,18 @@ var init_run = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/messages/index.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/messages/index.mjs
 var init_messages = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/messages/index.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/messages/index.mjs"() {
     "use strict";
     init_messages2();
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/api-keys.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/api-keys.mjs
 var APIKeys;
 var init_api_keys = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/api-keys.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/api-keys.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -15507,10 +15507,10 @@ var init_api_keys = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/artifacts.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/artifacts.mjs
 var Artifacts;
 var init_artifacts = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/artifacts.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/artifacts.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -15549,10 +15549,10 @@ var init_artifacts = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/connectors.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/connectors.mjs
 var Connectors;
 var init_connectors = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/connectors.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/connectors.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -15603,10 +15603,10 @@ var init_connectors = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/cost.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/cost.mjs
 var Cost;
 var init_cost = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/cost.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/cost.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -15691,10 +15691,10 @@ var init_cost = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/cost-report.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/cost-report.mjs
 var CostReport;
 var init_cost_report = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/cost-report.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/cost-report.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -15757,10 +15757,10 @@ var init_cost_report = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/plugins.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/plugins.mjs
 var Plugins;
 var init_plugins = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/plugins.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/plugins.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -15828,10 +15828,10 @@ var init_plugins = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/projects.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/projects.mjs
 var Projects;
 var init_projects = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/projects.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/projects.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -15880,10 +15880,10 @@ var init_projects = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/skills.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/skills.mjs
 var Skills;
 var init_skills2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/skills.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/skills.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -15932,10 +15932,10 @@ var init_skills2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/summaries.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/summaries.mjs
 var Summaries;
 var init_summaries = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/summaries.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/summaries.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -15979,10 +15979,10 @@ var init_summaries = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/usage.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/usage.mjs
 var Usage;
 var init_usage = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/usage.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/usage.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -16067,10 +16067,10 @@ var init_usage = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/usage-report.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/usage-report.mjs
 var UsageReport;
 var init_usage_report = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/usage-report.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/usage-report.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -16133,10 +16133,10 @@ var init_usage_report = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/user-cost-report.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/user-cost-report.mjs
 var UserCostReport;
 var init_user_cost_report = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/user-cost-report.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/user-cost-report.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -16207,10 +16207,10 @@ var init_user_cost_report = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/user-usage-report.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/user-usage-report.mjs
 var UserUsageReport;
 var init_user_usage_report = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/user-usage-report.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/user-usage-report.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -16281,10 +16281,10 @@ var init_user_usage_report = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/users.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/users.mjs
 var Users;
 var init_users = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/users.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/users.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -16333,10 +16333,10 @@ var init_users = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/apps/chat/projects.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/apps/chat/projects.mjs
 var Projects2;
 var init_projects2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/apps/chat/projects.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/apps/chat/projects.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -16384,10 +16384,10 @@ var init_projects2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/apps/chat/chat.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/apps/chat/chat.mjs
 var Chat;
 var init_chat = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/apps/chat/chat.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/apps/chat/chat.mjs"() {
     "use strict";
     init_resource();
     init_projects2();
@@ -16405,10 +16405,10 @@ var init_chat = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/apps/apps.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/apps/apps.mjs
 var Apps;
 var init_apps = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/apps/apps.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/apps/apps.mjs"() {
     "use strict";
     init_resource();
     init_chat();
@@ -16426,10 +16426,10 @@ var init_apps = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/analytics.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/analytics.mjs
 var Analytics;
 var init_analytics = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/analytics.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/analytics.mjs"() {
     "use strict";
     init_resource();
     init_artifacts();
@@ -16499,10 +16499,10 @@ var init_analytics = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/apps/project-tag-keys/values.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/apps/project-tag-keys/values.mjs
 var Values;
 var init_values2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/apps/project-tag-keys/values.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/apps/project-tag-keys/values.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -16613,10 +16613,10 @@ var init_values2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/apps/project-tag-keys/project-tag-keys.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/apps/project-tag-keys/project-tag-keys.mjs
 var BetaTagKeyArchivedError, BetaTagKeyNotListError, BetaTagValueArchivedError, BetaTagValueNotOnListError, BetaTooManyListedTagValuesError, BetaTooManyUnlistedTagValuesError, BetaUnknownTagKeyError, ProjectTagKeys;
 var init_project_tag_keys = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/apps/project-tag-keys/project-tag-keys.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/apps/project-tag-keys/project-tag-keys.mjs"() {
     "use strict";
     init_resource();
     init_values2();
@@ -16765,10 +16765,10 @@ var init_project_tag_keys = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/apps/projects/tags.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/apps/projects/tags.mjs
 var Tags;
 var init_tags = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/apps/projects/tags.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/apps/projects/tags.mjs"() {
     "use strict";
     init_resource();
     init_headers();
@@ -16879,10 +16879,10 @@ var init_tags = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/apps/projects/projects.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/apps/projects/projects.mjs
 var Projects3;
 var init_projects3 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/apps/projects/projects.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/apps/projects/projects.mjs"() {
     "use strict";
     init_resource();
     init_tags();
@@ -16900,10 +16900,10 @@ var init_projects3 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/apps/apps.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/apps/apps.mjs
 var Apps2;
 var init_apps2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/apps/apps.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/apps/apps.mjs"() {
     "use strict";
     init_resource();
     init_project_tag_keys();
@@ -16932,10 +16932,10 @@ var init_apps2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/compliance-settings.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/compliance-settings.mjs
 var ComplianceSettings;
 var init_compliance_settings = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/compliance-settings.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/compliance-settings.mjs"() {
     "use strict";
     init_resource();
     init_headers();
@@ -17016,10 +17016,10 @@ var init_compliance_settings = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/connector-request-blocks.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/connector-request-blocks.mjs
 var BetaBlockNotRecordedError, BetaBlockNotRemovedError, ConnectorRequestBlocks;
 var init_connector_request_blocks = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/connector-request-blocks.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/connector-request-blocks.mjs"() {
     "use strict";
     init_resource();
     init_error();
@@ -17240,10 +17240,10 @@ var init_connector_request_blocks = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/external-keys.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/external-keys.mjs
 var ExternalKeys;
 var init_external_keys = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/external-keys.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/external-keys.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -17413,10 +17413,10 @@ var init_external_keys = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/external-storage.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/external-storage.mjs
 var BetaExternalStorageInUseError, BetaExternalStorageInWorkspacePolicyError, BetaExternalStorageNotAvailableError, BetaGrantRequiredError, BetaInvalidStorageARNError, BetaProviderNotAllowedError, BetaStorageAttachLimitReachedError, BetaStorageCapacityReachedError, BetaStorageNotAttachableError, BetaStorageProfileStillRequiredError, BetaStorageVerificationFailedError, BetaUnsupportedRegionError, BetaStorageAlreadyRegisteredError, BetaStorageChangedConcurrentlyError, ExternalStorage;
 var init_external_storage = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/external-storage.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/external-storage.mjs"() {
     "use strict";
     init_resource();
     init_error();
@@ -17730,10 +17730,10 @@ var init_external_storage = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/invites.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/invites.mjs
 var Invites;
 var init_invites = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/invites.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/invites.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -17847,10 +17847,10 @@ var init_invites = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/ip-allowlist.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/ip-allowlist.mjs
 var BetaIPAllowlistCannotRemoveLastRangeError, BetaIPAllowlistDuplicateRangeError, BetaIPAllowlistRangeTooBroadError, BetaIPAllowlistTooManyChangesError, BetaIPAllowlistTooManyRangesError, BetaIPAllowlistWouldLockOutError, BetaIPAllowlistChangesDisabledError, BetaIPAllowlistBusyError, BetaIPAllowlistVersionMismatchError, IPAllowlist;
 var init_ip_allowlist = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/ip-allowlist.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/ip-allowlist.mjs"() {
     "use strict";
     init_resource();
     init_error();
@@ -18048,10 +18048,10 @@ var init_ip_allowlist = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/plugin-marketplaces.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/plugin-marketplaces.mjs
 var PluginMarketplaces;
 var init_plugin_marketplaces = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/plugin-marketplaces.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/plugin-marketplaces.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -18323,10 +18323,10 @@ var init_plugin_marketplaces = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/rate-limits.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/rate-limits.mjs
 var RateLimits;
 var init_rate_limits = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/rate-limits.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/rate-limits.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -18365,10 +18365,10 @@ var init_rate_limits = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/users.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/users.mjs
 var BetaCannotSignOutPrimaryOwnerError, BetaCannotSignOutSelfError, BetaCannotSignOutManagedMemberError, BetaCannotSignOutMembershipAdminError, BetaCannotSignOutOwnerError, BetaCannotSignOutPrivilegedMemberError, Users2;
 var init_users2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/users.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/users.mjs"() {
     "use strict";
     init_resource();
     init_error();
@@ -18573,10 +18573,10 @@ var init_users2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/webhooks.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/webhooks.mjs
 var Webhooks2;
 var init_webhooks2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/webhooks.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/webhooks.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -18815,10 +18815,10 @@ var init_webhooks2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-code/managed-settings/configuration.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-code/managed-settings/configuration.mjs
 var Configuration;
 var init_configuration = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-code/managed-settings/configuration.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-code/managed-settings/configuration.mjs"() {
     "use strict";
     init_resource();
     init_headers();
@@ -18918,10 +18918,10 @@ var init_configuration = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-code/managed-settings/rbac-group-default.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-code/managed-settings/rbac-group-default.mjs
 var RBACGroupDefault;
 var init_rbac_group_default = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-code/managed-settings/rbac-group-default.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-code/managed-settings/rbac-group-default.mjs"() {
     "use strict";
     init_resource();
     init_headers();
@@ -19008,10 +19008,10 @@ var init_rbac_group_default = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-code/managed-settings/rbac-groups.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-code/managed-settings/rbac-groups.mjs
 var RBACGroups;
 var init_rbac_groups = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-code/managed-settings/rbac-groups.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-code/managed-settings/rbac-groups.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -19210,10 +19210,10 @@ var init_rbac_groups = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-code/managed-settings/managed-settings.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-code/managed-settings/managed-settings.mjs
 var BetaCMEKFeatureUnsupportedError, BetaRBACGroupOrderLimitExceededError, BetaSettingsDocumentLimitExceededError, BetaSettingsHistoryLimitExceededError, BetaRBACGroupManagedSettingsNotFoundError, ManagedSettings;
 var init_managed_settings = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-code/managed-settings/managed-settings.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-code/managed-settings/managed-settings.mjs"() {
     "use strict";
     init_resource();
     init_configuration();
@@ -19275,10 +19275,10 @@ var init_managed_settings = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-code/claude-code.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-code/claude-code.mjs
 var ClaudeCode;
 var init_claude_code = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-code/claude-code.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-code/claude-code.mjs"() {
     "use strict";
     init_resource();
     init_managed_settings();
@@ -19301,10 +19301,10 @@ var init_claude_code = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-tag/slack-channels.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-tag/slack-channels.mjs
 var SlackChannels;
 var init_slack_channels = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-tag/slack-channels.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-tag/slack-channels.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -19537,10 +19537,10 @@ var init_slack_channels = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-tag/slack-workspaces.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-tag/slack-workspaces.mjs
 var SlackWorkspaces;
 var init_slack_workspaces = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-tag/slack-workspaces.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-tag/slack-workspaces.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -19673,10 +19673,10 @@ var init_slack_workspaces = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-tag/bundles/plugins.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-tag/bundles/plugins.mjs
 var Plugins2;
 var init_plugins2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-tag/bundles/plugins.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-tag/bundles/plugins.mjs"() {
     "use strict";
     init_resource();
     init_headers();
@@ -19763,10 +19763,10 @@ var init_plugins2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-tag/bundles/repositories.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-tag/bundles/repositories.mjs
 var Repositories;
 var init_repositories = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-tag/bundles/repositories.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-tag/bundles/repositories.mjs"() {
     "use strict";
     init_resource();
     init_headers();
@@ -19864,10 +19864,10 @@ var init_repositories = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-tag/bundles/targets.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-tag/bundles/targets.mjs
 var Targets;
 var init_targets = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-tag/bundles/targets.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-tag/bundles/targets.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -20031,10 +20031,10 @@ var init_targets = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-tag/bundles/bundles.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-tag/bundles/bundles.mjs
 var Bundles;
 var init_bundles = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-tag/bundles/bundles.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-tag/bundles/bundles.mjs"() {
     "use strict";
     init_resource();
     init_plugins2();
@@ -20169,10 +20169,10 @@ var init_bundles = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-tag/claude-tag.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-tag/claude-tag.mjs
 var BetaBundleAttachmentNotSupportedError, BetaBundleOnCallError, BetaPluginLimitExceededError, BetaPluginNotAvailableError, BetaRepositoryLimitExceededError, BetaRepositoryNotAvailableError, BetaRepositoryReadOnlyError, BetaRepositoryRenamedError, BetaRepositoryWritableError, BetaSlackChannelSetUpSettingsRefusedError, BetaAPIKeyScopeMissingError, BetaClaudeTagWritesNotEnabledError, BetaComplianceConfigurationRestrictedError, BetaOrganizationLevelScopedAPIKeyRequiredError, BetaSlackChannelSetUpEnvironmentNotFoundError, BetaSlackChannelSetUpSettingsConflictError, ClaudeTag;
 var init_claude_tag = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-tag/claude-tag.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-tag/claude-tag.mjs"() {
     "use strict";
     init_resource();
     init_slack_channels();
@@ -20311,10 +20311,10 @@ var init_claude_tag = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/connector-requests/requesters.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/connector-requests/requesters.mjs
 var Requesters;
 var init_requesters = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/connector-requests/requesters.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/connector-requests/requesters.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -20377,10 +20377,10 @@ var init_requesters = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/connector-requests/connector-requests.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/connector-requests/connector-requests.mjs
 var BetaConnectorRequestApprovedError, BetaConnectorRequestDeniedError, BetaTooManyConnectorRequestsError, ConnectorRequests;
 var init_connector_requests = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/connector-requests/connector-requests.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/connector-requests/connector-requests.mjs"() {
     "use strict";
     init_resource();
     init_requesters();
@@ -20667,10 +20667,10 @@ var init_connector_requests = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/connectors/rbac-roles.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/connectors/rbac-roles.mjs
 var RBACRoles;
 var init_rbac_roles = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/connectors/rbac-roles.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/connectors/rbac-roles.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -20739,10 +20739,10 @@ var init_rbac_roles = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/connectors/connectors.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/connectors/connectors.mjs
 var BetaConnectorPreviouslyRemovedError, BetaConnectorRequiresSetupError, BetaConnectorUnavailableError, BetaTooManyConnectorsError, Connectors2;
 var init_connectors2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/connectors/connectors.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/connectors/connectors.mjs"() {
     "use strict";
     init_resource();
     init_rbac_roles();
@@ -20895,10 +20895,10 @@ var init_connectors2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/federation/issuers.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/federation/issuers.mjs
 var Issuers;
 var init_issuers = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/federation/issuers.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/federation/issuers.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -21100,10 +21100,10 @@ var init_issuers = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/federation/rules/workspaces.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/federation/rules/workspaces.mjs
 var Workspaces;
 var init_workspaces = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/federation/rules/workspaces.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/federation/rules/workspaces.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -21242,10 +21242,10 @@ var init_workspaces = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/federation/rules/rules.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/federation/rules/rules.mjs
 var Rules;
 var init_rules = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/federation/rules/rules.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/federation/rules/rules.mjs"() {
     "use strict";
     init_resource();
     init_workspaces();
@@ -21477,10 +21477,10 @@ var init_rules = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/federation/federation.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/federation/federation.mjs
 var Federation;
 var init_federation = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/federation/federation.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/federation/federation.mjs"() {
     "use strict";
     init_resource();
     init_issuers();
@@ -21502,10 +21502,10 @@ var init_federation = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/plugins/installation-settings.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/plugins/installation-settings.mjs
 var InstallationSettings;
 var init_installation_settings = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/plugins/installation-settings.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/plugins/installation-settings.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -21686,10 +21686,10 @@ var init_installation_settings = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/plugins/shares.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/plugins/shares.mjs
 var Shares;
 var init_shares = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/plugins/shares.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/plugins/shares.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -21752,10 +21752,10 @@ var init_shares = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/plugins/versions.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/plugins/versions.mjs
 var Versions2;
 var init_versions2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/plugins/versions.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/plugins/versions.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -22006,10 +22006,10 @@ var init_versions2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/plugins/plugins.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/plugins/plugins.mjs
 var Plugins3;
 var init_plugins3 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/plugins/plugins.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/plugins/plugins.mjs"() {
     "use strict";
     init_resource();
     init_installation_settings();
@@ -22344,10 +22344,10 @@ var init_plugins3 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/providers/google/projects/data-controls.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/providers/google/projects/data-controls.mjs
 var DataControls;
 var init_data_controls = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/providers/google/projects/data-controls.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/providers/google/projects/data-controls.mjs"() {
     "use strict";
     init_resource();
     init_headers();
@@ -22438,10 +22438,10 @@ var init_data_controls = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/providers/google/projects/projects.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/providers/google/projects/projects.mjs
 var Projects4;
 var init_projects4 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/providers/google/projects/projects.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/providers/google/projects/projects.mjs"() {
     "use strict";
     init_resource();
     init_data_controls();
@@ -22459,10 +22459,10 @@ var init_projects4 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/providers/google/google.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/providers/google/google.mjs
 var Google;
 var init_google = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/providers/google/google.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/providers/google/google.mjs"() {
     "use strict";
     init_resource();
     init_projects4();
@@ -22480,10 +22480,10 @@ var init_google = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/providers/providers.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/providers/providers.mjs
 var Providers;
 var init_providers = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/providers/providers.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/providers/providers.mjs"() {
     "use strict";
     init_resource();
     init_google();
@@ -22501,10 +22501,10 @@ var init_providers = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/rbac-groups/members.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/rbac-groups/members.mjs
 var Members;
 var init_members = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/rbac-groups/members.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/rbac-groups/members.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -22607,10 +22607,10 @@ var init_members = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/rbac-groups/rbac-groups.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/rbac-groups/rbac-groups.mjs
 var BetaRBACGroupNotFoundError, RBACGroups2;
 var init_rbac_groups2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/rbac-groups/rbac-groups.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/rbac-groups/rbac-groups.mjs"() {
     "use strict";
     init_resource();
     init_members();
@@ -22769,10 +22769,10 @@ var init_rbac_groups2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/rbac-roles/permissions.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/rbac-roles/permissions.mjs
 var Permissions;
 var init_permissions = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/rbac-roles/permissions.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/rbac-roles/permissions.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -22814,10 +22814,10 @@ var init_permissions = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/rbac-roles/rbac-roles.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/rbac-roles/rbac-roles.mjs
 var RBACRoles2;
 var init_rbac_roles2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/rbac-roles/rbac-roles.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/rbac-roles/rbac-roles.mjs"() {
     "use strict";
     init_resource();
     init_permissions();
@@ -22892,10 +22892,10 @@ var init_rbac_roles2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/service-accounts/workspaces.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/service-accounts/workspaces.mjs
 var Workspaces2;
 var init_workspaces2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/service-accounts/workspaces.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/service-accounts/workspaces.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -23045,10 +23045,10 @@ var init_workspaces2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/service-accounts/service-accounts.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/service-accounts/service-accounts.mjs
 var ServiceAccounts;
 var init_service_accounts = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/service-accounts/service-accounts.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/service-accounts/service-accounts.mjs"() {
     "use strict";
     init_resource();
     init_workspaces2();
@@ -23257,10 +23257,10 @@ var init_service_accounts = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/spend-limits/effective.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/spend-limits/effective.mjs
 var Effective;
 var init_effective = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/spend-limits/effective.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/spend-limits/effective.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -23299,10 +23299,10 @@ var init_effective = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/spend-limits/increase-requests.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/spend-limits/increase-requests.mjs
 var IncreaseRequests;
 var init_increase_requests = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/spend-limits/increase-requests.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/spend-limits/increase-requests.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -23425,10 +23425,10 @@ var init_increase_requests = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/spend-limits/spend-limits.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/spend-limits/spend-limits.mjs
 var BetaSpendLimitsAdminAPIWritesNotEnabledError, SpendLimits;
 var init_spend_limits = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/spend-limits/spend-limits.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/spend-limits/spend-limits.mjs"() {
     "use strict";
     init_resource();
     init_effective();
@@ -23593,10 +23593,10 @@ var init_spend_limits = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/telemetry-destinations/workspaces.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/telemetry-destinations/workspaces.mjs
 var Workspaces3;
 var init_workspaces3 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/telemetry-destinations/workspaces.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/telemetry-destinations/workspaces.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -23728,10 +23728,10 @@ var init_workspaces3 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/telemetry-destinations/telemetry-destinations.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/telemetry-destinations/telemetry-destinations.mjs
 var TelemetryDestinations;
 var init_telemetry_destinations = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/telemetry-destinations/telemetry-destinations.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/telemetry-destinations/telemetry-destinations.mjs"() {
     "use strict";
     init_resource();
     init_workspaces3();
@@ -23961,10 +23961,10 @@ var init_telemetry_destinations = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/workspaces/members.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/workspaces/members.mjs
 var Members2;
 var init_members2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/workspaces/members.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/workspaces/members.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -24118,10 +24118,10 @@ var init_members2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/workspaces/rate-limits.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/workspaces/rate-limits.mjs
 var RateLimits2;
 var init_rate_limits2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/workspaces/rate-limits.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/workspaces/rate-limits.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -24207,10 +24207,10 @@ var init_rate_limits2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/workspaces/service-accounts.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/workspaces/service-accounts.mjs
 var ServiceAccounts2;
 var init_service_accounts2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/workspaces/service-accounts.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/workspaces/service-accounts.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -24442,10 +24442,10 @@ var init_service_accounts2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/workspaces/workspaces.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/workspaces/workspaces.mjs
 var BetaHumanReviewOnWithExternalStorageError, BetaTranscriptsStorageRequiredError, BetaWorkspaceChangedConcurrentlyError, Workspaces4;
 var init_workspaces4 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/workspaces/workspaces.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/workspaces/workspaces.mjs"() {
     "use strict";
     init_resource();
     init_members2();
@@ -24693,10 +24693,10 @@ var init_workspaces4 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/organization.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/organization/organization.mjs
 var BetaApprovalRequiredError, BetaHumanReviewNotAvailableError, BetaInvalidTagValueError, BetaLegalAttestationRequiredError, BetaOrganizationNotEligibleError, BetaReportPageTooLargeError, BetaTooManyReportGroupsError, BetaAuthorizationCheckUnavailableError, Organization;
 var init_organization = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/organization/organization.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/organization/organization.mjs"() {
     "use strict";
     init_resource();
     init_api_keys();
@@ -24950,10 +24950,10 @@ var init_organization = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/sessions/events.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/sessions/events.mjs
 var Events;
 var init_events = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/sessions/events.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/sessions/events.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -25117,10 +25117,10 @@ var init_events = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/sessions/resources.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/sessions/resources.mjs
 var Resources;
 var init_resources = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/sessions/resources.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/sessions/resources.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -25294,10 +25294,10 @@ var init_resources = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/sessions/threads/events.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/sessions/threads/events.mjs
 var Events2;
 var init_events2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/sessions/threads/events.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/sessions/threads/events.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -25385,10 +25385,10 @@ var init_events2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/sessions/threads/threads.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/sessions/threads/threads.mjs
 var Threads;
 var init_threads = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/sessions/threads/threads.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/sessions/threads/threads.mjs"() {
     "use strict";
     init_resource();
     init_events2();
@@ -25506,10 +25506,10 @@ var init_threads = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/sessions/sessions.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/sessions/sessions.mjs
 var Sessions;
 var init_sessions = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/sessions/sessions.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/sessions/sessions.mjs"() {
     "use strict";
     init_resource();
     init_events();
@@ -25779,10 +25779,10 @@ var init_sessions = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/skills/versions.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/skills/versions.mjs
 var Versions3;
 var init_versions3 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/skills/versions.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/skills/versions.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -25967,10 +25967,10 @@ var init_versions3 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/skills/skills.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/skills/skills.mjs
 var Skills2;
 var init_skills3 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/skills/skills.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/skills/skills.mjs"() {
     "use strict";
     init_resource();
     init_versions3();
@@ -26124,10 +26124,10 @@ var init_skills3 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/tunnels/certificates.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/tunnels/certificates.mjs
 var Certificates;
 var init_certificates = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/tunnels/certificates.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/tunnels/certificates.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -26290,10 +26290,10 @@ var init_certificates = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/tunnels/tunnels.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/tunnels/tunnels.mjs
 var Tunnels;
 var init_tunnels = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/tunnels/tunnels.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/tunnels/tunnels.mjs"() {
     "use strict";
     init_resource();
     init_certificates();
@@ -26528,10 +26528,10 @@ var init_tunnels = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/user-profiles/action-urls.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/user-profiles/action-urls.mjs
 var ActionURLs;
 var init_action_urls = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/user-profiles/action-urls.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/user-profiles/action-urls.mjs"() {
     "use strict";
     init_resource();
     init_headers();
@@ -26578,10 +26578,10 @@ var init_action_urls = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/user-profiles/eligibility-lists.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/user-profiles/eligibility-lists.mjs
 var BetaEligibilityListFileRetiredError, BetaEligibilityListNotFoundError, EligibilityLists;
 var init_eligibility_lists = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/user-profiles/eligibility-lists.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/user-profiles/eligibility-lists.mjs"() {
     "use strict";
     init_resource();
     init_error();
@@ -26722,10 +26722,10 @@ var init_eligibility_lists = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/user-profiles/providers/google/data-controls.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/user-profiles/providers/google/data-controls.mjs
 var DataControls2;
 var init_data_controls2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/user-profiles/providers/google/data-controls.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/user-profiles/providers/google/data-controls.mjs"() {
     "use strict";
     init_resource();
     init_headers();
@@ -26804,10 +26804,10 @@ var init_data_controls2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/user-profiles/providers/google/google.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/user-profiles/providers/google/google.mjs
 var Google2;
 var init_google2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/user-profiles/providers/google/google.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/user-profiles/providers/google/google.mjs"() {
     "use strict";
     init_resource();
     init_data_controls2();
@@ -26825,10 +26825,10 @@ var init_google2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/user-profiles/providers/providers.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/user-profiles/providers/providers.mjs
 var Providers2;
 var init_providers2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/user-profiles/providers/providers.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/user-profiles/providers/providers.mjs"() {
     "use strict";
     init_resource();
     init_google2();
@@ -26846,10 +26846,10 @@ var init_providers2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/user-profiles/user-profiles.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/user-profiles/user-profiles.mjs
 var UserProfiles;
 var init_user_profiles = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/user-profiles/user-profiles.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/user-profiles/user-profiles.mjs"() {
     "use strict";
     init_resource();
     init_action_urls();
@@ -27085,10 +27085,10 @@ var init_user_profiles = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/vaults/credentials.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/vaults/credentials.mjs
 var Credentials;
 var init_credentials = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/vaults/credentials.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/vaults/credentials.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -27343,10 +27343,10 @@ var init_credentials = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/vaults/vaults.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/vaults/vaults.mjs
 var Vaults;
 var init_vaults = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/vaults/vaults.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/vaults/vaults.mjs"() {
     "use strict";
     init_resource();
     init_credentials();
@@ -27546,26 +27546,26 @@ var init_vaults = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/index.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/index.mjs
 var init_beta = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/index.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/index.mjs"() {
     "use strict";
     init_messages();
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta.mjs
 var init_beta2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta.mjs"() {
     "use strict";
     init_beta();
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/BetaToolRunnerStream.mjs
+// node_modules/@anthropic-ai/sdk/lib/internal/BetaToolRunnerStream.mjs
 var _BetaToolRunnerStream_instances, _BetaToolRunnerStream_onToolCall, _BetaToolRunnerStream_emitted, _BetaToolRunnerStream_readers, _BetaToolRunnerStream_toolCalls, _BetaToolRunnerStream_closed, _BetaToolRunnerStream_ready, _BetaToolRunnerStream_fallback, _BetaToolRunnerStream_track, _BetaToolRunnerStream_release, _BetaToolRunnerStream_removeReader, BetaToolRunnerStream;
 var init_BetaToolRunnerStream = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/BetaToolRunnerStream.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/internal/BetaToolRunnerStream.mjs"() {
     "use strict";
     init_tslib();
     init_BetaMessageStream();
@@ -27668,7 +27668,7 @@ var init_BetaToolRunnerStream = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/threads/ThreadState.mjs
+// node_modules/@anthropic-ai/sdk/lib/internal/threads/ThreadState.mjs
 function isUnfinishedStopReason(stopReason) {
   return UNFINISHED_STOP_REASONS.some((unfinished) => unfinished === stopReason);
 }
@@ -27743,7 +27743,7 @@ function toMessageList(input) {
 }
 var _ThreadState_instances, _ThreadState_fields, _ThreadState_stored, _ThreadState_staged, _ThreadState_anchor, _ThreadState_turn, _ThreadState_logger, _ThreadState_lastReply_get, _ThreadState_repeatsLastReply, _ThreadState_startNewThread, _ThreadState_retryPartialTurn, _ThreadState_dropsRefusedTurn, _ThreadState_storeTurn, _ThreadState_adoptContainer, _ThreadState_checkCreateOnly, _ThreadState_requestOptions, Turn, ThreadState, UNFINISHED_STOP_REASONS, MESSAGE_THREADS_BETA, CREATE_ONLY_FIELDS, REPLAY_ERROR_CODES;
 var init_ThreadState = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/threads/ThreadState.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/internal/threads/ThreadState.mjs"() {
     "use strict";
     init_tslib();
     init_error();
@@ -28112,7 +28112,7 @@ var init_ThreadState = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/threads/tool-runner-params.mjs
+// node_modules/@anthropic-ai/sdk/lib/internal/threads/tool-runner-params.mjs
 function splitToolRunnerParams(params) {
   const { stream: stream2, max_iterations, runToolsEagerly, thread, ...threadParams } = params;
   if (thread !== void 0 && thread !== false) {
@@ -28121,12 +28121,12 @@ function splitToolRunnerParams(params) {
   return { settings: { stream: stream2, max_iterations, runToolsEagerly }, thread, threadParams };
 }
 var init_tool_runner_params = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/threads/tool-runner-params.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/internal/threads/tool-runner-params.mjs"() {
     "use strict";
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/tools/BetaToolRunner.mjs
+// node_modules/@anthropic-ai/sdk/lib/tools/BetaToolRunner.mjs
 function sameMessages(a, b) {
   return a.length === b.length && a.every((message2, i) => sameMessage(message2, b[i]));
 }
@@ -28377,7 +28377,7 @@ function determineNextStepFromStopReason(stopReason) {
 }
 var _BetaToolRunner_instances, _BetaToolRunner_consumed, _BetaToolRunner_mutated, _BetaToolRunner_thread, _BetaToolRunner_settings, _BetaToolRunner_options, _BetaToolRunner_helperHeader, _BetaToolRunner_messagesWithoutReply, _BetaToolRunner_message, _BetaToolRunner_stream, _BetaToolRunner_toolResponse, _BetaToolRunner_completion, _BetaToolRunner_iterationCount, _BetaToolRunner_toolRunnerOtelContext, _BetaToolRunner_compaction, _BetaToolRunner_calls, _BetaToolRunner_lastStopReason, _BetaToolRunner_toolOverrides, _BetaToolRunner_pendingToolChanges, _BetaToolRunner_withToolRunnerSpan, _BetaToolRunner_send, _BetaToolRunner_turnOptions, _BetaToolRunner_streamThatStartsTools, _BetaToolRunner_startedCallsSettled, _BetaToolRunner_compact, _BetaToolRunner_compactionThread, _BetaToolRunner_runnableTools, _BetaToolRunner_availableToolNames, _BetaToolRunner_recordRemovalsFromHistory, _BetaToolRunner_compactAfterFinalTurn, _BetaToolRunner_generateToolResponse, _BetaToolRunner_toolsetFamilies, _BetaToolRunner_toolsetParams, _BetaToolRunner_flushPendingToolChanges, _BetaToolRunner_pendingToolChangesMessage, USE_A_NEW_RUNNER, REMOVE_WITH_A_NEW_RUNNER, BetaToolRunner, MESSAGES_CHANGED_WHILE_COMPACTING;
 var init_BetaToolRunner = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/tools/BetaToolRunner.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/tools/BetaToolRunner.mjs"() {
     "use strict";
     init_tslib();
     init_dist();
@@ -29025,10 +29025,10 @@ var init_BetaToolRunner = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/threads/BetaMessageThread.mjs
+// node_modules/@anthropic-ai/sdk/lib/threads/BetaMessageThread.mjs
 var BetaMessageThread;
 var init_BetaMessageThread = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/threads/BetaMessageThread.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/threads/BetaMessageThread.mjs"() {
     "use strict";
     init_api_promise();
     init_error();
@@ -29192,10 +29192,10 @@ var init_BetaMessageThread = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/messages/messages.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/messages/messages.mjs
 var Messages, BETA_CLIENT_TOOL_UNION_KEYS;
 var init_messages2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/messages/messages.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/messages/messages.mjs"() {
     "use strict";
     init_batches();
     init_resource();
@@ -29413,10 +29413,10 @@ Please migrate to a newer model. Visit https://docs.anthropic.com/en/docs/resour
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/beta.mjs
+// node_modules/@anthropic-ai/sdk/resources/beta/beta.mjs
 var BetaCMEKNotApprovedError, BetaCMEKNotRuledOutError, BetaCMEKOperationUnsupportedError, BetaExternalKeyNotFoundError, BetaExternalKeyProviderMismatchError, BetaGCPProjectNotVerifiedError, BetaMCPServerNameInvalidError, BetaOrganizationNotEnrolledInBetaError, BetaRegionNotSupportedError, BetaRequestBodyTimeoutError, BetaStorageNotApprovedError, BetaIPNotInAllowedRangeError, BetaRemoteSessionsNotEnabledError, BetaGCPProjectControlledByAnotherOrganizationError, BetaStorageInUseError, Beta;
 var init_beta3 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/beta/beta.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/beta/beta.mjs"() {
     "use strict";
     init_resource();
     init_deployment_runs();
@@ -29618,7 +29618,7 @@ var init_beta3 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/messages-request.mjs
+// node_modules/@anthropic-ai/sdk/lib/internal/messages-request.mjs
 function messagesCreateHeaders2(params, options) {
   const { user_profile_id, workspace_id, tools, messages } = params;
   return buildHeaders([
@@ -29637,7 +29637,7 @@ function startMessagesStreamSpan2(client, body, options) {
   return startAPICallSpan(client, "anthropic.messages.create", options, messagesCreateSpanSettings(client, { body, headers, stream: true }));
 }
 var init_messages_request = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/internal/messages-request.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/internal/messages-request.mjs"() {
     "use strict";
     init_headers();
     init_stainless_helper_header();
@@ -29646,7 +29646,7 @@ var init_messages_request = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/parser.mjs
+// node_modules/@anthropic-ai/sdk/lib/parser.mjs
 function getOutputFormat2(params) {
   return params?.output_config?.format;
 }
@@ -29707,19 +29707,19 @@ function parseOutputFormat(params, content) {
   }
 }
 var init_parser2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/parser.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/parser.mjs"() {
     "use strict";
     init_error();
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/MessageStream.mjs
+// node_modules/@anthropic-ai/sdk/lib/MessageStream.mjs
 function tracksToolInput2(content) {
   return content.type === "tool_use" || content.type === "server_tool_use";
 }
 var _MessageStream_instances, _MessageStream_currentMessageSnapshot, _MessageStream_params, _MessageStream_connectedPromise, _MessageStream_resolveConnectedPromise, _MessageStream_rejectConnectedPromise, _MessageStream_endPromise, _MessageStream_resolveEndPromise, _MessageStream_rejectEndPromise, _MessageStream_listeners, _MessageStream_ended, _MessageStream_errored, _MessageStream_aborted, _MessageStream_catchingPromiseCreated, _MessageStream_response, _MessageStream_request_id, _MessageStream_workspace_id, _MessageStream_logger, _MessageStream_client, _MessageStream_span, _MessageStream_getFinalMessage, _MessageStream_getFinalText, _MessageStream_handleError, _MessageStream_beginRequest, _MessageStream_addStreamEvent, _MessageStream_endRequest, _MessageStream_accumulateMessage, MessageStream;
 var init_MessageStream = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/MessageStream.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/MessageStream.mjs"() {
     "use strict";
     init_tslib();
     init_stainless_helper_header();
@@ -30349,10 +30349,10 @@ var init_MessageStream = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/messages/batches.mjs
+// node_modules/@anthropic-ai/sdk/resources/messages/batches.mjs
 var Batches2;
 var init_batches2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/messages/batches.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/messages/batches.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -30603,10 +30603,10 @@ var init_batches2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/messages/messages.mjs
+// node_modules/@anthropic-ai/sdk/resources/messages/messages.mjs
 var AvailableToolsLimitExceededError, CompactionBlockAmbiguousError, CompactionBlockMisplacedError, CompactionContentMismatchError, CompactionIncompleteTurnError, CompactionNothingToSummarizeError, CompactionSignatureInvalidError, CompactionTooManyToolReferencesError, CompactionToolChangesMismatchError, DocumentTextLimitExceededError, ImageDimensionsTooLargeError, MediaDownloadFailedError, MediaProcessingFailedError, ThreadAlreadyContinuedError, ThreadContinueInFlightError, ThreadFingerprintMismatchError, ThreadUnsupportedRequestError, ToolNameConflictError, ToolReferenceUnresolvedError, ThreadNotFoundError, CompactionUnavailableError, Messages2;
 var init_messages3 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/messages/messages.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/messages/messages.mjs"() {
     "use strict";
     init_resource();
     init_data();
@@ -30921,10 +30921,10 @@ Please migrate to a newer model. Visit https://docs.anthropic.com/en/docs/resour
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/api-keys.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/api-keys.mjs
 var OrgAPIKeyLimitExceededError, WorkspaceAPIKeyLimitExceededError, APIKeys2;
 var init_api_keys2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/api-keys.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/api-keys.mjs"() {
     "use strict";
     init_resource();
     init_error();
@@ -31050,10 +31050,10 @@ var init_api_keys2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/compliance-settings.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/compliance-settings.mjs
 var ComplianceAPIInUseError, ComplianceSettings2;
 var init_compliance_settings2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/compliance-settings.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/compliance-settings.mjs"() {
     "use strict";
     init_resource();
     init_error();
@@ -31132,10 +31132,10 @@ var init_compliance_settings2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/external-keys.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/external-keys.mjs
 var ExternalKeyInWorkspacePolicyError, ExternalKeyValidationFailedError, ExternalKeyValidationTimedOutError, ExternalKeyChangedError, ExternalKeys2;
 var init_external_keys2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/external-keys.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/external-keys.mjs"() {
     "use strict";
     init_resource();
     init_error();
@@ -31331,10 +31331,10 @@ var init_external_keys2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/invites.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/invites.mjs
 var AlreadyMemberError, CannotInviteEmailsWithUnverifiedDomainsError, EmailDomainNotAllowedError, InviteAlreadyExistsError, Invites2;
 var init_invites2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/invites.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/invites.mjs"() {
     "use strict";
     init_resource();
     init_error();
@@ -31473,10 +31473,10 @@ var init_invites2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/plugin-marketplaces.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/plugin-marketplaces.mjs
 var PluginMarketplaces2;
 var init_plugin_marketplaces2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/plugin-marketplaces.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/plugin-marketplaces.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -31717,10 +31717,10 @@ var init_plugin_marketplaces2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/rate-limits.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/rate-limits.mjs
 var RateLimits3;
 var init_rate_limits3 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/rate-limits.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/rate-limits.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -31758,10 +31758,10 @@ var init_rate_limits3 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/users.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/users.mjs
 var CannotRemoveLastMemberError, Users3;
 var init_users3 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/users.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/users.mjs"() {
     "use strict";
     init_resource();
     init_error();
@@ -31869,10 +31869,10 @@ var init_users3 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/analytics/artifacts.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/analytics/artifacts.mjs
 var Artifacts2;
 var init_artifacts2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/analytics/artifacts.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/analytics/artifacts.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -31910,10 +31910,10 @@ var init_artifacts2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/analytics/connectors.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/analytics/connectors.mjs
 var Connectors3;
 var init_connectors3 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/analytics/connectors.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/analytics/connectors.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -31963,10 +31963,10 @@ var init_connectors3 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/analytics/plugins.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/analytics/plugins.mjs
 var Plugins4;
 var init_plugins4 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/analytics/plugins.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/analytics/plugins.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -32033,10 +32033,10 @@ var init_plugins4 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/analytics/skills.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/analytics/skills.mjs
 var Skills3;
 var init_skills4 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/analytics/skills.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/analytics/skills.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -32084,10 +32084,10 @@ var init_skills4 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/analytics/summaries.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/analytics/summaries.mjs
 var Summaries2;
 var init_summaries2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/analytics/summaries.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/analytics/summaries.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -32130,10 +32130,10 @@ var init_summaries2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/analytics/users.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/analytics/users.mjs
 var Users4;
 var init_users4 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/analytics/users.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/analytics/users.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -32181,10 +32181,10 @@ var init_users4 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/analytics/apps/chat/projects.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/analytics/apps/chat/projects.mjs
 var Projects5;
 var init_projects5 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/analytics/apps/chat/projects.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/analytics/apps/chat/projects.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -32231,10 +32231,10 @@ var init_projects5 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/analytics/apps/chat/chat.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/analytics/apps/chat/chat.mjs
 var Chat2;
 var init_chat2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/analytics/apps/chat/chat.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/analytics/apps/chat/chat.mjs"() {
     "use strict";
     init_resource();
     init_projects5();
@@ -32252,10 +32252,10 @@ var init_chat2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/analytics/apps/apps.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/analytics/apps/apps.mjs
 var Apps3;
 var init_apps3 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/analytics/apps/apps.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/analytics/apps/apps.mjs"() {
     "use strict";
     init_resource();
     init_chat2();
@@ -32273,10 +32273,10 @@ var init_apps3 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/analytics/analytics.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/analytics/analytics.mjs
 var Analytics2;
 var init_analytics2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/analytics/analytics.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/analytics/analytics.mjs"() {
     "use strict";
     init_resource();
     init_artifacts2();
@@ -32318,10 +32318,10 @@ var init_analytics2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/federation/issuers.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/federation/issuers.mjs
 var Issuers2;
 var init_issuers2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/federation/issuers.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/federation/issuers.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -32492,10 +32492,10 @@ var init_issuers2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/federation/rules/workspaces.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/federation/rules/workspaces.mjs
 var Workspaces5;
 var init_workspaces5 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/federation/rules/workspaces.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/federation/rules/workspaces.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -32616,10 +32616,10 @@ var init_workspaces5 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/federation/rules/rules.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/federation/rules/rules.mjs
 var Rules2;
 var init_rules2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/federation/rules/rules.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/federation/rules/rules.mjs"() {
     "use strict";
     init_resource();
     init_workspaces5();
@@ -32820,10 +32820,10 @@ var init_rules2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/federation/federation.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/federation/federation.mjs
 var Federation2;
 var init_federation2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/federation/federation.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/federation/federation.mjs"() {
     "use strict";
     init_resource();
     init_issuers2();
@@ -32845,10 +32845,10 @@ var init_federation2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/plugins/installation-settings.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/plugins/installation-settings.mjs
 var InstallationSettings2;
 var init_installation_settings2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/plugins/installation-settings.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/plugins/installation-settings.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -33012,10 +33012,10 @@ var init_installation_settings2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/plugins/shares.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/plugins/shares.mjs
 var Shares2;
 var init_shares2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/plugins/shares.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/plugins/shares.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -33071,10 +33071,10 @@ var init_shares2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/plugins/versions.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/plugins/versions.mjs
 var Versions4;
 var init_versions4 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/plugins/versions.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/plugins/versions.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -33301,10 +33301,10 @@ var init_versions4 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/plugins/plugins.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/plugins/plugins.mjs
 var ScanFailedError, PluginNameTakenError, ScanPendingError, RegistrationPendingError, Plugins5;
 var init_plugins5 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/plugins/plugins.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/plugins/plugins.mjs"() {
     "use strict";
     init_resource();
     init_installation_settings2();
@@ -33631,10 +33631,10 @@ var init_plugins5 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/rbac-groups/members.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/rbac-groups/members.mjs
 var Members3;
 var init_members3 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/rbac-groups/members.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/rbac-groups/members.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -33734,10 +33734,10 @@ var init_members3 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/rbac-groups/rbac-groups.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/rbac-groups/rbac-groups.mjs
 var RBACGroupGrantsOwnerAccessError, RBACGroupOwnerAccessUnconfirmedError, RBACGroups3;
 var init_rbac_groups3 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/rbac-groups/rbac-groups.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/rbac-groups/rbac-groups.mjs"() {
     "use strict";
     init_resource();
     init_members3();
@@ -33898,10 +33898,10 @@ var init_rbac_groups3 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/rbac-roles/permissions.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/rbac-roles/permissions.mjs
 var Permissions2;
 var init_permissions2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/rbac-roles/permissions.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/rbac-roles/permissions.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -33942,10 +33942,10 @@ var init_permissions2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/rbac-roles/rbac-roles.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/rbac-roles/rbac-roles.mjs
 var RBACRoles3;
 var init_rbac_roles3 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/rbac-roles/rbac-roles.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/rbac-roles/rbac-roles.mjs"() {
     "use strict";
     init_resource();
     init_permissions2();
@@ -34018,10 +34018,10 @@ var init_rbac_roles3 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/service-accounts/workspaces.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/service-accounts/workspaces.mjs
 var Workspaces6;
 var init_workspaces6 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/service-accounts/workspaces.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/service-accounts/workspaces.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -34153,10 +34153,10 @@ var init_workspaces6 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/service-accounts/service-accounts.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/service-accounts/service-accounts.mjs
 var ServiceAccounts3;
 var init_service_accounts3 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/service-accounts/service-accounts.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/service-accounts/service-accounts.mjs"() {
     "use strict";
     init_resource();
     init_workspaces6();
@@ -34334,10 +34334,10 @@ var init_service_accounts3 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/spend-limits/effective.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/spend-limits/effective.mjs
 var Effective2;
 var init_effective2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/spend-limits/effective.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/spend-limits/effective.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -34375,10 +34375,10 @@ var init_effective2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/spend-limits/increase-requests.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/spend-limits/increase-requests.mjs
 var IncreaseRequests2;
 var init_increase_requests2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/spend-limits/increase-requests.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/spend-limits/increase-requests.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -34497,10 +34497,10 @@ var init_increase_requests2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/spend-limits/spend-limits.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/spend-limits/spend-limits.mjs
 var SpendLimits2;
 var init_spend_limits2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/spend-limits/spend-limits.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/spend-limits/spend-limits.mjs"() {
     "use strict";
     init_resource();
     init_effective2();
@@ -34522,10 +34522,10 @@ var init_spend_limits2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/telemetry-destinations/workspaces.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/telemetry-destinations/workspaces.mjs
 var Workspaces7;
 var init_workspaces7 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/telemetry-destinations/workspaces.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/telemetry-destinations/workspaces.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -34640,10 +34640,10 @@ var init_workspaces7 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/telemetry-destinations/telemetry-destinations.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/telemetry-destinations/telemetry-destinations.mjs
 var TelemetryDestinations2;
 var init_telemetry_destinations2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/telemetry-destinations/telemetry-destinations.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/telemetry-destinations/telemetry-destinations.mjs"() {
     "use strict";
     init_resource();
     init_workspaces7();
@@ -34834,10 +34834,10 @@ var init_telemetry_destinations2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/workspaces/members.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/workspaces/members.mjs
 var Members4;
 var init_members4 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/workspaces/members.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/workspaces/members.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -34986,10 +34986,10 @@ var init_members4 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/workspaces/rate-limits.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/workspaces/rate-limits.mjs
 var RateLimits4;
 var init_rate_limits4 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/workspaces/rate-limits.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/workspaces/rate-limits.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -35073,10 +35073,10 @@ var init_rate_limits4 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/workspaces/service-accounts.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/workspaces/service-accounts.mjs
 var ServiceAccounts4;
 var init_service_accounts4 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/workspaces/service-accounts.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/workspaces/service-accounts.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -35280,10 +35280,10 @@ var init_service_accounts4 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/workspaces/workspaces.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/workspaces/workspaces.mjs
 var BAAConfirmationRequiredError, KeyProfileMismatchError, StorageProfileMismatchError, UserProfileClearedError, WorkspaceMemberLimitExceededError, WorkspacePolicyViolationError, StorageAttachedDuringArchiveError, WorkspaceCreatedIncompleteError, Workspaces8;
 var init_workspaces8 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/workspaces/workspaces.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/workspaces/workspaces.mjs"() {
     "use strict";
     init_resource();
     init_members4();
@@ -35505,10 +35505,10 @@ var init_workspaces8 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/organization.mjs
+// node_modules/@anthropic-ai/sdk/resources/organization/organization.mjs
 var OrgMemberLimitExceededError, APIKeyRequesterUnconfirmedError, RBACRoleNotFoundError, ConcurrentMembershipChangeError, ChangeOutcomeUnknownError, Organization2;
 var init_organization2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/organization/organization.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/organization/organization.mjs"() {
     "use strict";
     init_resource();
     init_api_keys2();
@@ -35667,10 +35667,10 @@ var init_organization2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/skills/versions.mjs
+// node_modules/@anthropic-ai/sdk/resources/skills/versions.mjs
 var Versions5;
 var init_versions5 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/skills/versions.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/skills/versions.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -35805,10 +35805,10 @@ var init_versions5 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/skills/skills.mjs
+// node_modules/@anthropic-ai/sdk/resources/skills/skills.mjs
 var SkillReadBlockedUndecryptableError, Skills4;
 var init_skills5 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/skills/skills.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/skills/skills.mjs"() {
     "use strict";
     init_resource();
     init_versions5();
@@ -35950,10 +35950,10 @@ var init_skills5 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/user-profiles/action-urls.mjs
+// node_modules/@anthropic-ai/sdk/resources/user-profiles/action-urls.mjs
 var ActionURLs2;
 var init_action_urls2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/user-profiles/action-urls.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/user-profiles/action-urls.mjs"() {
     "use strict";
     init_resource();
     init_headers();
@@ -35996,10 +35996,10 @@ var init_action_urls2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/user-profiles/user-profiles.mjs
+// node_modules/@anthropic-ai/sdk/resources/user-profiles/user-profiles.mjs
 var UserProfileNotFoundError, UserProfileRequiredError, UserProfileBillingNotAuthorizedError, UserProfileNotBillableError, UserProfiles2;
 var init_user_profiles2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/user-profiles/user-profiles.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/user-profiles/user-profiles.mjs"() {
     "use strict";
     init_resource();
     init_action_urls2();
@@ -36195,10 +36195,10 @@ var init_user_profiles2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/core/error-classes.mjs
+// node_modules/@anthropic-ai/sdk/core/error-classes.mjs
 var ERROR_CODE_CLASSES;
 var init_error_classes = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/core/error-classes.mjs"() {
+  "node_modules/@anthropic-ai/sdk/core/error-classes.mjs"() {
     "use strict";
     init_files();
     init_shared();
@@ -36425,7 +36425,7 @@ var init_error_classes = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/credentials/types.mjs
+// node_modules/@anthropic-ai/sdk/lib/credentials/types.mjs
 function requireSecureTokenEndpoint(baseURL) {
   if (!baseURL)
     return;
@@ -36572,7 +36572,7 @@ async function readLimitedText(resp) {
 }
 var GRANT_TYPE_JWT_BEARER, GRANT_TYPE_REFRESH_TOKEN, TOKEN_ENDPOINT, OAUTH_API_BETA_HEADER, FEDERATION_BETA_HEADER, ADVISORY_REFRESH_THRESHOLD_IN_SECONDS, MANDATORY_REFRESH_THRESHOLD_IN_SECONDS, ADVISORY_REFRESH_BACKOFF_IN_SECONDS, MAX_TOKEN_RESPONSE_BYTES, MAX_ERROR_BODY_CHARS, SAFE_ERROR_KEYS, WorkloadIdentityError;
 var init_types = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/credentials/types.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/credentials/types.mjs"() {
     "use strict";
     init_error();
     init_shims();
@@ -36602,20 +36602,20 @@ var init_types = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/utils/time.mjs
+// node_modules/@anthropic-ai/sdk/internal/utils/time.mjs
 function nowAsSeconds() {
   return Math.floor(Date.now() / 1e3);
 }
 var init_time = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/utils/time.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/utils/time.mjs"() {
     "use strict";
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/credentials/token-cache.mjs
+// node_modules/@anthropic-ai/sdk/lib/credentials/token-cache.mjs
 var TokenCache;
 var init_token_cache = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/credentials/token-cache.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/credentials/token-cache.mjs"() {
     "use strict";
     init_types();
     init_time();
@@ -36709,7 +36709,7 @@ var init_token_cache = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/core/credentials.mjs
+// node_modules/@anthropic-ai/sdk/core/credentials.mjs
 function validateProfileName(name) {
   if (!name) {
     throw new Error("profile name is empty");
@@ -36726,7 +36726,7 @@ function validateProfileName(name) {
 }
 var CREDENTIALS_FILE_VERSION, PROFILE_NAME_PATTERN, loadConfigWithSource, getCredentialsPath, getRootConfigPath, supportsLocalConfigFiles, getActiveProfileName;
 var init_credentials2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/core/credentials.mjs"() {
+  "node_modules/@anthropic-ai/sdk/core/credentials.mjs"() {
     "use strict";
     init_error();
     init_detect_platform();
@@ -36897,7 +36897,7 @@ var init_credentials2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/credentials/identity-token.mjs
+// node_modules/@anthropic-ai/sdk/lib/credentials/identity-token.mjs
 function identityTokenFromFile(path3) {
   if (!path3) {
     throw new AnthropicError("Identity token file path is empty");
@@ -36924,13 +36924,13 @@ function identityTokenFromValue(token) {
   return () => token;
 }
 var init_identity_token = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/credentials/identity-token.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/credentials/identity-token.mjs"() {
     "use strict";
     init_error();
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/credentials/oidc-federation.mjs
+// node_modules/@anthropic-ai/sdk/lib/credentials/oidc-federation.mjs
 function oidcFederationProvider(config) {
   return async () => {
     requireSecureTokenEndpoint(config.baseURL);
@@ -36994,7 +36994,7 @@ function oidcFederationProvider(config) {
   };
 }
 var init_oidc_federation = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/credentials/oidc-federation.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/credentials/oidc-federation.mjs"() {
     "use strict";
     init_types();
     init_error();
@@ -37003,7 +37003,7 @@ var init_oidc_federation = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/credentials/user-oauth.mjs
+// node_modules/@anthropic-ai/sdk/lib/credentials/user-oauth.mjs
 function userOAuthProvider(config) {
   return async (opts) => {
     const { fs: fs4 } = await Promise.resolve().then(() => (init_node2(), node_exports));
@@ -37083,7 +37083,7 @@ function userOAuthProvider(config) {
   };
 }
 var init_user_oauth = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/credentials/user-oauth.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/credentials/user-oauth.mjs"() {
     "use strict";
     init_credentials2();
     init_types();
@@ -37093,7 +37093,7 @@ var init_user_oauth = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/credentials/credential-chain.mjs
+// node_modules/@anthropic-ai/sdk/lib/credentials/credential-chain.mjs
 function resolveCredentialsFromConfig(config, options) {
   const credentialsPath = config.authentication.credentials_path ?? null;
   const effectiveBaseURL = (config.base_url || options.baseURL).replace(/\/+$/, "");
@@ -37225,7 +37225,7 @@ function cachedExchangeProvider(exchange, credentialsPath, onCacheWriteError, on
   };
 }
 var init_credential_chain = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/lib/credentials/credential-chain.mjs"() {
+  "node_modules/@anthropic-ai/sdk/lib/credentials/credential-chain.mjs"() {
     "use strict";
     init_env();
     init_credentials2();
@@ -37237,7 +37237,7 @@ var init_credential_chain = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/to-file.mjs
+// node_modules/@anthropic-ai/sdk/internal/to-file.mjs
 async function toFile(value, name, options) {
   checkFileSupport();
   value = await value;
@@ -37291,7 +37291,7 @@ function propsForError(value) {
 }
 var isBlobLike, isFileLike, isResponseLike;
 var init_to_file = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/internal/to-file.mjs"() {
+  "node_modules/@anthropic-ai/sdk/internal/to-file.mjs"() {
     "use strict";
     init_uploads();
     init_uploads();
@@ -37301,18 +37301,18 @@ var init_to_file = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/core/uploads.mjs
+// node_modules/@anthropic-ai/sdk/core/uploads.mjs
 var init_uploads2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/core/uploads.mjs"() {
+  "node_modules/@anthropic-ai/sdk/core/uploads.mjs"() {
     "use strict";
     init_to_file();
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/models.mjs
+// node_modules/@anthropic-ai/sdk/resources/models.mjs
 var Models2;
 var init_models2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/models.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/models.mjs"() {
     "use strict";
     init_resource();
     init_pagination();
@@ -37384,9 +37384,9 @@ var init_models2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/index.mjs
+// node_modules/@anthropic-ai/sdk/resources/index.mjs
 var init_resources2 = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/resources/index.mjs"() {
+  "node_modules/@anthropic-ai/sdk/resources/index.mjs"() {
     "use strict";
     init_shared();
     init_messages3();
@@ -37399,10 +37399,10 @@ var init_resources2 = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/client.mjs
+// node_modules/@anthropic-ai/sdk/client.mjs
 var _BaseAnthropic_instances, _a, _BaseAnthropic_encoder, _BaseAnthropic_apiKeyFunction, _BaseAnthropic_openTelemetry, _BaseAnthropic_baseURLOverridden, warnedOfKeyAndTokenInEnv, BaseAnthropic, Anthropic;
 var init_client = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/client.mjs"() {
+  "node_modules/@anthropic-ai/sdk/client.mjs"() {
     "use strict";
     init_tslib();
     init_values();
@@ -38505,9 +38505,9 @@ var init_client = __esm({
   }
 });
 
-// ../../home/user/sayso/node_modules/@anthropic-ai/sdk/index.mjs
+// node_modules/@anthropic-ai/sdk/index.mjs
 var init_sdk = __esm({
-  "../../home/user/sayso/node_modules/@anthropic-ai/sdk/index.mjs"() {
+  "node_modules/@anthropic-ai/sdk/index.mjs"() {
     "use strict";
     init_client();
   }

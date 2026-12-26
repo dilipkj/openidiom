@@ -14,7 +14,7 @@ Open Idiom makes a web app voice driven, without a chatbot. A person asks by typ
 
 **The stance, in every build:** show first, then explain. Navigation is free because it is reversible. Anything that changes data waits for the person.
 
-Open Idiom is open source (MIT) and in preview. In an app with a build step, `npm install github:dilipkj/sayso-skill` gives `openidiom/web` with types; anywhere else use `assets/openidiom.js`. Two names, kept apart: **your proxy** is the server the person runs with their own key; the **hosted demo server** is the one behind Open Idiom's own site, for trying it with a few free asks a day. Never point a real app at the hosted demo server. Every rule an agent needs is in this file; the `references/` files add depth.
+Open Idiom is open source (MIT) and in preview. In an app with a build step, `npm install openidiom` gives `openidiom/web` with types; anywhere else use `assets/openidiom.js`. Two names, kept apart: **your proxy** is the server the person runs with their own key; the **hosted demo server** is the one behind Open Idiom's own site, for trying it with a few free asks a day. Never point a real app at the hosted demo server. Every rule an agent needs is in this file; the `references/` files add depth.
 
 ## First decision: where does it run?
 
