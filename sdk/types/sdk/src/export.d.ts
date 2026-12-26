@@ -1,4 +1,4 @@
-import type { Sayso, TrailEntry } from './types.js';
+import type { OpenIdiom, TrailEntry } from './types.js';
 export type OTLPValue = {
     stringValue: string;
 } | {
@@ -49,7 +49,7 @@ export interface OTLPTraces {
     }[];
 }
 export interface OTLPOptions {
-    /** service.name on the resource. Default "sayso". */
+    /** service.name on the resource. Default "openidiom". */
     serviceName?: string;
     /** More resource attributes, such as deployment.environment. */
     resource?: Record<string, string>;
@@ -61,7 +61,7 @@ export interface PostOTLPOptions extends OTLPOptions {
     fetch?: typeof fetch;
 }
 /**
- * One trace per ask: a `sayso.ask` root span, a client span per model call with GenAI attributes,
+ * One trace per ask: an `openidiom.ask` root span, a client span per model call with GenAI attributes,
  * and every action, approval, read, policy, instant, ran and error entry as an event on the root.
  * The same entries always give the same payload.
  */
@@ -129,11 +129,11 @@ export interface AGUIStream {
 /**
  * Live runner events as AG-UI events. A run starts when an ask starts thinking and ends at `done`
  * (RUN_ERROR when the ask stopped on an error). Each model call is a step, each spoken line a text
- * message, each fill or press a tool call, and the rest CUSTOM events named sayso.*. Events that come
+ * message, each fill or press a tool call, and the rest CUSTOM events named openidiom.*. Events that come
  * after an ask is done, such as a decision on an approval card, get a short run of their own.
  * The stream stays well formed whatever order the trail and the live events arrive in.
  */
-export declare function createAGUIStream(sayso: Pick<Sayso, 'on'>, opts?: {
+export declare function createAGUIStream(openidiom: Pick<OpenIdiom, 'on'>, opts?: {
     threadId?: string;
     now?: () => number;
 }): AGUIStream;

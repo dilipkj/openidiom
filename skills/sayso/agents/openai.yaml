@@ -1,7 +1,0 @@
-interface:
-  display_name: "Sayso"
-  short_description: "Voice driven show me layer with approval before actions"
-  brand_color: "#FF7A59"
-  default_prompt: "Add Sayso to my web app. Map the pages, mark the passages, register the controls with their risk, write the policy file and the proxy route, then run the evals and tell me what was tested."
-policy:
-  allow_implicit_invocation: true

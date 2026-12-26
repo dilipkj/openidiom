@@ -1,5 +1,5 @@
 /**
- * What an app imports from the one-file build, sayso-handler.mjs: the handler, a listener for
+ * What an app imports from the one-file build, openidiom-handler.mjs: the handler, a listener for
  * Express or node:http, and the providers a server may call. Importing it starts nothing.
  */
 export * from './index.js';

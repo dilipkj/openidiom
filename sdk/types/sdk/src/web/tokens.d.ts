@@ -12,5 +12,5 @@ export declare const DEFAULT_THEME = "honey";
 export declare const THEMES: Record<string, Theme>;
 /** The three gradient stops of a theme. An unknown id gives the default theme. */
 export declare function themeStops(id: string): ThemeStops;
-/** Sets --sayso-g1, --sayso-g2, --sayso-g3 and --sayso-accent on the host. An unknown id gives the default theme. */
+/** Sets --openidiom-g1, --openidiom-g2, --openidiom-g3 and --openidiom-accent on the host. An unknown id gives the default theme. */
 export declare function applyTheme(host: ElementCSSInlineStyle, id: string): void;

@@ -1,6 +1,6 @@
 import type { ApprovalCard, Box, Finding, OrbState, TrailEntry } from '../types.js';
 import type { MarkStyle } from './marks.js';
-export interface SaysoBarFeatures {
+export interface OpenIdiomBarFeatures {
     mic?: boolean;
     handsFree?: boolean;
     voice?: boolean;
@@ -9,7 +9,7 @@ export interface SaysoBarFeatures {
     marks?: boolean;
     point?: boolean;
 }
-export interface SaysoBarOptions {
+export interface OpenIdiomBarOptions {
     theme?: string;
     placeholder?: string;
     chips?: string[];
@@ -19,7 +19,7 @@ export interface SaysoBarOptions {
      * draws the marks to turn on. point is the button for showing what "this" is, and needs whoever follows
      * the pointer. mic covers the microphone button and the talk key.
      */
-    features?: SaysoBarFeatures;
+    features?: OpenIdiomBarFeatures;
     position?: 'center' | 'right';
     /**
      * Held down, it talks: "Alt+S", "Ctrl+Shift+K", "F8". Default "Alt+S". "Space" is there for an app that
@@ -28,7 +28,7 @@ export interface SaysoBarOptions {
     hotkey?: string | false;
 }
 /** A card with something to read and two ways on, for a question that is not an approval. */
-export interface SaysoBarNotice {
+export interface OpenIdiomBarNotice {
     label: string;
     title: string;
     detail: string;
@@ -36,35 +36,35 @@ export interface SaysoBarNotice {
     yes: string;
     no: string;
 }
-export interface SaysoBarToggles {
+export interface OpenIdiomBarToggles {
     handsFree?: boolean;
     voice?: boolean;
     /** Turn speech into words on this device only. The switch is there once it has been given a value. */
     onDevice?: boolean;
 }
 /** How marks look on the page, as this person likes them. */
-export interface SaysoBarLook {
+export interface OpenIdiomBarLook {
     style?: MarkStyle;
     note?: boolean;
 }
 /** One saved custom view, as the settings list shows it. */
-export interface SaysoBarView {
+export interface OpenIdiomBarView {
     id: string;
     title: string;
     changed?: number;
 }
-export interface SaysoBarViewEvent {
+export interface OpenIdiomBarViewEvent {
     do: 'open' | 'rename' | 'copy' | 'remove' | 'undo' | 'up' | 'down';
     id: string;
     title?: string;
 }
 /** What the person pointed at, as the pill shows it. */
-export interface SaysoBarAbout {
+export interface OpenIdiomBarAbout {
     text: string;
     kind: 'figure' | 'words' | 'control';
 }
 /** The last ask, step by step, for watching it again. */
-export interface SaysoBarReplay {
+export interface OpenIdiomBarReplay {
     steps: {
         name: string;
         text: string;
@@ -73,34 +73,34 @@ export interface SaysoBarReplay {
     playing: boolean;
     speed: number;
 }
-export interface SaysoBarReplayEvent {
+export interface OpenIdiomBarReplayEvent {
     do: 'open' | 'play' | 'pause' | 'prev' | 'next' | 'seek' | 'speed' | 'close';
     at?: number;
 }
-export interface SaysoBarEvents {
+export interface OpenIdiomBarEvents {
     ask: string;
     stop: void;
     decide: boolean;
     mic: boolean;
     /** True: the person wants to show what they mean on the page. False: never mind, or what was shown is dropped. */
     point: boolean;
-    toggle: SaysoBarToggles;
+    toggle: OpenIdiomBarToggles;
     theme: string;
     'open-trail': void;
     'finding-open': Finding;
-    look: SaysoBarLook;
-    view: SaysoBarViewEvent;
-    replay: SaysoBarReplayEvent;
+    look: OpenIdiomBarLook;
+    view: OpenIdiomBarViewEvent;
+    replay: OpenIdiomBarReplayEvent;
     /** The first-use steps are over, finished or skipped. */
     welcomed: void;
 }
 /** Drives one caption line. word(i) says word i is being spoken now. done() says the line is over. */
-export interface SaysoBarLine {
+export interface OpenIdiomBarLine {
     word(index: number): void;
     done(): void;
 }
 /** The pill with the live orb and caption, and the bar it opens into. A view only: it knows nothing about models, policies or the runner. */
-export declare class SaysoBar {
+export declare class OpenIdiomBar {
     private readonly host;
     private readonly root;
     private readonly doc;
@@ -213,18 +213,18 @@ export declare class SaysoBar {
     private chips;
     private readonly hint;
     private hi;
-    constructor(host: HTMLElement, opts?: SaysoBarOptions);
-    on<K extends keyof SaysoBarEvents>(event: K, fn: (payload: SaysoBarEvents[K]) => void): () => void;
+    constructor(host: HTMLElement, opts?: OpenIdiomBarOptions);
+    on<K extends keyof OpenIdiomBarEvents>(event: K, fn: (payload: OpenIdiomBarEvents[K]) => void): () => void;
     setState(state: OrbState): void;
     setLevel(n: number): void;
     /** The person's own words. Dim while they are still talking, full ink once settled. Empty text clears the pill. */
     heard(text: string, final: boolean): void;
-    say(text: string): SaysoBarLine;
+    say(text: string): OpenIdiomBarLine;
     /** Ends the pacing of the current line and leaves it as far as it got. */
     hush(): void;
     approval(card: ApprovalCard | null): void;
     /** Asks something before anything else happens. True for the yes button. No, Escape and closing the bar are all a no. */
-    notice(n: SaysoBarNotice): Promise<boolean>;
+    notice(n: OpenIdiomBarNotice): Promise<boolean>;
     /** What is answering, such as "Live model" or "Demo, scripted". It stays in view, in the pill and in the open bar. */
     setMode(text: string | null): void;
     finding(f: Finding): void;
@@ -243,11 +243,11 @@ export declare class SaysoBar {
         said: string;
     }[]): void;
     /** The mark style and the note, as they are now. The person's own choice comes out as a look event. */
-    setLook(look: SaysoBarLook): void;
+    setLook(look: OpenIdiomBarLook): void;
     /** The person's saved custom views. Null where the app has none to offer. */
-    setViews(views: SaysoBarView[] | null): void;
+    setViews(views: OpenIdiomBarView[] | null): void;
     /** The last ask, for watching again. Null while there is nothing to watch. */
-    setReplay(replay: SaysoBarReplay | null): void;
+    setReplay(replay: OpenIdiomBarReplay | null): void;
     /** First use, inside the pill: say what this is, try it once, and learn that nothing changes unasked. */
     welcome(ask: string): void;
     /** The tried ask was answered. */
@@ -256,13 +256,13 @@ export declare class SaysoBar {
     /** What the person points at has suggestions of its own. */
     private paintChips;
     setTheme(id: string): void;
-    setToggles(t: SaysoBarToggles): void;
+    setToggles(t: OpenIdiomBarToggles): void;
     /** Whether there is anything to point at now. */
     canPoint(on: boolean): void;
     /** The person is picking something on the page. on: what the keyboard has reached, when it is the keyboard. */
     setPointing(pointing: boolean, on?: string): void;
     /** What was picked. It sits in the pill as a chip, and the next ask is about it. Null takes it out. */
-    setAbout(about: SaysoBarAbout | null): void;
+    setAbout(about: OpenIdiomBarAbout | null): void;
     private dropPoint;
     /** Opens the bar and keeps it open until Esc, a click outside or an ask. */
     open(focus?: boolean): void;
@@ -292,7 +292,7 @@ export declare class SaysoBar {
     private touch;
     private reduced;
     /**
-     * Two lines, as in the design: what the person asked, small, over what Sayso says, large.
+     * Two lines, as in the design: what the person asked, small, over what Open Idiom says, large.
      * With nothing said yet the person's words are the large line. While a card is open the small line asks for their say-so.
      */
     private paint;

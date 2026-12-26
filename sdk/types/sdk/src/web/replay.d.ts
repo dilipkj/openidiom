@@ -1,5 +1,5 @@
 import type { Decision, TextRange } from '../types.js';
-import type { SaysoBarReplay, SaysoBarReplayEvent } from './bar.js';
+import type { OpenIdiomBarReplay, OpenIdiomBarReplayEvent } from './bar.js';
 interface Step {
     name: string;
     text: string;
@@ -20,14 +20,14 @@ export interface ReplayParts {
     go(page: string): Promise<void>;
     mark(step: NonNullable<Step['mark']>): Promise<void>;
     clear(): Promise<void>;
-    show(replay: SaysoBarReplay | null): void;
+    show(replay: OpenIdiomBarReplay | null): void;
 }
 export interface Replay {
     begin(): void;
     action(d: Decision): void;
     say(text: string): void;
     done(): void;
-    event(e: SaysoBarReplayEvent): void;
+    event(e: OpenIdiomBarReplayEvent): void;
     destroy(): void;
 }
 export declare function createReplay(parts: ReplayParts): Replay;

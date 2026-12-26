@@ -1,6 +1,6 @@
 /**
- * @sayso/sdk: the engine. No DOM and no Node, so it runs in a page, a service worker, a Worker or Node.
- * The browser layer is @sayso/sdk/web and the model providers are @sayso/sdk/providers.
+ * openidiom: the engine. No DOM and no Node, so it runs in a page, a service worker, a Worker or Node.
+ * The browser layer is openidiom/web and the model providers are openidiom/providers.
  */
 export * from './types.js';
 export * from './text.js';

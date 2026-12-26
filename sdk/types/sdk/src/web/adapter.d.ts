@@ -34,7 +34,7 @@ export interface DomControl {
      * checked (or clicks a switch), and run clicks it.
      */
     el?: ElementLookup;
-    /** Where the ring goes when Sayso fills or sets it. Default: the element, or the label around a checkbox. */
+    /** Where the ring goes when Open Idiom fills or sets it. Default: the element, or the label around a checkbox. */
     ring?: ElementLookup;
     /** Current value: text for a field or choice, true or "on" for a toggle that is on. */
     get?(): string | boolean | null | undefined;
@@ -63,7 +63,7 @@ export interface DomAdapterConfig {
     /** Passages of a page that is not on screen. Leave it out and such pages are "not loaded". */
     read?(pageId: string): Maybe<ReadPassage[] | null | undefined>;
     controls?: DomControl[] | (() => DomControl[]);
-    /** Where the current page is read. Default: [data-sayso-read], then main, then the body. */
+    /** Where the current page is read. Default: [data-openidiom-read], then main, then the body. */
     root?: ElementLookup;
     /** The element that scrolls, when it is not the document. */
     scroller?: ElementLookup;
@@ -90,7 +90,7 @@ export interface DomAdapter extends AppAdapter {
     pointStep(from: PointTarget | null, by: 1 | -1): PointTarget | null;
     /** What the person means by "this" in the next ask. loose: the pointer only rested there. Null forgets it. */
     point(target: PointTarget | null, loose?: boolean): void;
-    /** True while run() is carrying out this control, so the app can tell its own clicks from Sayso's. */
+    /** True while run() is carrying out this control, so the app can tell its own clicks from Open Idiom's. */
     running(controlId: string): boolean;
     destroy(): void;
 }

@@ -8,14 +8,14 @@ export type AuthorizeResult = boolean | Response | {
     role?: string;
 };
 export type Authorize = (req: Request) => AuthorizeResult | Promise<AuthorizeResult>;
-export interface SaysoHandlerOptions {
+export interface OpenIdiomHandlerOptions {
     /** Where the model call goes. Default: anthropic(), which reads ANTHROPIC_API_KEY from the environment. */
     provider?: Provider;
     /** Model for the default provider. Default claude-haiku-5-5. */
     model?: string;
     /** The server's own policy: an object, JSON text or the YAML subset. Default: the default policy. */
     policy?: PolicyInput;
-    /** Assistant name in the prompt. Default "Sayso". */
+    /** Assistant name in the prompt. Default "Open Idiom". */
     name?: string;
     /** Origins that may call from a browser, such as chrome-extension://<id> or http://localhost:5173. "*" allows any. */
     allowedOrigins?: string[];
@@ -50,5 +50,5 @@ export interface ClientInfo {
     /** The peer address. Used only for the per-network count, as a salted hash, and never stored or logged. */
     ip?: string;
 }
-export type SaysoHandler = (req: Request, info?: ClientInfo) => Promise<Response>;
-export declare function createSaysoHandler(opts?: SaysoHandlerOptions): SaysoHandler;
+export type OpenIdiomHandler = (req: Request, info?: ClientInfo) => Promise<Response>;
+export declare function createOpenIdiomHandler(opts?: OpenIdiomHandlerOptions): OpenIdiomHandler;

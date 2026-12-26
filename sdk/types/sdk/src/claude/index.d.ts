@@ -1,4 +1,5 @@
-import type { Provider, Sayso, Snapshot } from '../types.js';
+import type { Provider } from '../types.js';
+import type { LinkedOpenIdiom } from '../agent/core.js';
 import type { HostContext } from './bridge.js';
 export type { HostContext } from './bridge.js';
 /** What a policy's model_hosts has to allow. */
@@ -19,15 +20,8 @@ export interface ClaudeConnectOptions {
     window?: Window;
     fetch?: typeof fetch;
 }
-/** The part of the Sayso handle this needs. */
-export type ClaudeSayso = Pick<Sayso, 'ask' | 'on' | 'policy' | 'pending' | 'history' | 'trail'> & {
-    adapter: {
-        snapshot(): Promise<Snapshot>;
-    };
-    bar?: {
-        status(text: string): void;
-    };
-};
+/** The part of the Open Idiom handle this needs. */
+export type ClaudeOpenIdiom = LinkedOpenIdiom;
 export interface ClaudeLink {
     /** The page is in a frame, so a chat may be holding it. False on an ordinary web page. */
     readonly inside: boolean;
@@ -35,7 +29,7 @@ export interface ClaudeLink {
     readonly connected: boolean;
     readonly context: HostContext;
     readonly provider: Provider;
-    attach(sayso: ClaudeSayso): void;
+    attach(openidiom: ClaudeOpenIdiom): void;
     readonly canFullscreen: boolean;
     readonly fullscreen: boolean;
     toggleFullscreen(): Promise<void>;

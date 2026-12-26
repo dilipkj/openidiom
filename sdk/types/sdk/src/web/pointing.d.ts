@@ -1,5 +1,5 @@
 /**
- * Pointing: the person shows Sayso what they mean by "this". Works out what is under the pointer (a figure,
+ * Pointing: the person shows Open Idiom what they mean by "this". Works out what is under the pointer (a figure,
  * a line, a cell, a card, a control), draws a ring of dots round it, the orb's own dots, and hands it over.
  * The ring only follows. It never sits between the person and the page.
  */
@@ -41,7 +41,7 @@ export interface PointerOptions {
     /** The person clicked, tapped or pressed Enter on something. */
     onPick(target: PointTarget): void;
     onCancel(): void;
-    /** A part of Sayso's own page that can be pointed at like the app's. Its buttons still work. */
+    /** A part of Open Idiom's own page that can be pointed at like the app's. Its buttons still work. */
     within?(): Element | null;
     /** What the ring is round now, for whoever says it out loud. */
     onKey?(target: PointTarget): void;
@@ -80,7 +80,7 @@ export declare class Pointer {
     private start;
     private release;
     private onMove;
-    /** Sayso's own bar still works while pointing, so Cancel can be pressed. */
+    /** Open Idiom's own bar still works while pointing, so Cancel can be pressed. */
     private ours;
     private onPress;
     private onClick;

@@ -1,10 +1,10 @@
 # Providers: where the model call goes
 
-Sayso never decides where your data goes. You pick a provider, and the model call goes there and nowhere else. Every provider returns the same `Provider` object, so the rest of Sayso does not change when you switch.
+Open Idiom never decides where your data goes. You pick a provider, and the model call goes there and nowhere else. Every provider returns the same `Provider` object, so the rest of Open Idiom does not change when you switch.
 
 Short version:
 
-- A page that many people use: run the Sayso server and use `proxy`. The model key stays on your server.
+- A page that many people use: run the Open Idiom server and use `proxy`. The model key stays on your server.
 - A person's own key on their own device (the extension, a desktop tool): `anthropic`, `openaiCompatible` or `gemini`.
 - Nothing may leave the device: `onDevice`, or `openaiCompatible` pointed at a model on the same machine.
 - Tests and demos: `mock`.
@@ -17,21 +17,22 @@ Short version:
 | `openaiCompatible` | The person's device, or nowhere for a local server | OpenAI, OpenRouter, LiteLLM, vLLM, or a local Ollama or LM Studio. |
 | `gemini` | The person's device | You want Gemini with the person's own key. |
 | `proxy` to your own server | Your server's environment (`ANTHROPIC_API_KEY`) | A web app used by many people. No key ever reaches a browser. |
-| `proxy` to the free allowance | The hosted demo server | Trying Sayso from its own site, and later the extension's zero-setup start: a few free asks a day, then the person adds their own key. |
+| `proxy` to the free allowance | The hosted demo server | Trying Open Idiom from its own site, and later the extension's zero-setup start: a few free asks a day, then the person adds their own key. |
 | `onDevice` | No key | Chrome's built-in model. Experimental, small, nothing leaves the device. |
-| `claude-chat`, from `@sayso/sdk/claude` | No key | The page runs inside a Claude chat. Claude answers on the person's own plan. See [CONNECTOR.md](CONNECTOR.md). |
+| `claude-chat`, from `openidiom/claude` | No key | The page runs inside a Claude chat. Claude answers on the person's own plan. See [CONNECTOR.md](CONNECTOR.md). |
+| `assistant`, from `openidiom/agent` | Wherever your assistant keeps it | Your app has an assistant already, and its model should answer on the page. See [ASSISTANTS.md](ASSISTANTS.md). |
 | `mock` | No key | Tests, evals and demos. |
 
 Whichever you pick, the policy's `model_hosts` list is checked against the provider's `host` before anything is sent. A host that is not on the list stops the ask.
 
 ## Model ids
 
-The Claude default is `claude-haiku-5-5`. Sayso streams one action per line and the highlight lands while the model is still writing, so the first line has to come fast: Haiku is the fastest tier that keeps the format, and Sayso turns its thinking off so there is no pause before the first line. Any Claude model id works, for example `claude-sonnet-5-5` or `claude-opus-5-5`. A date suffix is cut off before the call.
+The Claude default is `claude-haiku-5-5`. Open Idiom streams one action per line and the highlight lands while the model is still writing, so the first line has to come fast: Haiku is the fastest tier that keeps the format, and Open Idiom turns its thinking off so there is no pause before the first line. Any Claude model id works, for example `claude-sonnet-5-5` or `claude-opus-5-5`. A date suffix is cut off before the call.
 
 Model ids from every other vendor change often. Do not hard-code them. Ask the vendor for its current list with `listModels` and let the person pick one:
 
 ```ts
-import { listModels } from '@sayso/sdk/providers';
+import { listModels } from 'openidiom/providers';
 
 const openai = await listModels('openai', { baseURL: 'https://api.openai.com/v1', apiKey });
 const local = await listModels('openai', { baseURL: 'http://localhost:11434/v1' });
@@ -47,7 +48,7 @@ const claude = await listModels('anthropic', { apiKey, browser: true });
 Claude through the official `@anthropic-ai/sdk`. The stable half of the prompt is marked with `cache_control`, so repeat asks reuse it from the cache once it is long enough for the model to cache (the minimum differs by model, and a short system prompt is simply sent in full).
 
 ```ts
-import { anthropic } from '@sayso/sdk/providers';
+import { anthropic } from 'openidiom/providers';
 
 // On a server, or in Node: the SDK reads ANTHROPIC_API_KEY from the environment.
 const provider = anthropic();
@@ -68,7 +69,7 @@ This is the only provider that imports `@anthropic-ai/sdk`. Bundles that leave i
 Anything that speaks the OpenAI chat completions format, over plain `fetch`.
 
 ```ts
-import { openaiCompatible } from '@sayso/sdk/providers';
+import { openaiCompatible } from 'openidiom/providers';
 
 const provider = openaiCompatible({
   baseURL: 'https://api.openai.com/v1',
@@ -87,27 +88,27 @@ const local = openaiCompatible({ baseURL: 'http://localhost:11434/v1', model: id
 Gemini through the Generative Language API, over plain `fetch`. The key travels in the `x-goog-api-key` header, never in the URL.
 
 ```ts
-import { gemini } from '@sayso/sdk/providers';
+import { gemini } from 'openidiom/providers';
 
 const provider = gemini({ apiKey: keyThePersonEntered, model: idPickedFromListModels });
 ```
 
 ## proxy
 
-A Sayso server (see [SERVER.md](SERVER.md)). The page sends the structured ask, never a prompt and never a model key. The server rebuilds the prompt itself, calls the model with its own key, runs the gate again on every line, and streams the lines back. The client then runs its own gate on them too.
+An Open Idiom server (see [SERVER.md](SERVER.md)). The page sends the structured ask, never a prompt and never a model key. The server rebuilds the prompt itself, calls the model with its own key, runs the gate again on every line, and streams the lines back. The client then runs its own gate on them too.
 
 ```ts
-import { proxy } from '@sayso/sdk/providers';
+import { proxy } from 'openidiom/providers';
 
-// Your own server. Add a token if your server's authorize hook or SAYSO_AUTH_TOKENS asks for one.
-const provider = proxy({ url: 'https://sayso.example.com' });
-const withToken = proxy({ url: 'https://sayso.example.com', token: sessionToken });
+// Your own server. Add a token if your server's authorize hook or OPENIDIOM_AUTH_TOKENS asks for one.
+const provider = proxy({ url: 'https://openidiom.example.com' });
+const withToken = proxy({ url: 'https://openidiom.example.com', token: sessionToken });
 ```
 
 The free allowance needs an install token first:
 
 ```ts
-import { getAllowance, proxy, registerInstall } from '@sayso/sdk/providers';
+import { getAllowance, proxy, registerInstall } from 'openidiom/providers';
 
 const url = 'https://allowance.example.com';
 // A random id the install makes once and keeps. 16 to 64 letters, digits, - or _.
@@ -130,7 +131,7 @@ When the allowance runs out, `plan()` throws `ProviderError` with code `allowanc
 Chrome's built-in model through the Prompt API, in web pages from Chrome 148 on a desktop. Experimental: the model is small, Chrome must download it first, and it is not exposed in Web Workers or on plain http pages.
 
 ```ts
-import { onDevice } from '@sayso/sdk/providers';
+import { onDevice } from 'openidiom/providers';
 
 const provider = onDevice();
 ```
@@ -151,7 +152,7 @@ Its host is `on-device`, so the policy must list `on-device` in `model_hosts` (t
 A scripted provider. No model, no network.
 
 ```ts
-import { mock } from '@sayso/sdk/providers';
+import { mock } from 'openidiom/providers';
 
 const provider = mock([
   '{"do":"highlight","chunk":"D2","quote":"renews on January 15","note":"renewal"}',
@@ -165,18 +166,18 @@ const provider = mock([
 | Choice | What is sent | Where it goes | What stays behind |
 |---|---|---|---|
 | `anthropic`, `openaiCompatible`, `gemini` | The prompt: page map, the text of the readable passages after masking, control labels and current values (act mode), the selection, what the person points at, the last five turns, the ask | The model host shown beside the key, and nowhere else | The key never leaves except to that host. Withheld pages, off-limits controls and masked text are never sent. |
-| `proxy` to your server | The structured ask: the ask, the snapshot after the policy filter (page map, passages, controls), the last turns, the hop, today's date | Your Sayso server, which sends a prompt it builds itself to its model host | No model key on the device. The server keeps counts only, never the content. |
-| `proxy` to the free allowance | The same structured ask, plus an anonymous install token | The Sayso-run allowance server, then Claude | No account, no email. The server keeps a count per install, a count per salted IP hash that rotates daily, and a daily cost total. |
+| `proxy` to your server | The structured ask: the ask, the snapshot after the policy filter (page map, passages, controls), the last turns, the hop, today's date | Your Open Idiom server, which sends a prompt it builds itself to its model host | No model key on the device. The server keeps counts only, never the content. |
+| `proxy` to the free allowance | The same structured ask, plus an anonymous install token | The Open Idiom-run allowance server, then Claude | No account, no email. The server keeps a count per install, a count per salted IP hash that rotates daily, and a daily cost total. |
 | `onDevice` | Nothing | The browser's own model | Everything. |
 | `openaiCompatible` on `localhost` | The prompt, to a process on the same machine | That process | Everything stays on the machine. |
-| `claude-chat` | The ask as a message in the chat, and beside it the same prompt any model would get | The person's own Claude chat, where it stays in the conversation | The Sayso server passes messages on and keeps none. Withheld and masked text is never sent. |
+| `claude-chat` | The ask as a message in the chat, and beside it the same prompt any model would get | The person's own Claude chat, where it stays in the conversation | The Open Idiom server passes messages on and keeps none. Withheld and masked text is never sent. |
 | `mock` | Nothing | Nowhere | Everything. |
 
 The trail on the device records which provider, host and model each ask used, the prompt's size and its hash, never the prompt text.
 
 ## The proxy wire format
 
-The `proxy` provider and the Sayso server speak this format. Anything else that speaks it can stand in for the server.
+The `proxy` provider and the Open Idiom server speak this format. Anything else that speaks it can stand in for the server.
 
 ### POST /v1/plan
 
@@ -193,7 +194,7 @@ authorization: Bearer <token>        (when there is one)
 - `retry` (optional, at most 3) lists highlights of the last answer that could not be placed, as `{ "chunk", "quote" }`. The server then asks the model for only those lines.
 - `snapshot.point` (optional) is what the person points at: `{ passage?, control?, text, loose? }`.
 
-- The body is a `PlanInput` (a type `@sayso/sdk` exports), at most 256 KB.
+- The body is a `PlanInput` (a type `openidiom` exports), at most 256 KB.
 - The server keeps at most 60 pages (always the current one), 30 controls and 800 passages. An ask longer than 400 characters is refused.
 - Fields that are not part of `PlanInput`, such as a `prompt`, are ignored. The server builds the prompt itself from the input and its own policy, so the endpoint cannot be used as a general model proxy.
 - The server ignores the client's `role`. A role comes only from the server's own auth.
@@ -205,9 +206,9 @@ HTTP/1.1 200 OK
 content-type: text/plain; charset=utf-8
 cache-control: no-store
 x-accel-buffering: no
-x-sayso-allowance-remaining: 12          (free allowance only)
-x-sayso-allowance-limit: 20
-x-sayso-allowance-reset: 2026-12-19T00:00:00.000Z
+x-openidiom-allowance-remaining: 12          (free allowance only)
+x-openidiom-allowance-limit: 20
+x-openidiom-allowance-reset: 2026-12-19T00:00:00.000Z
 
 {"do":"highlight","chunk":"D2","quote":"renews on January 15","note":"renewal"}
 {"do":"_blocked","rule":"quote.not_found","reason":"The quote is not in D4."}
@@ -240,7 +241,7 @@ Every error before the stream starts is JSON `{ "error": "<name>", "message": "<
 | 502 | `upstream_auth` | The model host refused the server's key. The message never contains the key. | `server` |
 | 502 | `upstream_error` | The model host failed in another way | `server` |
 | 503 | `allowance_off` | The free allowance is switched off | `server` |
-| 503 | `unavailable` | The model client could not start, or the server's policy switches Sayso off | `server` |
+| 503 | `unavailable` | The model client could not start, or the server's policy switches Open Idiom off | `server` |
 | 500 | `server` | Anything else | `server` |
 
 The allowance body adds which cap was hit and when it resets:
@@ -257,9 +258,9 @@ Every free allowance response that knows the install carries these, refusals inc
 
 | Header | Value |
 |---|---|
-| `x-sayso-allowance-remaining` | Asks left today, as a whole number |
-| `x-sayso-allowance-limit` | Asks a day for one install |
-| `x-sayso-allowance-reset` | When the counts reset: the next midnight UTC, as an ISO time |
+| `x-openidiom-allowance-remaining` | Asks left today, as a whole number |
+| `x-openidiom-allowance-limit` | Asks a day for one install |
+| `x-openidiom-allowance-reset` | When the counts reset: the next midnight UTC, as an ISO time |
 
 The server lists them in `access-control-expose-headers`, so a page or extension can read them across origins.
 
@@ -272,13 +273,13 @@ content-type: application/json
 {"install":"6f1c0e2a9b8d4c7e8f0a1b2c3d4e5f60"}
 ```
 
-`install` is a random id the install made for itself: 16 to 64 characters from `A-Z a-z 0-9 - _`. The answer is `200 {"token":"sayso1.<install>.<signature>"}` with the allowance headers. The signature is an HMAC-SHA256 made with the server's secret, so the server stores nothing at registration. A bad id gets 400; a server with the allowance switched off answers 503 `allowance_off`.
+`install` is a random id the install made for itself: 16 to 64 characters from `A-Z a-z 0-9 - _`. The answer is `200 {"token":"openidiom1.<install>.<signature>"}` with the allowance headers. The signature is an HMAC-SHA256 made with the server's secret, so the server stores nothing at registration. A bad id gets 400; a server with the allowance switched off answers 503 `allowance_off`.
 
 ### GET /v1/allowance
 
 ```http
 GET /v1/allowance
-authorization: Bearer sayso1.<install>.<signature>
+authorization: Bearer openidiom1.<install>.<signature>
 ```
 
 Answers `200 {"remaining":12,"limit":20,"reset":"2026-12-19T00:00:00.000Z"}` with the same values in the headers. It does not use up an ask. A token that does not verify gets 401.

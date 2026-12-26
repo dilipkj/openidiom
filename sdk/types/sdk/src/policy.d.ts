@@ -86,7 +86,7 @@ export declare function navVerdict(policy: Policy, target: PageInfo, fromUrl?: s
 /** Whether a model call may go to this host. "*" allows any host, "on-device" the browser's built-in model. */
 export declare function hostAllowed(policy: Policy, host: string): boolean;
 /**
- * Extension only: whether Sayso may run on this page. Host globs only, never the rest of the URL, so a
+ * Extension only: whether Open Idiom may run on this page. Host globs only, never the rest of the URL, so a
  * query string cannot satisfy an allow pattern. block wins, and an empty allow list allows every site
  * that is not blocked. Pages that are not http or https are never allowed.
  */

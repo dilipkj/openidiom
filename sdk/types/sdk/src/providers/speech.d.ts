@@ -10,7 +10,7 @@ export interface VoiceSource {
     }): Promise<ArrayBuffer | null>;
 }
 export interface ServerVoiceOptions {
-    /** Base URL of the Sayso server, without /v1/speak. */
+    /** Base URL of the Open Idiom server, without /v1/speak. */
     url: string;
     /** Sent as a bearer token when given: the team's own, or a free allowance token. */
     token?: string;

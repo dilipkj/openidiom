@@ -1,6 +1,6 @@
 /**
  * The page's side of MCP Apps: JSON-RPC over postMessage with the chat that shows this page in a frame.
- * Written out here because the official client is several hundred kilobytes and Sayso needs seven
+ * Written out here because the official client is several hundred kilobytes and Open Idiom needs seven
  * messages. The shapes follow the 2026-01-26 protocol.
  */
 export interface HostContext {

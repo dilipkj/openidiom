@@ -1,9 +1,9 @@
 /**
  * WebMCP: the app's pages and controls as tools that an agent in the browser can call.
- * Every call goes through sayso.ask or sayso.perform, so an outside agent meets the same gate, the same
+ * Every call goes through openidiom.ask or openidiom.perform, so an outside agent meets the same gate, the same
  * approval card and the same trail as the model. There is no tool that approves: only the person can.
  */
-import type { Sayso, Snapshot } from '../types.js';
+import type { OpenIdiom, Snapshot } from '../types.js';
 export interface WebMCPAnnotations {
     title?: string;
     /** The tool does not change the app's data. */
@@ -30,7 +30,7 @@ export interface WebMCPTool {
     }): Promise<WebMCPResult>;
     annotations: WebMCPAnnotations;
 }
-/** The part of document.modelContext that Sayso uses. */
+/** The part of document.modelContext that Open Idiom uses. */
 export interface ModelContextLike {
     registerTool(tool: WebMCPTool, opts?: {
         signal?: AbortSignal;
@@ -45,14 +45,14 @@ export interface WebMCPOptions {
     /** Called with each tool once it is registered, or with the error when registration failed. */
     onRegistered?(name: string, error?: unknown): void;
 }
-type Host = Sayso & {
+type Host = OpenIdiom & {
     adapter?: {
         snapshot(): Promise<Snapshot>;
     };
 };
 /**
- * Registers Sayso's tools with WebMCP when the browser offers it, and does nothing otherwise.
+ * Registers Open Idiom's tools with WebMCP when the browser offers it, and does nothing otherwise.
  * Returns a function that takes them all away again. Controls the policy blocks get no tool at all.
  */
-export declare function registerWebMCP(sayso: Host, opts?: WebMCPOptions): () => void;
+export declare function registerWebMCP(openidiom: Host, opts?: WebMCPOptions): () => void;
 export {};

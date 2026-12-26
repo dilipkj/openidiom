@@ -65,7 +65,7 @@ export declare class Marks {
      * measured, undone and then made again smoothly, so `measure` sees where things will land.
      */
     private reveal;
-    /** The quote sits clear of a sticky header at the top and of the Sayso pill at the bottom. */
+    /** The quote sits clear of a sticky header at the top and of the Open Idiom pill at the bottom. */
     private comfortable;
     /** The start element can be taller than the screen: then move the quote itself to the middle. */
     private nudge;

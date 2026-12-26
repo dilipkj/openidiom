@@ -1,9 +1,9 @@
 import type { DomControl } from './adapter.js';
-import type { SaysoConfig, SaysoHandle } from './index.js';
-export interface AutoConfig extends Partial<Omit<SaysoConfig, 'pages' | 'current' | 'go' | 'read' | 'controls' | 'provider'>> {
+import type { OpenIdiomConfig, OpenIdiomHandle } from './index.js';
+export interface AutoConfig extends Partial<Omit<OpenIdiomConfig, 'pages' | 'current' | 'go' | 'read' | 'controls' | 'provider'>> {
     /** A provider, or a function that picks one per ask. Left out, the offline keyword matcher answers. */
-    provider?: SaysoConfig['provider'];
-    /** Find the page's controls so Sayso can fill and press them. Default true. False: it only shows. */
+    provider?: OpenIdiomConfig['provider'];
+    /** Find the page's controls so Open Idiom can fill and press them. Default true. False: it only shows. */
     act?: boolean;
     /** Selectors of buttons and toggles that may run without a say-so. */
     safe?: string[];
@@ -15,7 +15,7 @@ export interface AutoConfig extends Partial<Omit<SaysoConfig, 'pages' | 'current
     maxControls?: number;
     /**
      * Carry an ask over a full page load: when opening a page reloads the document, the ask is kept
-     * in this tab's sessionStorage and asked again once Sayso starts on the new page. Default true.
+     * in this tab's sessionStorage and asked again once Open Idiom starts on the new page. Default true.
      */
     resume?: boolean;
     /** How long a kept ask stays good, in milliseconds. Default 30000. */
@@ -23,4 +23,4 @@ export interface AutoConfig extends Partial<Omit<SaysoConfig, 'pages' | 'current
     /** Status line shown while a page is opening. */
     leaving?: string;
 }
-export declare function auto(config?: AutoConfig): SaysoHandle;
+export declare function auto(config?: AutoConfig): OpenIdiomHandle;

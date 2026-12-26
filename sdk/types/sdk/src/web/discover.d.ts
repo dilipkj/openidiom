@@ -8,7 +8,7 @@ export interface DiscoverOptions {
     offLimits?: string[];
     /** Selectors of buttons and toggles that may run without a say-so. */
     safe?: string[];
-    /** Most controls to return. Default 30, the most a Sayso server takes. */
+    /** Most controls to return. Default 30, the most an Open Idiom server takes. */
     max?: number;
 }
 /**

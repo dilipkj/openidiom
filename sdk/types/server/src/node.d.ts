@@ -3,7 +3,7 @@
  * goes away aborts the request's signal, which stops the model call.
  */
 import type http from 'node:http';
-import type { SaysoHandler } from './handler.js';
+import type { OpenIdiomHandler } from './handler.js';
 export interface NodeServerOptions {
     /** Default 8787. 0 picks a free port. */
     port?: number;
@@ -20,10 +20,10 @@ export interface NodeServer {
 /**
  * The handler as a request listener, for an app that already has a server:
  *
- *   app.use('/api/sayso', requireSignIn, nodeListener(sayso));
+ *   app.use('/api/openidiom', requireSignIn, nodeListener(openidiom));
  *
  * Mount it before anything that reads the body, such as express.json(): the handler reads the body
  * itself, with its own size cap.
  */
-export declare function nodeListener(handler: SaysoHandler): (req: http.IncomingMessage, res: http.ServerResponse) => void;
-export declare function serveNode(handler: SaysoHandler, opts?: NodeServerOptions): Promise<NodeServer>;
+export declare function nodeListener(handler: OpenIdiomHandler): (req: http.IncomingMessage, res: http.ServerResponse) => void;
+export declare function serveNode(handler: OpenIdiomHandler, opts?: NodeServerOptions): Promise<NodeServer>;

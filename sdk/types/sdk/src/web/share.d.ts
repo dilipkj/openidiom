@@ -10,7 +10,7 @@ import type { Slate, SlateNote } from '../types.js';
 import { packView } from '../shared.js';
 import type { SharedView } from '../shared.js';
 export interface ShareConfig {
-    /** Base address of a Sayso server with sharing on, such as "/sayso" or "https://sayso.example.com". */
+    /** Base address of an Open Idiom server with sharing on, such as "/openidiom" or "https://openidiom.example.com". */
     endpoint: string;
     /** Sent when a link is made, when the server asks who is calling. A server with the free allowance needs none. */
     token?: string | (() => string | null | undefined | Promise<string | null | undefined>);

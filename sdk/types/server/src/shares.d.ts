@@ -64,7 +64,7 @@ export declare const SHARE_ID: RegExp;
 export declare const GUEST_PATH: RegExp;
 /** The server build puts the page here. */
 declare global {
-    var __SAYSO_VIEW_PAGE__: string | undefined;
+    var __OPENIDIOM_VIEW_PAGE__: string | undefined;
 }
 export declare function shareMemory(): ShareStore;
 /** One file for each copy, readable by this user only. Written beside the old one and renamed over it, so a crash leaves a whole file. Node only. */

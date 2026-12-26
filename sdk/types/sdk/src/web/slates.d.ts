@@ -11,7 +11,7 @@ import type { DomAdapter, ElementLookup } from './adapter.js';
 import type { SlateLook } from './look.js';
 import type { ShareConfig, SharedLink } from './share.js';
 import type { ThemeStops } from './tokens.js';
-/** Draws one block with the app's own component. Return null to have Sayso draw it. */
+/** Draws one block with the app's own component. Return null to have Open Idiom draw it. */
 export type SlateComponent = (view: SlateBlockView, tools: {
     open(row: SlateViewRow): void;
 }) => Element | null | undefined;
@@ -20,17 +20,17 @@ export interface SlateStore {
     save(slates: Slate[]): void | Promise<void>;
 }
 export interface SlatesConfig {
-    /** The part of the app a slate takes the place of. Default: where Sayso reads the page. */
+    /** The part of the app a slate takes the place of. Default: where Open Idiom reads the page. */
     mount?: ElementLookup;
     /** Selector of the menu that gets a link for each saved slate. The link copies one that is already there. */
     nav?: string;
-    /** The app's own components, by kind. Any kind left out is drawn by Sayso in the app's look. */
+    /** The app's own components, by kind. Any kind left out is drawn by Open Idiom in the app's look. */
     components?: Partial<Record<SlateKind, SlateComponent>>;
-    /** Corrects what Sayso read off the page, such as `{ accent: '#0A66C2' }`. */
+    /** Corrects what Open Idiom read off the page, such as `{ accent: '#0A66C2' }`. */
     look?: Partial<SlateLook>;
     /** Where saved slates are kept. Default: this browser's localStorage. */
     store?: SlateStore;
-    /** Lets a person share a copy of a view by link, through a Sayso server that has sharing on. */
+    /** Lets a person share a copy of a view by link, through an Open Idiom server that has sharing on. */
     share?: ShareConfig;
 }
 export interface SlateDesk {

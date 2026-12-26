@@ -1,6 +1,6 @@
-# The Sayso server
+# The Open Idiom server
 
-The Sayso server keeps the model key off the page. A page or the extension sends the structured ask; the server filters it with its own policy, builds the prompt itself, calls Claude with its own key, checks every line with the gate and streams the lines back. It stores nothing about the content, unless you turn on [shared views](#shared-views), and those it cannot read.
+The Open Idiom server keeps the model key off the page. A page or the extension sends the structured ask; the server filters it with its own policy, builds the prompt itself, calls Claude with its own key, checks every line with the gate and streams the lines back. It stores nothing about the content, unless you turn on [shared views](#shared-views), and those it cannot read.
 
 It does one of these jobs, or several:
 
@@ -15,7 +15,7 @@ The wire format both sides speak is in [PROVIDERS.md](PROVIDERS.md#the-proxy-wir
 ```sh
 npm install github:dilipkj/sayso-skill
 export ANTHROPIC_API_KEY=<your key>
-npx sayso-server
+npx openidiom-server
 ```
 
 It listens on `127.0.0.1:8787` and prints one line with its settings. Check it:
@@ -24,9 +24,9 @@ It listens on `127.0.0.1:8787` and prints one line with its settings. Check it:
 curl http://127.0.0.1:8787/healthz          # {"ok":true,"model":true}
 ```
 
-Point a page at it with `proxy({ url: 'http://127.0.0.1:8787' })`, and add the page's origin to `SAYSO_ALLOWED_ORIGINS` (for example `http://localhost:5173`).
+Point a page at it with `proxy({ url: 'http://127.0.0.1:8787' })`, and add the page's origin to `OPENIDIOM_ALLOWED_ORIGINS` (for example `http://localhost:5173`).
 
-The same program is one file, `skills/sayso/assets/sayso-server.mjs`, with `@anthropic-ai/sdk` inside, so you can also copy that file and run it with `node`, with no `node_modules`. It needs Node 20 or later.
+The same program is one file, `skills/openidiom/assets/openidiom-server.mjs`, with `@anthropic-ai/sdk` inside, so you can also copy that file and run it with `node`, with no `node_modules`. It needs Node 20 or later.
 
 ## Settings
 
@@ -35,31 +35,31 @@ Everything is read from the environment at start. A setting with a bad value sto
 | Variable | Default | What it does |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | none | The Claude key. The official SDK reads it; the server only checks that it is there and never prints it. `ANTHROPIC_AUTH_TOKEN` works in its place, and so do the other variables the SDK reads, such as `ANTHROPIC_BASE_URL`. |
-| `SAYSO_MODEL` | `claude-haiku-5-5` | Any Claude model id. Haiku is the default because the pattern needs a fast first line. |
-| `SAYSO_HOST` | `127.0.0.1` | Address to listen on. The Dockerfile sets `0.0.0.0`. |
-| `SAYSO_PORT` | `PORT`, else `8787` | Port. Hosts that set `PORT` work without it. |
-| `SAYSO_ALLOWED_ORIGINS` | none | Comma list of browser origins that may call the server, such as `chrome-extension://<id>`, `http://localhost:5173` or `https://app.example.com`. No origin is allowed unless listed. An entry of `*` allows every origin. |
-| `SAYSO_POLICY` | the default policy | Path to the server's policy file (the YAML subset or JSON). This policy, never the client's, decides what the model may read and which lines pass. |
-| `SAYSO_AUTH_TOKENS` | none | Comma list of team tokens, each at least 24 characters. When set, a plan without an install token must carry one of these as `authorization: Bearer <token>`. |
-| `SAYSO_OPEN` | `false` | `true` serves plans without any token. Always on when `SAYSO_HOST` is a loopback address. On a public address, use it only behind a gateway that already checks who is calling. |
-| `SAYSO_TRUST_PROXY` | `false` | Read the client address from the first `X-Forwarded-For` hop. See "Behind a proxy". |
-| `SAYSO_ALLOWANCE_ENABLED` | `false` | Turns the free allowance on. `false` is the kill switch. |
-| `SAYSO_TOKEN_SECRET` | generated | Signs install tokens. At least 32 characters. When unset, the server makes 32 random bytes at first start and keeps them in `SAYSO_DATA_DIR/secret`, readable by its own user only. |
-| `SAYSO_DATA_DIR` | `./data` | Where `counters.json`, the generated secret and shared views live. The Dockerfile sets `/data`. |
-| `SAYSO_DAILY_ASKS` | `20` | Plans a day for one install. |
-| `SAYSO_DAILY_ASKS_PER_IP` | `60` | Plans a day from one network address. |
-| `SAYSO_DAILY_USD_CAP` | `5` | Dollars a day for the whole service, from real token usage. |
-| `ELEVENLABS_API_KEY` | none | The voice key. With `SAYSO_VOICE_ID` it turns on `/v1/speak`, a natural voice for the spoken line. It is never printed or sent to a page. |
-| `SAYSO_VOICE_ID` | none | The ElevenLabs voice that speaks. Not a secret. Voices from their shared library may need a paid ElevenLabs plan. |
-| `SAYSO_VOICE_MODEL` | `eleven_flash_v2_5` | The ElevenLabs model. Flash is the low latency one. |
-| `SAYSO_DAILY_VOICE_USD_CAP` | `1` | Dollars a day for spoken lines asked for with a free allowance token. Kept apart from `SAYSO_DAILY_USD_CAP`, so a voice never uses up the answers. Each install and network also gets three lines for every ask it has a day. |
-| `SAYSO_SHARES` | `false` | `true` lets people share custom views by link. See [Shared views](#shared-views). It needs no model key. |
-| `SAYSO_SHARE_MAX_DAYS` | `30` | The longest a link may work, in days. |
-| `SAYSO_DAILY_SHARES_PER_IP` | `20` | New links a day from one network address, and for one install. |
-| `SAYSO_STATIC_DIR` | none | A folder of built pages to serve from the same address. See "One address for everything". |
-| `SAYSO_CONNECTOR_DIR` | none | A folder with `app.html`, `reader.html` or both, and `connector.json`. Turns on the Claude connector at `/mcp`. It needs no model key. See [CONNECTOR.md](CONNECTOR.md). |
-| `SAYSO_PUBLIC_URL` | the request's `Host` | This server's public address, such as `https://sayso.example.com`, for the connector. Set it when a proxy changes the `Host` header. |
-| `SAYSO_STATIC_NOINDEX` | `false` | `true` asks search engines not to list those pages. |
+| `OPENIDIOM_MODEL` | `claude-haiku-5-5` | Any Claude model id. Haiku is the default because the pattern needs a fast first line. |
+| `OPENIDIOM_HOST` | `127.0.0.1` | Address to listen on. The Dockerfile sets `0.0.0.0`. |
+| `OPENIDIOM_PORT` | `PORT`, else `8787` | Port. Hosts that set `PORT` work without it. |
+| `OPENIDIOM_ALLOWED_ORIGINS` | none | Comma list of browser origins that may call the server, such as `chrome-extension://<id>`, `http://localhost:5173` or `https://app.example.com`. No origin is allowed unless listed. An entry of `*` allows every origin. |
+| `OPENIDIOM_POLICY` | the default policy | Path to the server's policy file (the YAML subset or JSON). This policy, never the client's, decides what the model may read and which lines pass. |
+| `OPENIDIOM_AUTH_TOKENS` | none | Comma list of team tokens, each at least 24 characters. When set, a plan without an install token must carry one of these as `authorization: Bearer <token>`. |
+| `OPENIDIOM_OPEN` | `false` | `true` serves plans without any token. Always on when `OPENIDIOM_HOST` is a loopback address. On a public address, use it only behind a gateway that already checks who is calling. |
+| `OPENIDIOM_TRUST_PROXY` | `false` | Read the client address from the first `X-Forwarded-For` hop. See "Behind a proxy". |
+| `OPENIDIOM_ALLOWANCE_ENABLED` | `false` | Turns the free allowance on. `false` is the kill switch. |
+| `OPENIDIOM_TOKEN_SECRET` | generated | Signs install tokens. At least 32 characters. When unset, the server makes 32 random bytes at first start and keeps them in `OPENIDIOM_DATA_DIR/secret`, readable by its own user only. |
+| `OPENIDIOM_DATA_DIR` | `./data` | Where `counters.json`, the generated secret and shared views live. The Dockerfile sets `/data`. |
+| `OPENIDIOM_DAILY_ASKS` | `20` | Plans a day for one install. |
+| `OPENIDIOM_DAILY_ASKS_PER_IP` | `60` | Plans a day from one network address. |
+| `OPENIDIOM_DAILY_USD_CAP` | `5` | Dollars a day for the whole service, from real token usage. |
+| `ELEVENLABS_API_KEY` | none | The voice key. With `OPENIDIOM_VOICE_ID` it turns on `/v1/speak`, a natural voice for the spoken line. It is never printed or sent to a page. |
+| `OPENIDIOM_VOICE_ID` | none | The ElevenLabs voice that speaks. Not a secret. Voices from their shared library may need a paid ElevenLabs plan. |
+| `OPENIDIOM_VOICE_MODEL` | `eleven_flash_v2_5` | The ElevenLabs model. Flash is the low latency one. |
+| `OPENIDIOM_DAILY_VOICE_USD_CAP` | `1` | Dollars a day for spoken lines asked for with a free allowance token. Kept apart from `OPENIDIOM_DAILY_USD_CAP`, so a voice never uses up the answers. Each install and network also gets three lines for every ask it has a day. |
+| `OPENIDIOM_SHARES` | `false` | `true` lets people share custom views by link. See [Shared views](#shared-views). It needs no model key. |
+| `OPENIDIOM_SHARE_MAX_DAYS` | `30` | The longest a link may work, in days. |
+| `OPENIDIOM_DAILY_SHARES_PER_IP` | `20` | New links a day from one network address, and for one install. |
+| `OPENIDIOM_STATIC_DIR` | none | A folder of built pages to serve from the same address. See "One address for everything". |
+| `OPENIDIOM_CONNECTOR_DIR` | none | A folder with `app.html`, `reader.html` or both, and `connector.json`. Turns on the Claude connector at `/mcp`. It needs no model key. See [CONNECTOR.md](CONNECTOR.md). |
+| `OPENIDIOM_PUBLIC_URL` | the request's `Host` | This server's public address, such as `https://openidiom.example.com`, for the connector. Set it when a proxy changes the `Host` header. |
+| `OPENIDIOM_STATIC_NOINDEX` | `false` | `true` asks search engines not to list those pages. |
 
 Flags take `true` or `false` (also `1`/`0`, `yes`/`no`, `on`/`off`).
 
@@ -67,18 +67,18 @@ Flags take `true` or `false` (also `1`/`0`, `yes`/`no`, `on`/`off`).
 
 | The request carries | Allowance on | Allowance off |
 |---|---|---|
-| An install token (`sayso1.…`) | Served and counted against the caps | 503 `allowance_off` |
-| A team token from `SAYSO_AUTH_TOKENS` | Served, not counted | Served |
-| No token, server open (loopback, or `SAYSO_OPEN=true`) | Served, not counted | Served |
+| An install token (`openidiom1.…`) | Served and counted against the caps | 503 `allowance_off` |
+| A team token from `OPENIDIOM_AUTH_TOKENS` | Served, not counted | Served |
+| No token, server open (loopback, or `OPENIDIOM_OPEN=true`) | Served, not counted | Served |
 | No token, anything else | 401 | 401 |
 
-A server on a public address is never open by accident: without team tokens or `SAYSO_OPEN=true` it serves install tokens only. Switching the allowance off never makes it open either.
+A server on a public address is never open by accident: without team tokens or `OPENIDIOM_OPEN=true` it serves install tokens only. Switching the allowance off never makes it open either.
 
 A team token in a public web page is public. For a public app, mount the handler inside your app and check your own session instead (see "Inside your own app"). Team tokens suit internal tools and configured installs.
 
 ## The free allowance
 
-It is off until `SAYSO_ALLOWANCE_ENABLED=true`, so a server deployed only as a team's key proxy never gives asks away on its owner's key.
+It is off until `OPENIDIOM_ALLOWANCE_ENABLED=true`, so a server deployed only as a team's key proxy never gives asks away on its owner's key.
 
 1. The install makes a random id for itself and calls `POST /v1/register` with it. The server answers with a token signed with its secret. It stores nothing at this point.
 2. Each `POST /v1/plan` with that token counts one ask for the install and one for its network address, after checking the daily dollar total. A plan over any cap gets 429 with `"scope": "install"`, `"ip"` or `"service"` and the message "At capacity. Add your own key to keep going."
@@ -87,21 +87,21 @@ It is off until `SAYSO_ALLOWANCE_ENABLED=true`, so a server deployed only as a t
 
 Each plan counts, so an ask that opens another page to read it (a hop) uses one more. A plan refused before the model is called (a bad body, a full cap) is not counted, and one the model never answered is given back.
 
-`GET /v1/allowance` tells an install what it has left without using an ask. Every answer to a known install carries `x-sayso-allowance-remaining`, `x-sayso-allowance-limit` and `x-sayso-allowance-reset`.
+`GET /v1/allowance` tells an install what it has left without using an ask. Every answer to a known install carries `x-openidiom-allowance-remaining`, `x-openidiom-allowance-limit` and `x-openidiom-allowance-reset`.
 
-**Kill switch.** Set `SAYSO_ALLOWANCE_ENABLED=false` and restart (on most hosts, changing a variable restarts the service). Register and install-token plans then answer 503 `allowance_off`, and the client tells the person to add their own key. Team tokens keep working.
+**Kill switch.** Set `OPENIDIOM_ALLOWANCE_ENABLED=false` and restart (on most hosts, changing a variable restarts the service). Register and install-token plans then answer 503 `allowance_off`, and the client tells the person to add their own key. Team tokens keep working.
 
-**Rotating the secret.** A new `SAYSO_TOKEN_SECRET`, or a deleted `secret` file, makes every token invalid. Installs get 401 and register again. Counts are kept, because they are keyed by install id, not by token.
+**Rotating the secret.** A new `OPENIDIOM_TOKEN_SECRET`, or a deleted `secret` file, makes every token invalid. Installs get 401 and register again. Counts are kept, because they are keyed by install id, not by token.
 
 ## Shared views
 
-Off until `SAYSO_SHARES=true`. Then a page with `slates: { share: { endpoint } }` can put a copy of a custom view here and hand out a link to it ([how it looks to people](SDK.md#sharing-a-view)).
+Off until `OPENIDIOM_SHARES=true`. Then a page with `slates: { share: { endpoint } }` can put a copy of a custom view here and hand out a link to it ([how it looks to people](SDK.md#sharing-a-view)).
 
 **Set it up:**
 
-1. `SAYSO_SHARES=true`.
-2. Put `SAYSO_DATA_DIR` on a volume. Copies are files in `SAYSO_DATA_DIR/shares`, and without a volume every link stops working at the next deploy.
-3. List your app's address in `SAYSO_ALLOWED_ORIGINS`, also when the app and the server share one address: a browser sends the page's origin with every POST. The page behind a link needs no entry.
+1. `OPENIDIOM_SHARES=true`.
+2. Put `OPENIDIOM_DATA_DIR` on a volume. Copies are files in `OPENIDIOM_DATA_DIR/shares`, and without a volume every link stops working at the next deploy.
+3. List your app's address in `OPENIDIOM_ALLOWED_ORIGINS`, also when the app and the server share one address: a browser sends the page's origin with every POST. The page behind a link needs no entry.
 4. Use `https`. The lock does not work without it, except on your own computer.
 
 Who may make a link is decided the way it is for a plan: a team token, your own `authorize`, an allowance token, or an open server. Reading a copy and writing a note take only the link.
@@ -119,7 +119,7 @@ Who may make a link is decided the way it is for a plan: a team token, your own 
 
 The pass and the owner's word go in `Authorization: Bearer`. A wrong word, a link that is off and one that never was all get the same 404. A copy is at most 200 KB, a note 6 KB, a copy takes 200 notes, and the server holds 2,000 copies. A copy past its day is no longer served, and is deleted when the next link is made.
 
-In your own server, pass `shares: createShares({ store: await shareFiles('./data/shares') })` to `createSaysoHandler`. `createShares` also takes `days`, `most` and `perDay`, and a `store` with `get`, `put`, `remove` and `list` when files on one machine are not enough. `shareFiles` is for one instance.
+In your own server, pass `shares: createShares({ store: await shareFiles('./data/shares') })` to `createOpenIdiomHandler`. `createShares` also takes `days`, `most` and `perDay`, and a `store` with `get`, `put`, `remove` and `list` when files on one machine are not enough. `shareFiles` is for one instance.
 
 ## Cost
 
@@ -167,7 +167,7 @@ Never logged: request bodies, asks, page text, model output, client addresses, t
 Stored, only with the allowance on:
 
 - `counters.json`: for the current UTC day, a count per install id, a count per network, and the dollar total. Install ids are random ids an install made for itself. A network is stored as an HMAC of the address with a salt that is random, kept in memory only and replaced every UTC day, so a stored count cannot be traced back to an address. The file is written to a temporary file and renamed, so a crash leaves the old file or the new one, never half of one.
-- `secret`: the generated token secret, when `SAYSO_TOKEN_SECRET` is not set.
+- `secret`: the generated token secret, when `OPENIDIOM_TOKEN_SECRET` is not set.
 
 Stored, only with sharing on:
 
@@ -175,24 +175,24 @@ Stored, only with sharing on:
 
 ## Deploy on a container host
 
-The program is one file, so the image is short. Put `sayso-server.mjs` from `skills/sayso/assets` next to this `Dockerfile`:
+The program is one file, so the image is short. Put `openidiom-server.mjs` from `skills/openidiom/assets` next to this `Dockerfile`:
 
 ```dockerfile
 FROM node:22-slim
-ENV NODE_ENV=production SAYSO_HOST=0.0.0.0 SAYSO_DATA_DIR=/data
+ENV NODE_ENV=production OPENIDIOM_HOST=0.0.0.0 OPENIDIOM_DATA_DIR=/data
 WORKDIR /app
-COPY --chown=node:node sayso-server.mjs .
+COPY --chown=node:node openidiom-server.mjs .
 RUN mkdir -p /data && chown node:node /data
 USER node
 EXPOSE 8787
-CMD ["node", "sayso-server.mjs"]
+CMD ["node", "openidiom-server.mjs"]
 ```
 
 On any host:
 
 1. **The owner enters the key.** Paste `ANTHROPIC_API_KEY` into the host's secret settings yourself. It never goes in the repo, the image, a config file or a chat.
-2. Set `SAYSO_ALLOWED_ORIGINS` to the origins that call you, and either `SAYSO_AUTH_TOKENS`, or `SAYSO_ALLOWANCE_ENABLED=true` with the cap settings, or both.
-3. For the free allowance, mount a volume at `/data` so counts and the secret survive a redeploy, or set `SAYSO_TOKEN_SECRET` as a secret too. Some hosts mount volumes owned by root; the `node` user must be able to write to `/data`, or the server will not start with the allowance on.
+2. Set `OPENIDIOM_ALLOWED_ORIGINS` to the origins that call you, and either `OPENIDIOM_AUTH_TOKENS`, or `OPENIDIOM_ALLOWANCE_ENABLED=true` with the cap settings, or both.
+3. For the free allowance, mount a volume at `/data` so counts and the secret survive a redeploy, or set `OPENIDIOM_TOKEN_SECRET` as a secret too. Some hosts mount volumes owned by root; the `node` user must be able to write to `/data`, or the server will not start with the allowance on.
 4. Point the host's health check at `GET /healthz`.
 5. Run one instance. Counts live in that instance (see "More than one instance").
 
@@ -204,26 +204,28 @@ Notes for common hosts:
 
 ## One address for everything
 
-Set `SAYSO_STATIC_DIR` to a folder of built pages and the server hands them out too, so one address is enough to show your app to someone. Only `GET` and `HEAD` for paths the server does not own are answered from the folder. Nothing outside it is served, and no file or folder whose name starts with a dot.
+Set `OPENIDIOM_STATIC_DIR` to a folder of built pages and the server hands them out too, so one address is enough to show your app to someone. Only `GET` and `HEAD` for paths the server does not own are answered from the folder. Nothing outside it is served, and no file or folder whose name starts with a dot.
+
+The hosted demo is built this way. Beside the landing page it has these guides as pages under `/docs/`, and a small script, `assets/ask.js`, that starts Open Idiom on the landing page and on every guide. So a visitor can ask the site about Open Idiom: it opens the guide that holds the answer and marks the words. That script is the bookmarklet's, pointed at the site's own address. It holds no key, and each ask counts against the free allowance.
 
 ## Behind a proxy
 
-Hosts put a proxy in front of the container, so every request seems to come from the proxy's address and the per-network cap would count everyone together. `SAYSO_TRUST_PROXY=true` reads the first `X-Forwarded-For` hop instead.
+Hosts put a proxy in front of the container, so every request seems to come from the proxy's address and the per-network cap would count everyone together. `OPENIDIOM_TRUST_PROXY=true` reads the first `X-Forwarded-For` hop instead.
 
 Check what your host's proxy does with that header. If it adds to a header the client sent instead of replacing it, the first hop is whatever the client wrote, and the per-network cap can be dodged. The per-install and service caps still hold.
 
 ## More than one instance
 
-The file store and the network salt live in one process. Two instances count separately, so each cap doubles, and a restart forgets the per-network counts (the salt is new). For more than one instance, give every instance the same `SAYSO_TOKEN_SECRET` and a shared `CounterStore` (below).
+The file store and the network salt live in one process. Two instances count separately, so each cap doubles, and a restart forgets the per-network counts (the salt is new). For more than one instance, give every instance the same `OPENIDIOM_TOKEN_SECRET` and a shared `CounterStore` (below).
 
 ## Inside your own app
 
 The handler takes a web-standard `Request` and returns a streaming `Response`. It answers any path that ends in `/v1/plan`, `/v1/register`, `/v1/allowance`, `/v1/speak`, `/v1/shares`, `/view/<id>` or `/healthz`, so it can sit under a prefix.
 
 ```ts
-import { createSaysoHandler } from '@sayso/sdk/server';
+import { createOpenIdiomHandler } from 'openidiom/server';
 
-const sayso = createSaysoHandler({
+const openidiom = createOpenIdiomHandler({
   policy: policyText,
   allowedOrigins: ['https://app.example.com'],
   // Your own auth. It sees the request before the body is read, so look at headers only.
@@ -233,19 +235,19 @@ const sayso = createSaysoHandler({
   },
 });
 
-export const POST = (req: Request) => sayso(req, { ip: clientAddress(req) });
+export const POST = (req: Request) => openidiom(req, { ip: clientAddress(req) });
 ```
 
 `authorize` returns `true`, `false` (401), a `Response` of your own (sent as it is) or `{ role }`, which picks a role from the server's policy. A role the client sends is ignored. The second argument tells the handler the client address for the per-network cap; leave it out when there is no allowance.
 
 ### Express or `node:http`
 
-`@sayso/sdk/server` has the handler, `nodeListener` and the providers. Importing it starts nothing.
+`openidiom/server` has the handler, `nodeListener` and the providers. Importing it starts nothing.
 
 ```js
-import { createSaysoHandler, gemini, nodeListener } from '@sayso/sdk/server';
+import { createOpenIdiomHandler, gemini, nodeListener } from 'openidiom/server';
 
-const sayso = createSaysoHandler({
+const openidiom = createOpenIdiomHandler({
   provider: gemini({ apiKey: process.env.GEMINI_API_KEY, model: 'your-model' }),  // left out: Claude, with ANTHROPIC_API_KEY
   policy: policyText,
   allowedOrigins: ['https://app.example.com'],  // the page's own address too: a browser sends it with every POST
@@ -256,15 +258,15 @@ const sayso = createSaysoHandler({
 });
 
 // Before express.json(): the handler reads the body itself.
-app.use('/api/sayso', nodeListener(sayso));
+app.use('/api/openidiom', nodeListener(openidiom));
 app.use(express.json());
 ```
 
-In the page, the provider is `Sayso.proxy({ url: location.origin + '/api/sayso' })`. A 403 with "This origin is not allowed" means the page's address is missing from `allowedOrigins`. If the app uses `compression()`, leave this path out of it, or the answer arrives all at once instead of line by line.
+In the page, the provider is `OpenIdiom.proxy({ url: location.origin + '/api/openidiom' })`. A 403 with "This origin is not allowed" means the page's address is missing from `allowedOrigins`. If the app uses `compression()`, leave this path out of it, or the answer arrives all at once instead of line by line.
 
 ### Every option
 
-| Option of `createSaysoHandler` | What it does |
+| Option of `createOpenIdiomHandler` | What it does |
 |---|---|
 | `provider`, `model` | Where the model call goes. Default: Claude, with `ANTHROPIC_API_KEY` and `claude-haiku-5-5` |
 | `policy`, `name` | The server's own policy, and the assistant's name in the prompt |
@@ -282,17 +284,17 @@ In the page, the provider is `Sayso.proxy({ url: location.origin + '/api/sayso' 
 The handler runs on Workers as it is: `fetch: (req, env) => handler(req, { ip: req.headers.get('cf-connecting-ip') ?? undefined })`. Two things change:
 
 - **Counters.** There is no file system, and KV has no atomic add, so two asks at the same moment could both take the last place. Keep the counters in one Durable Object, which handles one request at a time, behind the `CounterStore` interface.
-- **The secret.** Set `SAYSO_TOKEN_SECRET` as a Worker secret and pass it to `createAllowance`.
+- **The secret.** Set `OPENIDIOM_TOKEN_SECRET` as a Worker secret and pass it to `createAllowance`.
 
 A sketch:
 
 ```ts
-import { anthropic } from '@sayso/sdk/providers';
-import { createAllowance, createSaysoHandler } from '@sayso/sdk/server';
-import type { CounterStore, SaysoHandler } from '@sayso/sdk/server';
+import { anthropic } from 'openidiom/providers';
+import { createAllowance, createOpenIdiomHandler } from 'openidiom/server';
+import type { CounterStore, OpenIdiomHandler } from 'openidiom/server';
 
 // One object holds every counter, so each add is atomic.
-export class SaysoCounters {
+export class OpenIdiomCounters {
   constructor(private state: DurableObjectState) {}
   async fetch(req: Request): Promise<Response> {
     const { op, key, by, prefix } = (await req.json()) as { op: string; key: string; by: number; prefix: string };
@@ -314,7 +316,7 @@ export class SaysoCounters {
 }
 
 function durableStore(ns: DurableObjectNamespace): CounterStore {
-  const counters = ns.get(ns.idFromName('sayso'));
+  const counters = ns.get(ns.idFromName('openidiom'));
   const call = async (body: object) => (await counters.fetch('https://counters/', { method: 'POST', body: JSON.stringify(body) })).json();
   return {
     add: (key, by) => call({ op: 'add', key, by }) as Promise<number>,
@@ -326,18 +328,18 @@ function durableStore(ns: DurableObjectNamespace): CounterStore {
 
 interface Env {
   COUNTERS: DurableObjectNamespace;
-  SAYSO_TOKEN_SECRET: string;
+  OPENIDIOM_TOKEN_SECRET: string;
   ANTHROPIC_API_KEY: string;
 }
 
-let handler: SaysoHandler | undefined;
+let handler: OpenIdiomHandler | undefined;
 
 export default {
   fetch(req: Request, env: Env) {
-    handler ??= createSaysoHandler({
+    handler ??= createOpenIdiomHandler({
       provider: anthropic({ apiKey: env.ANTHROPIC_API_KEY }),
       allowedOrigins: ['chrome-extension://<id>'],
-      allowance: createAllowance({ secret: env.SAYSO_TOKEN_SECRET, store: durableStore(env.COUNTERS) }),
+      allowance: createAllowance({ secret: env.OPENIDIOM_TOKEN_SECRET, store: durableStore(env.COUNTERS) }),
     });
     return handler(req, { ip: req.headers.get('cf-connecting-ip') ?? undefined });
   },

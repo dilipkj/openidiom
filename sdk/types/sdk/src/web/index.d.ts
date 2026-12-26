@@ -1,12 +1,7 @@
-/**
- * Sayso for a web app. `init(config)` wires the adapter, the bar, voice, marks, the orb flight and the
- * runner, and returns the Sayso handle. The script build puts this module on window.Sayso, so a page
- * with no build step calls `Sayso.init({...})`.
- */
-import type { Lines, PolicyInput, SavedView, Sayso, SaysoOptions, TrailStore } from '../types.js';
+import type { Lines, PolicyInput, SavedView, OpenIdiom, OpenIdiomOptions, TrailStore } from '../types.js';
 import type { VoiceSource } from '../providers/speech.js';
-import { SaysoBar } from './bar.js';
-import type { SaysoBarFeatures } from './bar.js';
+import { OpenIdiomBar } from './bar.js';
+import type { OpenIdiomBarFeatures } from './bar.js';
 import type { MarkStyle } from './marks.js';
 import type { DomAdapter, DomAdapterConfig, DomControl, DomPage } from './adapter.js';
 import type { SlateDesk, SlatesConfig } from './slates.js';
@@ -24,8 +19,8 @@ export type { ServerVoiceOptions, VoiceSource } from '../providers/speech.js';
 export { mock } from '../providers/mock.js';
 export type { MockOptions, MockProvider, MockScript } from '../providers/mock.js';
 export { hostOf } from '../providers/sse.js';
-export { SaysoBar } from './bar.js';
-export type { SaysoBarAbout, SaysoBarFeatures, SaysoBarOptions, SaysoBarEvents, SaysoBarLine, SaysoBarLook, SaysoBarNotice, SaysoBarReplay, SaysoBarReplayEvent, SaysoBarView, SaysoBarViewEvent, } from './bar.js';
+export { OpenIdiomBar } from './bar.js';
+export type { OpenIdiomBarAbout, OpenIdiomBarFeatures, OpenIdiomBarOptions, OpenIdiomBarEvents, OpenIdiomBarLine, OpenIdiomBarLook, OpenIdiomBarNotice, OpenIdiomBarReplay, OpenIdiomBarReplayEvent, OpenIdiomBarView, OpenIdiomBarViewEvent, } from './bar.js';
 export { OrbEngine, OrbFlight, defineOrbElement } from './orb.js';
 export { THEMES, INK, PAPER, DEFAULT_THEME, applyTheme, themeStops } from './tokens.js';
 export { createListener, createSpeaker } from './voice.js';
@@ -48,7 +43,7 @@ export type { DiscoverOptions } from './discover.js';
 export { auto } from './auto.js';
 export type { AutoConfig } from './auto.js';
 export type { ModelContextLike, WebMCPTool, WebMCPOptions } from './webmcp.js';
-export interface SaysoVoiceConfig {
+export interface OpenIdiomVoiceConfig {
     /** Spoken replies when the page opens. Default true. The person can turn them off in the bar. */
     speak?: boolean;
     /**
@@ -72,7 +67,7 @@ export interface SaysoVoiceConfig {
      */
     onDevice?: boolean;
 }
-export interface SaysoConfig {
+export interface OpenIdiomConfig {
     /** One line describing the app, for the planner. */
     app?: string;
     pages: DomPage[] | (() => DomPage[]);
@@ -82,10 +77,10 @@ export interface SaysoConfig {
     controls?: DomControl[] | (() => DomControl[]);
     policy?: PolicyInput;
     /** A provider, or a function that picks one per ask. Null means the offline keyword matcher. */
-    provider: SaysoOptions['provider'];
+    provider: OpenIdiomOptions['provider'];
     root?: DomAdapterConfig['root'];
     theme?: string;
-    voice?: SaysoVoiceConfig;
+    voice?: OpenIdiomVoiceConfig;
     /**
      * Lets people ask for pages of their own, made from what the app shows and drawn in its look: "put
      * every payment and date in one place". True, or options. Default off. Replaces the small view panel.
@@ -113,7 +108,7 @@ export interface SaysoConfig {
     actor?: string;
     role?: string;
     position?: 'center' | 'right';
-    /** Assistant name in the prompt. Default "Sayso". */
+    /** Assistant name in the prompt. Default "Open Idiom". */
     name?: string;
     lines?: Partial<Lines>;
     placeholder?: string;
@@ -123,10 +118,10 @@ export interface SaysoConfig {
     scroller?: DomAdapterConfig['scroller'];
     /** The bar's host element. Default: a new element at the end of the body. */
     mount?: HTMLElement;
-    /** Prefix of the keys this layer keeps in localStorage. Default "sayso". */
+    /** Prefix of the keys this layer keeps in localStorage. Default "openidiom". */
     storageKey?: string;
     /** Turn parts of the bar off. Everything is on unless set to false, except the colors: themes: true offers them. */
-    features?: SaysoBarFeatures;
+    features?: OpenIdiomBarFeatures;
     /** The key that talks while it is held, such as "Alt+S" (the default) or "Ctrl+Shift+K". False: the microphone button only. */
     hotkey?: string | false;
     /**
@@ -140,11 +135,11 @@ export interface SaysoConfig {
      */
     reserve?: boolean;
 }
-export interface SaysoHandle extends Sayso {
-    readonly bar: SaysoBar;
+export interface OpenIdiomHandle extends OpenIdiom {
+    readonly bar: OpenIdiomBar;
     readonly adapter: DomAdapter;
     /** Null unless `slates` is on. */
     readonly slates: SlateDesk | null;
     destroy(): void;
 }
-export declare function init(config: SaysoConfig): SaysoHandle;
+export declare function init(config: OpenIdiomConfig): OpenIdiomHandle;

@@ -4,7 +4,7 @@
  * wherever the handler runs.
  */
 import type { CounterStore } from './store.js';
-export declare const TOKEN_PREFIX = "sayso1";
+export declare const TOKEN_PREFIX = "openidiom1";
 export declare const INSTALL_ID: RegExp;
 /** US dollars per million tokens. A price per million tokens is also micro-dollars per token. */
 export declare const PRICES: Record<string, {

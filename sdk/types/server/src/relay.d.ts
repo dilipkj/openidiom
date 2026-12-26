@@ -1,5 +1,5 @@
 /**
- * Carries a message from Claude's tool call to the Sayso screen open in that person's chat, and the
+ * Carries a message from Claude's tool call to the Open Idiom screen open in that person's chat, and the
  * screen's answer back. The screen holds one streaming GET open and posts its answers. Everything is in
  * memory and nothing is kept: a message lives until it is answered or its time is up.
  *

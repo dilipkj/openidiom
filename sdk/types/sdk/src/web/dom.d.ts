@@ -6,7 +6,7 @@ export interface ReadPageOptions {
     page?: string;
     /** Passage id prefix. Default "P", giving P1, P2, ... */
     prefix?: string;
-    /** CSS selectors that are never read. Sayso's own UI and [data-sayso="off"] are always skipped. */
+    /** CSS selectors that are never read. Open Idiom's own UI and [data-openidiom="off"] are always skipped. */
     offLimits?: string[];
     /** A block longer than this splits at sentence ends. Default 600. */
     maxPassageChars?: number;

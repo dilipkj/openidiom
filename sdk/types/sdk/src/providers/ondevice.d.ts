@@ -5,7 +5,7 @@ interface LanguageModelSession {
     }): ReadableStream<string>;
     destroy(): void;
 }
-/** The part of the LanguageModel global that Sayso uses. */
+/** The part of the LanguageModel global that Open Idiom uses. */
 export interface LanguageModelLike {
     availability(options?: Record<string, unknown>): Promise<string>;
     create(options?: Record<string, unknown>): Promise<LanguageModelSession>;

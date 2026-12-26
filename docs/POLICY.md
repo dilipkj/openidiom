@@ -1,13 +1,13 @@
-# Sayso policy
+# Open Idiom policy
 
-One policy decides what Sayso may read, what it masks, what needs a person's say-so, what it never does, where page text may go, and whether it runs at all. Any key you leave out keeps its default, so a short file is a complete policy. A policy that fails to parse is never half applied: Sayso keeps the last good policy, or stays off.
+One policy decides what Open Idiom may read, what it masks, what needs a person's say-so, what it never does, where page text may go, and whether it runs at all. Any key you leave out keeps its default, so a short file is a complete policy. A policy that fails to parse is never half applied: Open Idiom keeps the last good policy, or stays off.
 
 ## A complete example
 
 This file sets every key. Most values are the defaults; the rest show what a real team might change.
 
 ```yaml
-# sayso.policy.yaml for a CRM used by a sales team.
+# openidiom.policy.yaml for a CRM used by a sales team.
 version: 1
 enabled: true
 mode: act
@@ -19,7 +19,7 @@ never_read: [billing, '/admin/*']
 off_limits:
   - 'input[type=password]'
   - '[autocomplete^="cc-"]'
-  - '[data-sayso="off"]'
+  - '[data-openidiom="off"]'
   - '[data-private]'
   - '.salary'
   - payroll-*
@@ -31,7 +31,7 @@ click_only: [pay, delete, send, share]
 spoken_approval: push_to_talk
 never: [bulk-email, export-contacts]
 
-# Links Sayso may open.
+# Links Open Idiom may open.
 navigation:
   same_origin: true
   needs_say_so: [log out, logout, sign out, delete, remove, unsubscribe, checkout, buy, pay, cancel]
@@ -40,7 +40,7 @@ navigation:
 # The only places page text may be sent.
 model_hosts: [api.anthropic.com, on-device]
 
-# Extension only: the sites Sayso runs on.
+# Extension only: the sites Open Idiom runs on.
 sites:
   allow: []
   block: ['*.bank.example']
@@ -67,16 +67,16 @@ roles:
       highlights: 5
 ```
 
-A file to start from is `skills/sayso/assets/sayso.policy.yaml`: every key at its default, with a comment on each. `npx sayso-check-policy <file>` checks yours.
+A file to start from is `skills/openidiom/assets/openidiom.policy.yaml`: every key at its default, with a comment on each. `npx openidiom-check-policy <file>` checks yours.
 
 Give the policy to the SDK as text or as an object, with the active role:
 
 ```js
-import policy from './sayso.policy.yaml?raw'; // the file's text, loaded however your bundler loads text
+import policy from './openidiom.policy.yaml?raw'; // the file's text, loaded however your bundler loads text
 
-const sayso = Sayso.init({ /* your other options, */ policy, role: 'support' });
-sayso.setPolicy(newText); // returns { ok, errors }; with errors nothing changes
-sayso.setRole('manager');
+const openidiom = OpenIdiom.init({ /* your other options, */ policy, role: 'support' });
+openidiom.setPolicy(newText); // returns { ok, errors }; with errors nothing changes
+openidiom.setRole('manager');
 ```
 
 The same text works as JSON: a policy that starts with `{` is read as JSON, with the same keys and the same rules.
@@ -89,13 +89,13 @@ Patterns in lists are case-insensitive globs: `*` matches any run of characters,
 Default `1`. The file format version. It must be `1`.
 
 ### `enabled`
-Default `true`. The kill switch. With `false`, every ask stops before anything is read, and Sayso says it is switched off.
+Default `true`. The kill switch. With `false`, every ask stops before anything is read, and Open Idiom says it is switched off.
 ```yaml
 enabled: false
 ```
 
 ### `mode`
-Default `act`. With `show`, Sayso points, speaks, opens pages and builds views, and never fills a field or presses a control: no control is even shown to the model. With `act` it may also fill and press, and still stops for approval wherever the control rules say so.
+Default `act`. With `show`, Open Idiom points, speaks, opens pages and builds views, and never fills a field or presses a control: no control is even shown to the model. With `act` it may also fill and press, and still stops for approval wherever the control rules say so.
 ```yaml
 mode: show
 ```
@@ -107,7 +107,7 @@ verbs: [go, highlight, say]
 ```
 
 ### `may_read`
-Default `['*']`. The pages whose text may be read. Each pattern is tried against the page id, its full URL and its URL path. A page in the app's map that may not be read stays in the map as a page Sayso can open but cannot see.
+Default `['*']`. The pages whose text may be read. Each pattern is tried against the page id, its full URL and its URL path. A page in the app's map that may not be read stays in the map as a page Open Idiom can open but cannot see.
 ```yaml
 may_read: [home, deals, '/docs/*']
 ```
@@ -119,7 +119,7 @@ never_read: [billing, 'https://app.example.com/settings/*']
 ```
 
 ### `off_limits`
-Default `['input[type=password]', '[autocomplete^="cc-"]', '[data-sayso="off"]', '[data-private]']`. CSS selectors the page reader skips (never read, never touched), and control id globs: a matching control is never shown to the model. Mark a region in your own markup with `data-sayso="off"` and it is covered by the defaults.
+Default `['input[type=password]', '[autocomplete^="cc-"]', '[data-openidiom="off"]', '[data-private]']`. CSS selectors the page reader skips (never read, never touched), and control id globs: a matching control is never shown to the model. Mark a region in your own markup with `data-openidiom="off"` and it is covered by the defaults.
 ```yaml
 off_limits: ['input[type=password]', '[data-private]', '.salary', payroll-*]
 ```
@@ -156,7 +156,7 @@ click_only: [pay, delete, send, share, refund]
 ### `spoken_approval`
 Default `push_to_talk`. Whether a yes said aloud can approve a card that is not click-only.
 
-- `push_to_talk`: only while the person holds the talk key or the microphone button. In hands-free mode the card stays open and Sayso says how to approve, because a voice in the room is not proof of who spoke.
+- `push_to_talk`: only while the person holds the talk key or the microphone button. In hands-free mode the card stays open and Open Idiom says how to approve, because a voice in the room is not proof of who spoke.
 - `off`: never. The person clicks, or types "approve".
 - `any`: hands-free counts too.
 
@@ -166,13 +166,13 @@ spoken_approval: off
 ```
 
 ### `never`
-Default `[]`. Control ids or intents that are blocked outright. They are never shown to the model, and the gate blocks them even if a line names them anyway (rule `policy.never`). Give a dangerous control an intent such as `bulk-email` and one entry covers it. One entry is Sayso's own: `share_view` takes away the Share button on custom views.
+Default `[]`. Control ids or intents that are blocked outright. They are never shown to the model, and the gate blocks them even if a line names them anyway (rule `policy.never`). Give a dangerous control an intent such as `bulk-email` and one entry covers it. One entry is Open Idiom's own: `share_view` takes away the Share button on custom views.
 ```yaml
 never: [bulk-email, export-contacts]
 ```
 
 ### `navigation`
-Rules for the pages Sayso opens: stay on the same site, ask before links such as log out or checkout, never run script links. Keys and defaults are in [Keys for the browser extension](#keys-for-the-browser-extension).
+Rules for the pages Open Idiom opens: stay on the same site, ask before links such as log out or checkout, never run script links. Keys and defaults are in [Keys for the browser extension](#keys-for-the-browser-extension).
 
 ### `model_hosts`
 Default `['*']`. The only hosts a model call may go to. `'*'` allows any host, `on-device` allows the browser's built-in model, `claude.ai` allows the person's own Claude chat when the page runs [inside Claude](CONNECTOR.md), and a glob such as `'*.example.com'` allows a family of hosts. A port is optional. When the chosen model's host is not on the list, the ask stops before any page text is sent.
@@ -181,7 +181,7 @@ model_hosts: [api.anthropic.com, '127.0.0.1:8787', on-device]
 ```
 
 ### `sites`
-Default `{ allow: [], block: [] }`, which means every site. Which sites Sayso runs on; see [Keys for the browser extension](#keys-for-the-browser-extension).
+Default `{ allow: [], block: [] }`, which means every site. Which sites Open Idiom runs on; see [Keys for the browser extension](#keys-for-the-browser-extension).
 
 ### `say_max_words`
 Default `14`. The longest spoken line, in words. The model is asked for two words fewer, because models run over. A longer line is cut at the last sentence end inside the limit when there is one, otherwise where its last phrase starts, or at the limit, and always ends with a full stop. It must be 1 or more. Before the word cut, a line is also held to 600 characters.
@@ -190,14 +190,14 @@ say_max_words: 20
 ```
 
 ### `limits`
-Whole numbers, 0 or more. Setting `highlights`, `findings` or `inks` to `0` turns that action off, and `hops: 0` keeps Sayso on the page it started on.
+Whole numbers, 0 or more. Setting `highlights`, `findings` or `inks` to `0` turns that action off, and `hops: 0` keeps Open Idiom on the page it started on.
 
 | Key | Default | What it limits |
 |---|---|---|
 | `highlights` | `3` | Highlights for one ask. |
 | `findings` | `3` | Findings kept for one ask. |
 | `inks` | `2` | Circles and underlines for one ask. |
-| `hops` | `2` | Times Sayso may open another page and look again for one ask. |
+| `hops` | `2` | Times Open Idiom may open another page and look again for one ask. |
 | `prompt_chars` | `24000` | Characters of page text in one prompt. Over it, the passages that best match the ask are kept. |
 
 ```yaml
@@ -240,7 +240,7 @@ roles:
       highlights: 5
 ```
 
-The active role comes from the `role` option or `sayso.setRole(name)`. Its settings are merged over the base policy:
+The active role comes from the `role` option or `openidiom.setRole(name)`. Its settings are merged over the base policy:
 
 - A list replaces the base list. `support` above reads neither billing nor reports, whatever the base said about billing.
 - A map (`navigation`, `sites`, `limits`, `trail`) merges one level, so `manager` changes only `limits.highlights` and keeps the other limits.
@@ -278,12 +278,12 @@ line 7: quote values that start with *, for example '*' or '*.example.com'
 
 ## Keys for the browser extension
 
-`sites` and `navigation` matter most in the extension, which can be used on any site and opens links it did not build. The SDK honours them too: the gate checks `navigation` before Sayso opens any page, including a page it would open on the way to a highlight or a control, and the runner checks `sites` against the page address when either list is set.
+`sites` and `navigation` matter most in the extension, which can be used on any site and opens links it did not build. The SDK honours them too: the gate checks `navigation` before Open Idiom opens any page, including a page it would open on the way to a highlight or a control, and the runner checks `sites` against the page address when either list is set.
 
 | Key | Default | What it does |
 |---|---|---|
-| `sites.allow` | `[]` | Host globs where Sayso may run. Empty means every site that is not blocked. |
-| `sites.block` | `[]` | Host globs where Sayso never runs. Wins over `allow`. |
+| `sites.allow` | `[]` | Host globs where Open Idiom may run. Empty means every site that is not blocked. |
+| `sites.block` | `[]` | Host globs where Open Idiom never runs. Wins over `allow`. |
 | `navigation.same_origin` | `true` | A link to another origin is blocked. |
 | `navigation.needs_say_so` | `[log out, logout, sign out, delete, remove, unsubscribe, checkout, buy, pay, cancel]` | A link that matches stops at an approval card before it opens. |
 | `navigation.never` | `['javascript:*', 'data:*', 'blob:*', 'file:*']` | A link that matches is blocked. |
@@ -300,12 +300,12 @@ navigation:
 
 The extension is show-only in this version. It runs every policy in `show` mode with the show verbs (`go`, `highlight`, `say`, `finding`, `ink`, `view`), always keeps password and card fields off limits, and refuses a personal policy that asks for `mode: act`, `fill`, `press` or `navigation.same_origin: false`.
 
-In the extension, a policy an administrator pushes through `chrome.storage.managed` wins over the person's own, and the options page shows it as locked. A managed policy that does not parse turns Sayso off until it is fixed.
+In the extension, a policy an administrator pushes through `chrome.storage.managed` wins over the person's own, and the options page shows it as locked. A managed policy that does not parse turns Open Idiom off until it is fixed.
 
 ## A policy that fails to parse
 
 A policy is applied whole or not at all. One error anywhere, even in a role nobody uses, rejects the entire file, and `parsePolicy` returns the errors instead of a policy.
 
-- Given to `Sayso.init` or `createSayso`: Sayso starts switched off, and the trail gives the errors when someone asks.
-- Given to `sayso.setPolicy`: the call returns the errors, and the policy in force does not change.
-- In the extension: a personal policy with errors is not saved, and the editor lists them. A managed one turns Sayso off.
+- Given to `OpenIdiom.init` or `createOpenIdiom`: Open Idiom starts switched off, and the trail gives the errors when someone asks.
+- Given to `openidiom.setPolicy`: the call returns the errors, and the policy in force does not change.
+- In the extension: a personal policy with errors is not saved, and the editor lists them. A managed one turns Open Idiom off.

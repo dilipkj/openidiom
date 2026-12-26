@@ -1,5 +1,5 @@
 /**
- * Sayso shared contract.
+ * Open Idiom shared contract.
  *
  * Every module in the SDK, the server, the extension and the evals codes against this file.
  * Change it only by adding. See docs/ARCHITECTURE.md for the behaviour behind each type.
@@ -435,7 +435,7 @@ export interface Turn {
     /** The custom view this ask made or changed, by its title. */
     slate?: string;
 }
-/** The structured ask. A Sayso server rebuilds the prompt from this instead of trusting the client's text. */
+/** The structured ask. An Open Idiom server rebuilds the prompt from this instead of trusting the client's text. */
 export interface PlanInput {
     ask: string;
     snapshot: Snapshot;
@@ -566,7 +566,7 @@ export interface AppAdapter {
      * never logged and never sent to a model. Undefined when it cannot be read or could not be put back.
      */
     capture?(controlId: string): Promise<string | boolean | undefined>;
-    /** Puts back a value that capture() gave, tells the app, and takes Sayso's ring off. */
+    /** Puts back a value that capture() gave, tells the app, and takes Open Idiom's ring off. */
     restore?(controlId: string, value: string | boolean): Promise<void>;
     /** Marks what an open card is about, or takes the mark off with null. */
     target?(controlId: string | null): Promise<void>;
@@ -588,8 +588,8 @@ export interface ApprovalCard {
     kind: 'control' | 'go';
     /** Control id or page id. */
     target: string;
-    /** sayso: the assistant wants to. you: the person pressed it by hand. */
-    by: 'sayso' | 'you';
+    /** openidiom: the assistant wants to. you: the person pressed it by hand. */
+    by: 'openidiom' | 'you';
     title: string;
     detail: string;
     note: string;
@@ -645,7 +645,7 @@ export interface AskResult {
     /** Every gate decision of this ask, in order. */
     decisions: Decision[];
 }
-export interface SaysoEvents {
+export interface OpenIdiomEvents {
     state: {
         state: OrbState;
         ask?: string;
@@ -706,9 +706,9 @@ export interface Lines {
     /** Said when a spoken yes was heard but may not approve. */
     spokenHeld: string;
     spokenOff: string;
-    /** {page} becomes the name of a page the policy never lets Sayso read. */
+    /** {page} becomes the name of a page the policy never lets Open Idiom read. */
     offLimits: string;
-    /** Added to the decline line when the person had changed a field Sayso filled. */
+    /** Added to the decline line when the person had changed a field Open Idiom filled. */
     keptEdit: string;
     /** Said instead of the decline line when a filled field could not be put back. */
     notRestored: string;
@@ -717,7 +717,7 @@ export interface Lines {
     offline: string;
     goAsk: string;
 }
-export interface SaysoOptions {
+export interface OpenIdiomOptions {
     adapter: AppAdapter;
     /** A provider, or a function that picks one per ask. Null or a function returning null means the offline matcher. */
     provider: Provider | null | (() => Provider | null | Promise<Provider | null>);
@@ -726,7 +726,7 @@ export interface SaysoOptions {
     /** Who is asking, written to the trail. Default "local". */
     actor?: string;
     trail?: Trail;
-    /** Assistant name in the prompt. Default "Sayso". */
+    /** Assistant name in the prompt. Default "Open Idiom". */
     name?: string;
     now?: () => Date;
     lines?: Partial<Lines>;
@@ -739,7 +739,7 @@ export interface SaysoOptions {
     offlineFallback?: boolean;
     maxTokens?: number;
 }
-export interface Sayso {
+export interface OpenIdiom {
     ask(text: string, opts?: {
         via?: 'typed' | 'voice';
         handsFree?: boolean;
@@ -753,7 +753,7 @@ export interface Sayso {
     /** Only ever called from the person's own click or their own word. */
     decide(approve: boolean, how: 'click' | 'word'): Promise<boolean>;
     stop(): void;
-    on<K extends keyof SaysoEvents>(event: K, fn: (payload: SaysoEvents[K]) => void): () => void;
+    on<K extends keyof OpenIdiomEvents>(event: K, fn: (payload: OpenIdiomEvents[K]) => void): () => void;
     setPolicy(policy: PolicyInput): {
         ok: boolean;
         errors: string[];

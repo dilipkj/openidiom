@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Northbeam with Open Idiom: a page with no build and no key</title>
+<style>
+  :root { color-scheme: light; --ink: #14161f; --muted: #555b6b; --line: #dde0e6; --paper: #f6f7f9; --accent: #c2356f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: #fff; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 16px 24px; border-bottom: 1px solid var(--line); }
+  header strong { font-size: 18px; }
+  nav { display: flex; gap: 8px; }
+  nav a { padding: 6px 12px; border-radius: 8px; color: var(--ink); text-decoration: none; }
+  nav a[aria-current="page"] { background: var(--paper); font-weight: 600; }
+  .demo { margin: 0; padding: 10px 24px; background: var(--paper); color: var(--muted); font-size: 14px; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 24px 160px; }
+  article { margin: 0 0 24px; padding: 16px 20px; border: 1px solid var(--line); border-radius: 12px; }
+  h1 { font-size: 24px; margin: 0 0 16px; }
+  h2 { font-size: 17px; margin: 0 0 8px; }
+  p { margin: 0 0 8px; }
+  label { display: block; font-weight: 600; margin: 0 0 6px; }
+  textarea { width: 100%; min-height: 72px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+  button { margin-top: 10px; padding: 8px 16px; border: 1px solid var(--ink); border-radius: 8px; background: var(--ink); color: #fff; font: inherit; cursor: pointer; }
+  button:focus-visible, a:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #missing { margin: 24px; padding: 16px; border: 1px solid var(--accent); border-radius: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <strong>Northbeam</strong>
+  <nav aria-label="Pages">
+    <a href="#deals" data-page="deals">Deals</a>
+    <a href="#notes" data-page="notes">Notes</a>
+  </nav>
+</header>
+<p class="demo">Demo: answers come from a short script, not a model, so this page works with no key. Every company and number here is made up.</p>
+<div id="missing" role="status" hidden></div>
+
+<main>
+  <section id="page-deals" aria-labelledby="deals-title">
+    <h1 id="deals-title">Deals</h1>
+    <article>
+      <h2>Acme Corp renewal</h2>
+      <p data-openidiom-passage="D1">The renewal quote is $48,000 for 120 seats on a one year term.</p>
+      <p data-openidiom-passage="D2">A 5% discount applies if Acme signs before January 15.</p>
+    </article>
+    <article>
+      <h2>Globex pilot</h2>
+      <p data-openidiom-passage="D3">The Globex pilot is in Discovery. Next step: a security review on January 8.</p>
+      <p data-openidiom-passage="D4">The pilot covers 25 seats at $9,000 for three months.</p>
+    </article>
+  </section>
+
+  <section id="page-notes" aria-labelledby="notes-title" hidden>
+    <h1 id="notes-title">Notes</h1>
+    <article id="notes-list">
+      <h2>Call notes</h2>
+      <p data-openidiom-passage="N1">Acme finance wants the seat count confirmed before signing.</p>
+      <p data-openidiom-passage="N2">Globex asked for the security questionnaire by email.</p>
+    </article>
+    <article>
+      <label for="note-text">New note</label>
+      <textarea id="note-text"></textarea>
+      <button id="save-note" type="button">Save note</button>
+    </article>
+  </section>
+</main>
+
+<!-- The whole SDK in one file. Keep openidiom.js from the skill's assets folder beside this page. -->
+<script src="openidiom.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var PAGES = ['deals', 'notes'];
+  var sections = { deals: document.getElementById('page-deals'), notes: document.getElementById('page-notes') };
+  var noteBox = document.getElementById('note-text');
+  var notesList = document.getElementById('notes-list');
+  var nextNote = 3;
+
+  /* ---- the app's own router: one hash per page ---- */
+
+  function current() {
+    var id = location.hash.slice(1);
+    return PAGES.indexOf(id) >= 0 ? id : 'deals';
+  }
+
+  function show(id) {
+    PAGES.forEach(function (p) { sections[p].hidden = p !== id; });
+    document.querySelectorAll('nav a').forEach(function (a) {
+      if (a.getAttribute('data-page') === id) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
+  }
+
+  function go(id) {
+    if (PAGES.indexOf(id) < 0) return;
+    if (location.hash !== '#' + id) location.hash = id;
+    show(id);
+  }
+
+  window.addEventListener('hashchange', function () { show(current()); });
+  show(current());
+
+  /* ---- saving a note: the person's own click, or Open Idiom's run() after approval ---- */
+
+  function saveNote() {
+    var text = noteBox.value.replace(/\s+/g, ' ').trim();
+    if (!text) return null;
+    var id = 'N' + nextNote++;
+    var p = document.createElement('p');
+    p.setAttribute('data-openidiom-passage', id);
+    p.textContent = text;
+    notesList.appendChild(p);
+    noteBox.value = '';
+    return { id: id, text: text };
+  }
+
+  document.getElementById('save-note').addEventListener('click', function () { saveNote(); });
+
+  /* ---- no Open Idiom: say so plainly ---- */
+
+  if (!window.OpenIdiom || typeof window.OpenIdiom.init !== 'function') {
+    var missing = document.getElementById('missing');
+    missing.textContent = 'openidiom.js did not load. Put openidiom.js from the assets folder of the skill beside this file. The page works without it, just without Open Idiom.';
+    missing.hidden = false;
+    return;
+  }
+
+  /* ---- the scripted demo model: a few asks, one JSON line each, like a real plan ---- */
+
+  function line(obj) { return JSON.stringify(obj); }
+  function say(text) { return line({ do: 'say', text: text }); }
+
+  function noteFrom(ask) {
+    var m = ask.match(/\bnote\b(?:\s+(?:to|that|saying))?[\s:,]*(.+)$/i);
+    var text = m ? m[1].replace(/[.!?]+$/, '').trim() : '';
+    return text ? text.charAt(0).toUpperCase() + text.slice(1, 200) : '';
+  }
+
+  function demoPlan(req) {
+    var ask = req.input.ask.toLowerCase();
+    if (/\b(add|save|write|make)\b/.test(ask) && /\bnote\b/.test(ask)) {
+      var text = noteFrom(req.input.ask);
+      if (!text) return [say('What should the note say?')];
+      return [
+        line({ do: 'go', page: 'notes' }),
+        line({ do: 'fill', control: 'note-text', value: text }),
+        line({ do: 'press', control: 'save-note' }),
+        say('Saving your note.')
+      ];
+    }
+    if (/discount|deadline|5%/.test(ask)) {
+      return [
+        line({ do: 'go', page: 'deals' }),
+        line({ do: 'highlight', chunk: 'D2', quote: 'A 5% discount applies if Acme signs before January 15.', note: 'discount deadline' }),
+        say('Acme must sign before January 15 to get the 5% discount.'),
+        line({ do: 'finding', chunk: 'D2', claim: 'Acme gets a 5% discount if it signs before January 15.' })
+      ];
+    }
+    if (/table|compare|side by side/.test(ask)) {
+      return [
+        say('Building your table.'),
+        line({ do: 'view', kind: 'table', title: 'Open deals', columns: ['Deal', 'Amount', 'Next'], rows: [
+          { cells: ['Acme Corp renewal', '$48,000 a year', 'Sign before January 15 for 5% off'], chunk: 'D1' },
+          { cells: ['Globex pilot', '$9,000 for three months', 'Security review on January 8'], chunk: 'D4' }
+        ] }),
+        say('Here it is.')
+      ];
+    }
+    if (/globex/.test(ask)) {
+      return [
+        line({ do: 'go', page: 'deals' }),
+        line({ do: 'highlight', chunk: 'D3', quote: 'The Globex pilot is in Discovery.', note: 'stage' }),
+        line({ do: 'highlight', chunk: 'D3', quote: 'a security review on January 8', note: 'next step' }),
+        say('Globex is in Discovery, with a security review on January 8.')
+      ];
+    }
+    if (/acme/.test(ask) && /worth|quote|price|cost|how much|seats/.test(ask)) {
+      return [
+        line({ do: 'go', page: 'deals' }),
+        line({ do: 'highlight', chunk: 'D1', quote: '$48,000 for 120 seats on a one year term', note: 'the quote' }),
+        say('The Acme renewal quote is $48,000 for 120 seats.'),
+        line({ do: 'ink', shape: 'circle', chunk: 'D1', quote: '$48,000' })
+      ];
+    }
+    if (/finance|seat count|confirm/.test(ask)) {
+      return [
+        line({ do: 'go', page: 'notes' }),
+        line({ do: 'highlight', chunk: 'N1', quote: 'wants the seat count confirmed before signing', note: 'open question' }),
+        say('Acme finance wants the seat count confirmed before signing.')
+      ];
+    }
+    return [say('This demo knows a few asks. Try the Acme discount or the Globex pilot.')];
+  }
+
+  /* ---- Open Idiom ---- */
+
+  var openidiom = OpenIdiom.init({
+    app: 'Northbeam, a small CRM for a sales team',
+    pages: [
+      { id: 'deals', name: 'Deals', about: 'Open deals with amount, terms and next steps.', aliases: ['pipeline'], prefix: 'D' },
+      { id: 'notes', name: 'Notes', about: 'Call notes, and a box to add a new note.', prefix: 'N' }
+    ],
+    current: current,
+    go: go,
+    // Passages of the page that is not on screen, so one plan can go and point.
+    read: function (pageId) {
+      var section = sections[pageId];
+      if (!section) return null;
+      return Array.prototype.map.call(section.querySelectorAll('[data-openidiom-passage]'), function (el) {
+        var heading = el.closest('article') && el.closest('article').querySelector('h2');
+        return {
+          id: el.getAttribute('data-openidiom-passage'),
+          text: el.textContent.replace(/\s+/g, ' ').trim(),
+          heading: heading ? heading.textContent.trim() : undefined
+        };
+      });
+    },
+    controls: [
+      { id: 'note-text', page: 'notes', kind: 'field', label: 'New note', about: 'Text of a new call note.',
+        intent: 'edit', risk: 'runs', el: '#note-text' },
+      { id: 'save-note', page: 'notes', kind: 'button', label: 'Save note', about: 'Saves the new note to the call notes.',
+        intent: 'change', risk: 'asks', el: '#save-note',
+        describe: function () {
+          var text = noteBox.value.replace(/\s+/g, ' ').trim();
+          return {
+            title: 'Save this note?',
+            detail: text ? 'Note: ' + text : 'The note is empty.',
+            snap: text,
+            askLine: 'Ready to save your note. Approve?',
+            noLine: 'Okay, the note is not saved.'
+          };
+        },
+        run: function () {
+          var saved = saveNote();
+          if (!saved) return { say: 'The note is empty, so nothing was saved.' };
+          return { say: 'Saved your note.', receipt: 'Saved the note: ' + saved.text, passage: saved.id };
+        } }
+    ],
+    // Narrowed to the demo's host. Add your own server's host when you swap in the proxy.
+    policy: 'version: 1\nmode: act\nmodel_hosts: [mock]\n',
+    // The scripted demo. For real answers: provider: OpenIdiom.proxy({ url: '/api/openidiom' })
+    provider: OpenIdiom.mock(demoPlan, { chunk: 18, delayMs: 12 }),
+    chips: { '*': ['When does the Acme discount end?', 'Compare the deals as a table', 'Add a note to call Acme on Monday'] }
+  });
+
+  window.openidiom = openidiom;   // for poking at it from the console
+})();
+</script>
+</body>
+</html>

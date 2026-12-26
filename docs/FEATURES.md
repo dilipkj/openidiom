@@ -1,4 +1,4 @@
-# Everything Sayso does
+# Everything Open Idiom does
 
 Each feature, whether it is on, and where its guide is. All of it is a preview.
 
@@ -19,20 +19,20 @@ Each feature, whether it is on, and where its guide is. All of it is a preview.
 
 | Feature | What the person gets | On by default | Guide |
 |---|---|---|---|
-| Going to the page | Sayso opens the page that holds the answer, with your router | Yes | [Pages](SDK.md#pages) |
+| Going to the page | Open Idiom opens the page that holds the answer, with your router | Yes | [Pages](SDK.md#pages) |
 | Highlights | The app's own words, marked. A quote that is not on the page is never marked | Yes | [Passages](SDK.md#passages) |
 | Mark styles and margin notes | Highlighter, underline, circle, bracket or spotlight, picked in the settings | Yes | [The bar](SDK.md#the-bar) |
 | One spoken line | At most 14 words, spoken and shown | Yes | [Voice](SDK.md#voice) |
 | A natural voice | Your server speaks the line with a voice service | When the server has a voice key | [Voice](SDK.md#voice), [Server](SERVER.md#settings) |
-| Findings | What Sayso found, kept with its source | Yes | [Findings and views](SDK.md#findings-and-views) |
+| Findings | What Open Idiom found, kept with its source | Yes | [Findings and views](SDK.md#findings-and-views) |
 
 ## Doing things
 
 | Feature | What the person gets | On by default | Guide |
 |---|---|---|---|
-| Filling fields | Sayso types into the app's own field, in plain view | In `mode: act` | [Controls](SDK.md#controls) |
+| Filling fields | Open Idiom types into the app's own field, in plain view | In `mode: act` | [Controls](SDK.md#controls) |
 | The approval card | Nothing is saved, sent or deleted before a yes. Money and deletes need a click | Yes | [The approval card](SDK.md#the-approval-card) |
-| Declining | Every field Sayso filled goes back to what it was | Yes | [Declining](SDK.md#declining-puts-the-form-back) |
+| Declining | Every field Open Idiom filled goes back to what it was | Yes | [Declining](SDK.md#declining-puts-the-form-back) |
 | Receipts | A line kept after an approved change | When your `run()` returns one | [Findings and views](SDK.md#findings-and-views) |
 
 ## Custom views
@@ -55,20 +55,21 @@ Each feature, whether it is on, and where its guide is. All of it is a preview.
 | The gate | Every line a model writes is checked before it runs | Always | [Security](SECURITY.md#threat-model) |
 | The trail | Every ask, read, action and approval, hash chained | Yes | [Trail and export](SDK.md#trail-and-export) |
 | Replay | The last ask again, step by step, with no model call | Yes, in the Trail panel | [The bar](SDK.md#the-bar) |
-| The eval kit | 66 asks with pass or fail, and your own | `npx sayso-eval` | [Testing](../skills/sayso/references/testing.md) |
-| The browser check | Opens your app and checks that an answer lands | `npx sayso-check` | [Checking in a browser](SDK.md#check-your-app) |
+| The eval kit | 66 asks with pass or fail, and your own | `npx openidiom-eval` | [Testing](../skills/openidiom/references/testing.md) |
+| The browser check | Opens your app and checks that an answer lands | `npx openidiom-check` | [Checking in a browser](SDK.md#check-your-app) |
 
 ## Ways to add it
 
 | Way | For | Guide |
 |---|---|---|
-| One sentence for your agent | Any coding agent. It installs Sayso, connects it and checks it in a browser | [Setup](SETUP.md) |
+| One sentence for your agent | Any coding agent. It installs Open Idiom, connects it and checks it in a browser | [Setup](SETUP.md) |
 | The SDK | You write the code | [Quickstart](QUICKSTART.md) |
-| Zero setup, `Sayso.auto()` | An app that has declared nothing | [Zero setup](SDK.md#zero-setup-saysoauto) |
-| The skill | Claude, ChatGPT, Codex and other agents that take skills | [The skill](../skills/sayso/SKILL.md) |
+| Zero setup, `OpenIdiom.auto()` | An app that has declared nothing | [Zero setup](SDK.md#zero-setup-openidiomauto) |
+| The skill | Claude, ChatGPT, Codex and other agents that take skills | [The skill](../skills/openidiom/SKILL.md) |
+| With your assistant | An app that has one already: CopilotKit, or your own. Its model answers on the page, with two tools | [Assistants](ASSISTANTS.md) |
 | Inside Claude | Your app, or a document, in a Claude chat, with no key | [Connector](CONNECTOR.md) |
 | The bookmarklet | Any page, to try it once | [The bookmarklet](SDK.md#the-bookmarklet) |
-| WebMCP | An agent in the browser that uses your app through Sayso's gate | [WebMCP](SDK.md#webmcp) |
+| WebMCP | An agent in the browser that uses your app through Open Idiom's gate | [WebMCP](SDK.md#webmcp) |
 
 ## Where the model runs
 
