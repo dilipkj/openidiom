@@ -80,6 +80,7 @@ export interface Snapshot {
     /** Present when the app has slates on. `open` is the one on screen. */
     slates?: {
         open?: SlateOutline;
+        notes?: SentNote[];
     };
 }
 /** `slate` is not listed in a policy. It is a bigger view, so the policy's `view` verb covers it. */
@@ -143,6 +144,17 @@ export declare const SLATE_KINDS: SlateKind[];
 export interface SlateRowSpec {
     chunk: string;
     cells: string[];
+    /** The other passages its cells come from, when one thing is described on several pages. */
+    more?: string[];
+}
+/** One new column for the rows a block has already. Each cell names its row by that row's passage, and the passage the value is in. */
+export interface SlateColumnSpec {
+    name: string;
+    cells: {
+        row: string;
+        chunk: string;
+        text: string;
+    }[];
 }
 export interface SlateBlockSpec {
     kind: SlateKind;
@@ -164,6 +176,10 @@ export interface SlateBlockSpec {
 /** One edit to the open slate: a new block, or a change to the block it names. */
 export interface SlateChange extends Partial<SlateBlockSpec> {
     add?: SlateBlockSpec;
+    /** Adds a column, or fills in the one with that name. */
+    column?: SlateColumnSpec;
+    /** Rows to put under the ones the block has, with the same columns. */
+    append?: SlateRowSpec[];
     block?: string;
     remove?: boolean;
     hide?: string[];
@@ -172,11 +188,20 @@ export interface SlateChange extends Partial<SlateBlockSpec> {
     only?: string[] | 'all';
     move?: 'first' | 'last' | 'up' | 'down';
 }
+/** An answer to one of the notes the person sent, shown beside that note. */
+export interface SlateReply {
+    /** The number the note was sent with. */
+    note: number;
+    text: string;
+    /** The passage the answer comes from. A figure in the answer has to be in it. */
+    chunk?: string;
+}
 export interface SlateAction {
     do: 'slate';
     title?: string;
     blocks?: SlateBlockSpec[];
     change?: SlateChange[];
+    replies?: SlateReply[];
 }
 /** The words on each side of a value in its passage, so the value can be read again later. */
 export interface SlateLink {
@@ -190,14 +215,22 @@ export interface SlateCell {
     link?: SlateLink;
     /** What it said before the last refresh. */
     was?: string;
+    /** Which of the row's other passages it came from, counted from 1. Without it, the row's own. */
+    from?: number;
+    /** The policy now keeps that other passage from this person, so the cell is not shown. */
+    hidden?: boolean;
 }
-export interface SlateRow {
+export interface SlateSource {
     chunk: string;
     page: string;
     /** The words its passage starts with. A row is only ever refreshed from a passage that still starts this way. */
     lead: string;
     print: string;
+}
+export interface SlateRow extends SlateSource {
     cells: SlateCell[];
+    /** The other passages it draws on. */
+    more?: SlateSource[];
     /** gone: the passage is not there. check: it was reworded. old: its page cannot be read from here. hidden: the policy keeps it from this person. */
     state?: 'gone' | 'check' | 'old' | 'hidden';
 }
@@ -207,6 +240,37 @@ export interface SlateBlock extends Omit<SlateBlockSpec, 'rows'> {
     hidden?: string[];
     /** Leads of the rows to show, when only some are. */
     only?: string[];
+}
+/** Something written beside a row, a block or the whole slate, by the person or by someone they shared it with. */
+export interface SlateNote {
+    id: string;
+    /** The block it is about. Empty for the whole slate. */
+    block: string;
+    /** The row it is about, as SlateViewRow.key. */
+    row?: string;
+    /** What it was written beside, in the words that were there then. */
+    about: string;
+    text: string;
+    at: string;
+    /** Who wrote it, when it came in through a shared link. */
+    by?: string;
+    /** Its number on the shared link, so it is only taken in once. */
+    from?: string;
+    state: 'draft' | 'sent' | 'answered';
+    reply?: {
+        text: string;
+        chunk?: string;
+        page?: string;
+    };
+}
+/** A note as the model gets it. `about` is text from the app. `text` is the person's own, unless `from` names someone else. */
+export interface SentNote {
+    n: number;
+    block?: string;
+    passage?: string;
+    about: string;
+    text: string;
+    from?: string;
 }
 export interface Slate {
     id: string;
@@ -221,11 +285,16 @@ export interface Slate {
         heading: string;
         leads: string[];
     }[];
+    notes?: SlateNote[];
 }
 /** The open slate as the model sees it: shape only, no values. */
 export interface SlateOutline {
     id: string;
     title: string;
+    /** The person has left it, and a change opens it again. */
+    closed?: boolean;
+    /** What they asked for when it was made. */
+    ask?: string;
     blocks: {
         id: string;
         kind: SlateKind;
@@ -234,7 +303,8 @@ export interface SlateOutline {
         hidden?: string[];
         sort?: string;
         group?: string;
-        chunks: string[];
+        chunks: string[]; /** The rows on show, when some are left out. */
+        only?: string[];
     }[];
 }
 /** A view after the gate: text only, citations checked. */
@@ -362,6 +432,8 @@ export interface Turn {
     ask: string;
     said: string;
     pointed: string[];
+    /** The custom view this ask made or changed, by its title. */
+    slate?: string;
 }
 /** The structured ask. A Sayso server rebuilds the prompt from this instead of trusting the client's text. */
 export interface PlanInput {
@@ -695,7 +767,7 @@ export interface Sayso {
     readonly trail: Trail;
     readonly busy: boolean;
 }
-export type TrailType = 'ask' | 'policy' | 'read' | 'model' | 'action' | 'approval' | 'ran' | 'reverted' | 'instant' | 'done' | 'error';
+export type TrailType = 'ask' | 'policy' | 'read' | 'model' | 'action' | 'approval' | 'ran' | 'reverted' | 'instant' | 'done' | 'error' | 'share';
 export interface TrailEntry {
     v: 1;
     seq: number;

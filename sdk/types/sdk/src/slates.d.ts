@@ -8,14 +8,19 @@
  *
  * Pure: no DOM, no storage. The browser part is web/slates.ts.
  */
-import type { Slate, SlateAction, SlateBlock, SlateKind, SlateLink, SlateOutline, SlateRow, Snapshot } from './types.js';
+import type { SentNote, Slate, SlateAction, SlateBlock, SlateKind, SlateLink, SlateNote, SlateOutline, SlateReply, SlateRow, Snapshot } from './types.js';
 export declare const SLATE_CAPS: {
     readonly blocks: 6;
     readonly rows: 40;
-    readonly columns: 6;
+    readonly columns: 8;
+    readonly sources: 4;
     readonly cell: 160;
     readonly title: 80;
     readonly changes: 12;
+    readonly notes: 30;
+    readonly note: 280;
+    readonly send: 12;
+    readonly reply: 220;
 };
 /** A slate is several blocks of rows, and one cut off half way is a line that never arrives. */
 export declare const SLATE_MAX_TOKENS = 2400;
@@ -34,7 +39,7 @@ export interface SlateCheck {
     action: SlateAction;
     /** Rows left out because they named no passage the model was shown, or had nothing left. */
     rows: number;
-    /** Cells emptied because a figure or date in them is not in their passage. */
+    /** Cells emptied and answers left out because a figure or date in them is not in their passage. */
     figures: number;
 }
 /**
@@ -69,14 +74,20 @@ export interface SlateRefresh {
 export declare function refreshSlate(slate: Slate, snapshot: Snapshot, at: string): SlateRefresh;
 export type ColumnType = 'date' | 'amount' | 'text';
 export interface SlateViewRow {
+    /** Tells the row from the others in its block, and stays the same when its values change. */
+    key: string;
     chunk: string;
     page: string;
+    /** The other pages its values come from. */
+    also?: string[];
     state?: SlateRow['state'];
     cells: {
         text: string;
         was?: string;
     }[];
 }
+/** Every page a row draws on, its own first. */
+export declare const pagesOf: (row: SlateViewRow) => string[];
 /** One block, ready to draw: columns left out, rows filtered, sorted and totalled. This is what an app's own component gets. */
 export interface SlateBlockView {
     id: string;
@@ -105,8 +116,19 @@ export interface SlateBlockView {
         value: number;
     };
 }
+/** A row is known by the words it was found by, never by the words themselves, which this person may not be allowed to see any more. */
+export declare function rowKeys(block: SlateBlock): Map<SlateRow, string>;
 export declare function viewBlock(block: SlateBlock): SlateBlockView;
+/** The notes that go to the model together, numbered in the order they stand on the slate. */
+export declare function notesToSend(slate: Slate): {
+    ids: string[];
+    notes: SentNote[];
+};
+/** Puts each answer beside its note. `ids` are the notes in the order they were numbered. */
+export declare function answerNotes(slate: Slate, replies: SlateReply[], ids: string[], snapshot: Snapshot): Slate;
+/** A note from storage or from a shared link, or null when it is not one. */
+export declare function reviveNote(value: unknown): SlateNote | null;
 /** What the model is told about the open slate: its shape, never its values. */
-export declare function outlineSlate(slate: Slate): SlateOutline;
+export declare function outlineSlate(slate: Slate, closed?: boolean): SlateOutline;
 /** A slate from storage, or null when it is not one. Anything may have written to that storage. */
 export declare function reviveSlate(value: unknown): Slate | null;

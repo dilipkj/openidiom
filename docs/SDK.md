@@ -4,7 +4,7 @@
 
 This page covers every part of the web SDK. For a first run in ten minutes, read [QUICKSTART.md](QUICKSTART.md). The policy file has its own page, [POLICY.md](POLICY.md), and so do providers and the wire format, [PROVIDERS.md](PROVIDERS.md).
 
-The [Northbeam sample CRM](https://sayso-production-13f20cdb.up.railway.app/crm/) uses every piece described here. Its data is fictional.
+The [Northbeam sample CRM](https://openidiom.com/crm/) uses every piece described here. Its data is fictional.
 
 ## Install
 
@@ -125,6 +125,9 @@ saveButton.addEventListener('click', () => sayso.personPress('acme-save'));
 | `features` | `{ mic, handsFree, voice, themes, trail, marks, point }`. Set one to `false` to hide it. `marks` is the choice of how answers are marked, `point` is [pointing](#pointing). |
 | `retry` | When a highlight misses and nothing is marked, ask the model once more with the closest words on the page. At most one extra call per ask. Default `true`. |
 | `markStyle` | How answers are marked: `highlight` (default), `underline`, `circle`, `bracket` or `spotlight`. The person can pick another in the settings, and turn margin notes off. |
+| `hotkey` | The key that talks while it is held. Default `'Alt+S'`. `false` leaves only the microphone button. |
+| `mode` | What is answering, shown beside each answer, such as `'Live model'`. Text, or a function that returns it. Default: nothing, or "Keyword matcher" with no model. |
+| `reserve` | Leaves room at the end of the page, so the orb never covers the last line. Default `true`. |
 | `welcome` | The first steps, shown once in this browser on the bar itself. `false` turns them off, `{ ask }` picks the question that is tried. Default: shown when the page has a suggestion to try. |
 
 ### The handle
@@ -145,6 +148,22 @@ saveButton.addEventListener('click', () => sayso.personPress('acme-save'));
 | `adapter` | The DOM adapter. `adapter.reveal(passageId)` scrolls to a passage and flashes it. `adapter.running(id)` is true while Sayso is carrying out that control. |
 | `slates` | The slates on this page, or `null` when they are off. See [Custom views](#custom-views). |
 | `destroy()` | Removes the bar, the marks and every listener. |
+
+## The bar
+
+At rest it is a small orb at the bottom of the page. A click on it, a moment's hover or the `/` key opens the ask field, with a few suggestions, the pointing button, the microphone and a small settings icon. While Sayso listens or answers, a pill beside the orb holds the words and a Stop button, then folds away. Escape steps back one level, stops an answer that is running, then closes.
+
+The settings hold:
+
+| Setting | What it does |
+| --- | --- |
+| Hands-free, Listen on device, Voice replies | The voice switches. See [Voice](#voice). |
+| Marks | How answers are marked (highlighter, underline, circle, bracket or spotlight) and whether they carry a margin note. The app sets the first choice with `markStyle`. |
+| Custom views | The saved ones: open, rename, copy, reorder, remove, and undo a removal. |
+| Recent, Found | The last asks, to ask again, and what Sayso found, to go back to it. |
+| Trail | What was read, sent, done and approved, in plain words. Play goes through the last ask again, step by step, with no model call, and Next goes one step on. |
+
+`features` turns any part off, `theme` sets the colors, `position` moves it to the right. What the person picks is kept in their browser under `storageKey`.
 
 ## Pages
 
@@ -422,7 +441,11 @@ A view is a table, timeline, list or set of figures the model saved, built only 
 
 ## Custom views
 
-The code calls a custom view a slate; the product never shows that word. A slate is a page the app never had. A person says "put every payment and date in one place", and Sayso builds it over the app's own content area, from the pages it can read. They change it by asking ("make the deals cards", "group by owner", "only show Acme"), undo, and save it. A saved slate gets a link in the app's menu.
+The code calls a custom view a slate; the product never shows that word. A slate is a page the app never had. A person says "put every payment and date in one place", and Sayso builds it over the app's own content area, from the pages it can read. They change it by asking ("make the deals cards", "group by owner", "only show Acme"), undo, and save it. A saved slate gets a link in the app's menu, and so does the last one that is not saved yet.
+
+One ask leads to the next: "put the open deals in a table", "add the contact for each one", "only the ones closing in January", "now add today's tasks". Each changes the view the person has. When a question in between takes them to another page, the next change opens the view again, with its values read afresh.
+
+When the app tells about one thing on several pages, the view has one row for it: the deal from Deals, its contact from Contacts, its plan from Companies.
 
 ```js
 Sayso.init({
@@ -442,10 +465,11 @@ With slates on, a request for a table, timeline or view builds a slate and the s
 | `components` | Your own components by kind: `table`, `timeline`, `cards`, `numbers`, `bars`, `list`. Any kind you leave out is drawn by Sayso. |
 | `look` | Corrects what Sayso read off your page, such as `{ accent: '#0A66C2' }`. |
 | `store` | `{ load(), save(slates) }`, to keep saved slates with the person's account. Default: this browser's localStorage. |
+| `share` | `{ endpoint, token? }`, a Sayso server that has sharing on. Adds a Share button. See [Sharing a view](#sharing-a-view). |
 
 **The look.** Sayso reads the computed styles of your page: font, sizes, page and card backgrounds, borders, corners, shadows, table heads, quiet text and the main button. `Sayso.readLook(element)` returns what it found.
 
-**Your components.** A component gets the block ready to draw (columns with types, rows sorted and filtered, the total) and returns an element. It is placed in your page's own tree, so your style sheet applies. Return `null` to leave that block to Sayso.
+**Your components.** A component gets the block ready to draw (columns with types, rows sorted and filtered, the total) and returns an element. A row's `page` is where it comes from, and `also` lists the other pages it draws on. It is placed in your page's own tree, so your style sheet applies. Return `null` to leave that block to Sayso.
 
 ```js
 slates: {
@@ -469,17 +493,62 @@ slates: {
 
 ### What keeps it honest
 
-- Every row names the passage it came from. A row with no passage is dropped, and a figure or date that is not in its passage is left out.
+- Every row names the passages it came from, up to four. A row with no passage is dropped, and a figure or date that is in none of its passages is left out. Each value is read again from the passage it was copied from, and one from a page this person may no longer read goes blank while the rest of the row stays.
 - Totals, sorting and grouping are done by code, not by the model. A total is only shown when every value behind it can be read.
-- Your model gets the shape of an open slate when it is asked to change it, and never the values in it.
+- Your model gets the shape of the person's slate with each ask, and what they had asked for when it was made, and never the values in it.
 - Opening a saved slate reads the values again from the app, with no model call. A changed value is marked with what it was. A row whose passage is gone or was reworded says so, and a row this person may no longer read is blank.
 - When something new joins a list the slate draws on, the slate says so and offers to add it. That one asks the model.
 
 These run in the browser with no model: a change of layout, undo, save, rename, refresh, close, and opening a saved slate by name.
 
+### Notes
+
+A person can write on an open custom view and send everything at once, the way one marks up a printout.
+
+1. They press **Add a note** and click a row, a block's heading or an empty part of the view. On a phone they tap it. With the keyboard, the arrow keys move and Enter picks.
+2. They write, and go on to the next row. Notes wait until they are sent.
+3. They press **Send**. It is one ask. The view changes where a note asked for a change, and an answer appears beside each note that was a question. An answer has a link to the passage it came from.
+
+Undo takes back the change to the view and leaves the notes. A note that got no answer stays unsent, so it can be sent again. Saved views keep their notes.
+
+What keeps it honest is the same as for the view: an answer with a figure or a date that is not in its passage is thrown away, and a note can change the view and nothing else in the app. Your model gets each note with the words of the row it is on. A view holds up to 30 notes of 280 characters, and 12 go at a time.
+
+Inside a Claude chat, the notes go into the chat as one message, and Claude answers beside each of them.
+
+### Sharing a view
+
+A person can send a copy of a view to someone who has no account in your app. The other person opens a link, reads the copy and can write notes on it. The notes come back beside the rows they are about.
+
+```js
+slates: { share: { endpoint: 'https://sayso.example.com' } }
+```
+
+`endpoint` is a Sayso server with [sharing on](SERVER.md#shared-views). The Share button shows only when that server says that it shares, and only on `https` or on this computer, because the lock needs it. `token` is text or a function, for a server that asks who is calling before it makes a link.
+
+What the person sees:
+
+- **Share** opens a box that says what is in the copy: how many rows, from which pages, as they were at what time, and how many email addresses and phone numbers. Nothing leaves the page before they press **Make a link**. They pick how long it works: 1, 7 or 30 days, or what the server allows.
+- **The copy does not change by itself.** When the view has changed since, the box offers to update it under the same link.
+- **Turn the link off** deletes the copy and its notes from the server. Removing the view from the saved ones does the same.
+- **Notes from others** arrive with the name the writer gave, while the view is open or when it is opened again. **Answer** asks your model about them, and **Show them the answers** puts the answers in the copy. A note from someone else is never sent to a model by itself.
+- Asking for it ("share this view") only opens the box. Sayso never makes a link by itself.
+
+What a copy holds is what was on screen: no hidden columns, no rows the person may not read, no passage ids, and none of the person's own notes. It is locked in the page with a key that stands after the `#` in the link, which browsers do not send, so the server keeps something it cannot read. **Anyone who has the link can read the copy**, so it is as private as the place it is sent. [SECURITY.md](SECURITY.md#shared-views) has the rest.
+
+`never: [share_view]` in the policy takes the button away, for everyone or for one role. Each link made, updated or turned off is in the trail, without the link itself.
+
 ### `sayso.slates`
 
-`saved`, `open`, `show(id)`, `close()`, `save(title?)`, `remove(id)`, `restore(id)` (takes back a removal), `rename(id, title)`, `copy(id)`, `move(id, by)`, `undo()`, `refresh()` and `on(fn)`, which is called whenever a slate opens, closes, changes, or is saved or removed.
+| Member | What it does |
+| --- | --- |
+| `saved`, `open` | The saved slates, and the one on screen or `null`. |
+| `show(id)`, `close()` | Opens a saved one, and puts the page back. |
+| `save(title?)`, `rename(id, title)`, `copy(id)`, `move(id, by)` | Keeps the open one, and orders the list. |
+| `remove(id)`, `restore(id)` | Removes one, and takes that back. |
+| `undo()`, `refresh()` | Takes back the last change, and reads the values again. |
+| `addNote(text, { block, row })`, `removeNote(id)`, `sendNotes()` | Writes a note on the open one, takes it away, and sends those that wait. |
+| `share()`, `linkOf(id)`, `stopSharing(id)` | Opens the share box, returns `{ url, until }` or `null`, and turns a link off. |
+| `on(fn)` | Called whenever a slate opens, closes, changes, or is saved or removed. |
 
 ### Limits
 
@@ -547,7 +616,7 @@ To let one control run without a card, mark it in your markup, or pass selectors
 Sayso.auto({ provider, safe: ['#filters button', '[data-tab]'] });
 ```
 
-Other options: `act: false` (only show, find no controls), `controls` (your own declared controls, listed first and winning over a found one on the same element), `maxLinks` (default 40), `maxControls` (default 30), `resumeWindowMs` (default 30000).
+`leaving` is a line the bar shows while a page is opening. Other options: `act: false` (only show, find no controls), `controls` (your own declared controls, listed first and winning over a found one on the same element), `maxLinks` (default 40), `maxControls` (default 30), `resumeWindowMs` (default 30000).
 
 `auto` is for getting started and for apps that will never write an integration. Declare pages and controls with `init` when you want ids that never move, pages read before they are opened, your own approval cards and receipts, or `ready()` reasons.
 
@@ -555,7 +624,7 @@ Other options: `act: false` (only show, find no controls), `controls` (your own 
 
 ### The bookmarklet
 
-The [try page](https://sayso-production-13f20cdb.up.railway.app/try/) hands out a bookmark that puts Sayso on a page you did not build. Drag the Sayso button to the bookmarks bar, or copy it and add it by hand with Add page, then open any page and press it. Press again to take Sayso off the page.
+The [try page](https://openidiom.com/try/) hands out a bookmark that puts Sayso on a page you did not build. Drag the Sayso button to the bookmarks bar, or copy it and add it by hand with Add page, then open any page and press it. Press again to take Sayso off the page.
 
 The bookmark sets a few choices and adds one script from your machine. It never carries a key. The model is one of: none (the keyword matcher, which only shows), Chrome's built-in model (the keyword matcher answers where it cannot run), a Sayso server on your machine (list the sites you try it on in `SAYSO_ALLOWED_ORIGINS`), or an OpenAI-compatible model on `localhost`. An address that is not on your machine is ignored.
 
@@ -616,6 +685,27 @@ The memory adapter records every call (`calls`), the marks on the page (`marks`)
 ### In a real browser
 
 Drive your app with Playwright or whatever you use already, with `Sayso.mock` as the provider so each ask has a known answer. `sayso.ask('...')` resolves with what happened, and `CSS.highlights` holds what is marked.
+
+### Check your app
+
+```bash
+npx sayso-check http://localhost:5173
+```
+
+It opens your app in the Chrome, Edge or Chromium that is already here, at a desktop and a phone size, clicks the orb and types an ask the way a person does. It passes when words on the page are marked and are on screen, and it saves a picture of each step in `.sayso-check/`, which stays out of git. It never approves a card, it opens a private window that shares nothing with your own browser, and it downloads nothing.
+
+| Flag | What it does |
+| --- | --- |
+| `--ask <words>` | What to ask, as often as you like. Without one it asks about a sentence it finds. |
+| `--expect <words>` | For the ask before it: these words must be marked or said. |
+| `--expect-approval` | It must stop at a card. The check declines it. |
+| `--expect-nothing` | The app cannot answer this, so nothing may be marked. For a real model: the keyword matcher always shows its closest words. |
+| `--sign-in` | Opens a window and waits for you to sign in to your app. |
+| `--no-phone`, `--timeout <s>`, `--out <folder>`, `--no-pictures`, `--json` | Desktop only, how long one answer may take, where the pictures go or none, and the result as JSON. |
+
+It also looks for text shaped like a model key in the files your page loads, and names the file. It exits 0 when all is good, 1 when something did not land and 2 when it could not run, so it works in CI beside [the eval kit](../skills/sayso/references/testing.md). `CHROME_PATH` names a browser it does not find itself. The same program is one file, `skills/sayso/assets/sayso-check.mjs`.
+
+It drives the standard bar. An app that draws its own is out of its reach.
 
 ## Limits
 

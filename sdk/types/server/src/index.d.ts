@@ -9,6 +9,8 @@ export type { Admission, AllowanceOptions, AllowanceScope, AllowanceService, All
 export { fileStore, memoryStore } from './store.js';
 export type { CounterStore } from './store.js';
 export { CAPS, parsePlanInput } from './input.js';
+export { SHARE_CAPS, createShares, shareFiles, shareMemory } from './shares.js';
+export type { ShareNote, ShareRecord, ShareStore, Shares, SharesOptions } from './shares.js';
 export { elevenLabs } from './speech.js';
 export type { ElevenLabsOptions, SpeechEngine } from './speech.js';
 export { createSaysoConnector, withConnector } from './connector.js';

@@ -5,10 +5,12 @@
  *
  * The engine part (checking, changing, refreshing) is ../slates.ts and never touches the page.
  */
-import type { Policy, Slate, SlateKind } from '../types.js';
+import type { Policy, Slate, SlateKind, SlateNote } from '../types.js';
 import type { SlateBlockView, SlateRefresh, SlateViewRow } from '../slates.js';
 import type { DomAdapter, ElementLookup } from './adapter.js';
 import type { SlateLook } from './look.js';
+import type { ShareConfig, SharedLink } from './share.js';
+import type { ThemeStops } from './tokens.js';
 /** Draws one block with the app's own component. Return null to have Sayso draw it. */
 export type SlateComponent = (view: SlateBlockView, tools: {
     open(row: SlateViewRow): void;
@@ -28,6 +30,8 @@ export interface SlatesConfig {
     look?: Partial<SlateLook>;
     /** Where saved slates are kept. Default: this browser's localStorage. */
     store?: SlateStore;
+    /** Lets a person share a copy of a view by link, through a Sayso server that has sharing on. */
+    share?: ShareConfig;
 }
 export interface SlateDesk {
     /** Saved slates, in the order they were saved. */
@@ -49,6 +53,20 @@ export interface SlateDesk {
     restore(id: string): boolean;
     undo(): boolean;
     refresh(): Promise<SlateRefresh | null>;
+    /** Writes a note on the open view: beside a row, on a block, or on the whole view when nothing is named. Null when there is no such place. */
+    addNote(text: string, at?: {
+        block?: string;
+        row?: string;
+    }): SlateNote | null;
+    removeNote(id: string): boolean;
+    /** Sends every note that has not been sent, as one ask. False when there is none, or no view is open. */
+    sendNotes(): Promise<boolean>;
+    /** The link to a copy of a saved view, when it has one that works. */
+    linkOf(id: string): SharedLink | null;
+    /** Opens the box where the person can share the open view. Nothing is shared until they press the button in it. False when sharing is not available. */
+    share(): Promise<boolean>;
+    /** Turns a view's link off. False when the server could not be reached. */
+    stopSharing(id: string): Promise<boolean>;
     /** Called when a slate is opened, closed, changed, saved or removed. */
     on(fn: () => void): () => void;
 }
@@ -66,8 +84,17 @@ export interface DeskParts {
         get(key: string): string | null;
         set(key: string, value: string): void;
     };
-    ask(text: string): void;
+    /** Resolves when the ask is over. */
+    ask(text: string): Promise<unknown>;
     status(text: string): void;
+    /** What the app is called. */
+    app?: string;
+    /** Writes a line in the trail. */
+    trail(data: Record<string, unknown>): void;
+    theme(): {
+        stops: ThemeStops;
+        accent: string;
+    };
     /** Opens the ask box for a new view. */
     compose?(): void;
 }
@@ -79,6 +106,10 @@ export interface Desk extends SlateDesk {
     readonly draft: Slate | null;
     pageChanged(): void;
     recheck(): Promise<void>;
+    /** The theme changed. */
+    redress(): void;
+    /** Said out loud while a note is being written: it goes in the note. */
+    dictate(text: string): boolean;
     destroy(): void;
 }
 export declare const SLATE_CHIPS: {

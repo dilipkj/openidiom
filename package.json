@@ -22,6 +22,7 @@
   },
   "bin": {
     "sayso-server": "sdk/bin/sayso-server.js",
+    "sayso-check": "sdk/bin/sayso-check.js",
     "sayso-eval": "sdk/bin/sayso-eval.js",
     "sayso-check-policy": "sdk/bin/sayso-check-policy.js"
   },

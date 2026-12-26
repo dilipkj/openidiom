@@ -39,6 +39,8 @@ export declare function redactText(policy: Policy, text: string): {
  * anywhere. An alias is often an everyday word, so it counts only in "open the invoices" or "the invoices page".
  */
 export declare function offLimitsPage(policy: Policy, snap: Snapshot, ask: string): PageInfo | null;
+/** The pages this policy keeps from every model. The person can still open them. */
+export declare function neverReadPages(policy: Policy, snap: Snapshot): PageInfo[];
 /**
  * What the model may see. Passages of pages the policy does not let it read are dropped (the page stays
  * in the map with loaded: false so it can still be opened; a never_read page leaves the map). Controls

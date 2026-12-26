@@ -1,10 +1,20 @@
-# Sayso: the SDK and the skill
+# Open Idiom: the SDK and the skill
 
-With Sayso, you ask an app by typing, talking or pointing at something. It opens the right page, highlights the answer where it is written and says one short line. Before anything is sent, saved, paid or deleted, it waits for your say-so. You can also ask for a page the app never had, such as "put every payment and date in one place", and keep it.
+[Open Idiom](https://openidiom.com) is the new name for Sayso. The packages, the code and the skill are still called `sayso` for now.
 
-[Try the sample app](https://sayso-production-13f20cdb.up.railway.app/crm/) · [What Sayso is](https://sayso-production-13f20cdb.up.railway.app/)
+With it, you ask an app by typing, talking or pointing at something. It opens the right page, highlights the answer where it is written and says one short line. Before anything is sent, saved, paid or deleted, it waits for your say-so. You can also ask for a page the app never had, such as "put every payment and date in one place", and keep it.
 
-There are two ways to add it. Both are here, and both use the same SDK.
+[Try the sample app](https://openidiom.com/crm/) · [What it is](https://openidiom.com/)
+
+**The shortest way:** paste this into your coding agent, in your app's folder.
+
+```
+Read https://raw.githubusercontent.com/dilipkj/sayso-skill/main/docs/SETUP.md and add Sayso to this app. Then show me it working.
+```
+
+It installs Sayso, starts it with no key, then opens your app in a real browser and checks that an answer lands. [This is the page it reads.](docs/SETUP.md)
+
+Or do it one of these two ways. Both use the same SDK.
 
 | | Good for |
 |---|---|
@@ -39,7 +49,7 @@ Sayso.auto({
 });
 ```
 
-**[The quickstart](docs/QUICKSTART.md)** goes on from there in about ten minutes: React and Next.js, a page with no build step, naming your own pages and controls, custom views and the rules. Then:
+**[The quickstart](docs/QUICKSTART.md)** goes on from there in about ten minutes: React and Next.js, a page with no build step, naming your own pages and controls, custom views and the rules. **[Every feature](docs/FEATURES.md)** is on one page, with how to turn it on. Then:
 [every option](docs/SDK.md) ·
 [the policy](docs/POLICY.md) ·
 [models](docs/PROVIDERS.md) ·
@@ -59,7 +69,7 @@ If you added it before, run the same command again to get the new version.
 
 **Claude and ChatGPT apps**
 
-Download [the zip](https://sayso-production-13f20cdb.up.railway.app/skill/sayso.zip) and upload it under Skills. The steps for each app are on [this page](https://sayso-production-13f20cdb.up.railway.app/skill/).
+Download [the zip](https://openidiom.com/skill/sayso.zip) and upload it under Skills. The steps for each app are on [this page](https://openidiom.com/skill/).
 
 **Then ask**
 
@@ -74,10 +84,16 @@ Use a branch or a test copy with made-up data. Steps 1 and 5 work with no key. T
 1. **Find something.** Ask for a fact on another page. Sayso should open that page and mark the exact words.
 2. **Point at something.** Press the pointing button, or rest the pointer on a figure while you hold the talk key (Alt+S, or ⌥S on a Mac), and ask "what does this mean?"
 3. **Change something.** Ask it to fill a field and save. It should stop at a card, and nothing should be saved until you approve.
-4. **Ask for a custom view.** "Put every date and amount in one place", then "make these cards". This one needs a model and `slates: true` in the options.
+4. **Ask for a custom view.** "Put every date and amount in one place", then "make these cards". Press Add a note, click a row, write on it and send. These need a model and `slates: true` in the options.
 5. **Ask for something that is not there.** It should say so and highlight nothing.
 
-Then measure it. The eval kit runs its 60 sample asks with a stand-in model and no key:
+See that it lands, in a real browser, with pictures. No key, and nothing to download:
+
+```
+npx sayso-check http://localhost:5173
+```
+
+Then measure it. The eval kit runs its 66 sample asks with a stand-in model and no key:
 
 ```
 npx sayso-eval                               # with the SDK installed
@@ -100,6 +116,7 @@ To test your own app, [write a few asks for it](skills/sayso/references/testing.
 | `skills/sayso/references/` | Details on the SDK, the policy file, model providers, Claude artifacts and testing |
 | `skills/sayso/assets/sayso.js` | The whole SDK in one file, for a page with no build step |
 | `skills/sayso/assets/sayso-server.mjs` | The server that holds a model key, in one file |
+| `skills/sayso/assets/sayso-check.mjs` | The browser check, in one file |
 | `skills/sayso/assets/sayso-eval.mjs` | The eval kit, in one file |
 | `skills/sayso/assets/evals/` | Its sample asks, and two small files to copy for your own app |
 | `skills/sayso/assets/example.html` | A page to open and try, with no key |

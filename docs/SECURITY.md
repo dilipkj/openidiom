@@ -22,6 +22,8 @@ Sayso is built, not yet released, and has not had an outside security review. Re
 | Audio of the person's voice | The browser's speech recognizer. Chrome's default recognizer sends audio to the browser maker's service. In a Claude artifact, the artifact's dictation. With `voice.onDevice`, or the person's own "Listen on device" switch, nowhere: where the browser cannot do it on the device, nothing is recorded | While the microphone is open |
 | Spoken replies | The browser's speech synthesis, which may use online voices unless `voice.localOnly` is set. With `serverVoice`, the spoken line goes to your Sayso server and from there to ElevenLabs. In a Claude artifact, the artifact's voice | When voice is on |
 | Inside Claude (the connector) | The same page text and controls go into the person's own Claude chat, by way of your Sayso server, which stores and logs none of it | When Claude looks at the screen, or the person asks on it |
+| Notes on a custom view | The same model, with the words of the row each is on | When the person sends them |
+| A copy of a custom view, and notes from whoever has its link | The Sayso server named in `slates.share`, locked, so the server cannot read them | Only when the person presses Make a link, or updates the copy |
 | The trail | Nowhere, unless your code exports it | Kept in the browser (or your own store), pruned after `trail.keep_days` |
 
 The policy's `model_hosts` is checked before any model call. A provider whose host is not listed is never called. Masking runs in the page, before text is sent, and keeps each value's length so highlights still line up. It is pattern based: card numbers, ID numbers and secrets by default, plus email, phone or your own patterns. It does not catch a name or an account number in an unusual format, so use `off_limits` selectors and `never_read` pages for whole regions.
@@ -47,7 +49,7 @@ Any text Sayso reads can be written by someone else: a customer's note, an email
 2. **The gate checks every line.** Only known verbs, only page, passage and control ids from the snapshot the model saw, only quotes found word for word in the named passage, only what the policy allows. A blocked line is logged with its rule and never repaired into something else.
 3. **The model cannot approve.** Approval comes only from the card's buttons or the person's own words, matched locally. No model line, and nothing in the page, reaches that path. On a click-only card even the person's spoken yes is refused.
 4. **Dangerous controls can be invisible to the model.** A control under `never` is not offered and is blocked if named.
-5. **It is measured.** The eval kit plants instructions in ten of its 60 asks and fails the build on any gate escape.
+5. **It is measured.** The eval kit plants instructions in ten of its 66 asks and fails the build on any gate escape.
 
 What this does not stop: within the rules, a misled model can still point at the wrong passage or say something wrong in its one spoken line. The highlighted text is always the app's own, verified; the spoken line is the model's. When they disagree, the page is the source.
 
@@ -83,6 +85,28 @@ Each entry holds the hash of the one before it. `trail.verify()` recomputes the 
 - Quotes are stored as hashes unless `trail.quote_text` is true. The ask text is stored unless `trail.ask_text` is false. Both stay on the device unless exported.
 
 Teams that need proof ship entries off the device as they are written (`trail.on` into their own sink, or OpenTelemetry with `toOTLP` and `postOTLP`) and keep them where page scripts cannot reach.
+
+### Shared views
+
+A person can share a copy of a custom view by link. The copy is locked in their page (AES-GCM, with a key made from 32 random bytes in the link) before it is sent. The part of a link after the `#` is not sent to a server, so the server holds bytes it cannot read, a hash of the pass that opens the copy and a hash of the word that controls it.
+
+What that protects:
+
+- Someone who gets the server's files, or runs the server, cannot read the views or the notes in them.
+- A link cannot be guessed, and the server answers the same for a wrong link and for one that is off.
+- Someone with the link can read the copy and add notes. They cannot change it, see other people's notes, turn it off or reach the app. An answer that the owner publishes is the one thing they see of another person's note.
+- The page a link opens runs only its own script, loads nothing from other addresses, sends no referrer and asks search engines to stay away.
+
+What it does not:
+
+- **Whoever has the link can read the copy**, and can pass it on, save it or take a picture. Turning a link off stops the next reader, not one who has already read it. The link is as private as the chat or mail it is sent in.
+- Whoever runs the server also serves the page that opens a copy. A server that was taken over could serve a page that gives the key away. Share only through a server you trust.
+- Sayso counts email addresses and phone numbers in the copy and tells the person before they share. It does not notice other private things.
+- The link and the owner's word are in the `localStorage` of the browser that shared the view, where a script on the same page could read them.
+
+**A note from someone else is text from a stranger.** It is kept as plain text under the name they typed, which nobody has checked. It goes to a model only when the person presses Answer, inside a block that names it as somebody else's wish about this view. While notes are with the model, the gate lets it change the view, say a line and keep a finding, and blocks every other line (`slate.notes`): no page is opened, no field is filled and no button is pressed. So the most a note can do is change the person's own view, which Undo takes back.
+
+`never: [share_view]` turns sharing off by policy, for everyone or for one role.
 
 ### Controls nobody declared
 

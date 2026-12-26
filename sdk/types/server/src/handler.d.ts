@@ -1,5 +1,6 @@
 import type { AllowanceService } from './allowance.js';
 import type { PolicyInput, Provider } from './engine.js';
+import type { Shares } from './shares.js';
 import type { SpeechEngine } from './speech.js';
 export declare const MAX_BODY_BYTES: number;
 /** True lets the request through, false refuses it with 401, a Response is sent as it is, and { role } lets it through with that policy role. */
@@ -29,6 +30,8 @@ export interface SaysoHandlerOptions {
     speech?: SpeechEngine;
     /** US dollars a day for spoken lines asked for with a free allowance token. Default 1. */
     speechUsdPerDay?: number;
+    /** Links to copies of custom views, made with createShares(). Without it, /v1/shares answers 503 sharing_off. */
+    shares?: Shares;
     /** Take the client address from the first x-forwarded-for hop. Only behind a proxy you run. */
     trustProxy?: boolean;
     /** Output token cap for one plan. Default 700, or 2400 for an app with slates on. */

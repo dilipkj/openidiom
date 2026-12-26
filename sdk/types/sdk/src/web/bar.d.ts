@@ -297,6 +297,8 @@ export declare class SaysoBar {
      */
     private paint;
     /** What the pill holds now: words to read, the field, or the orb alone. */
+    /** Focus rests on the orb when the field goes. It gets a ring from the next key, not from having typed. */
+    private parkFocus;
     private show;
     /** Every surface on screen, for the liquid between them. */
     private surfaces;

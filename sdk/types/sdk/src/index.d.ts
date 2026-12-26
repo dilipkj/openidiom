@@ -8,6 +8,7 @@ export * from './policy.js';
 export * from './gate.js';
 export * from './views.js';
 export * from './slates.js';
+export * from './shared.js';
 export * from './planner.js';
 export * from './instant.js';
 export * from './trail.js';

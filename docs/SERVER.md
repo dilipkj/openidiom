@@ -1,11 +1,12 @@
 # The Sayso server
 
-The Sayso server keeps the model key off the page. A page or the extension sends the structured ask; the server filters it with its own policy, builds the prompt itself, calls Claude with its own key, checks every line with the gate and streams the lines back. It stores nothing about the content.
+The Sayso server keeps the model key off the page. A page or the extension sends the structured ask; the server filters it with its own policy, builds the prompt itself, calls Claude with its own key, checks every line with the gate and streams the lines back. It stores nothing about the content, unless you turn on [shared views](#shared-views), and those it cannot read.
 
-It does one of two jobs, or both:
+It does one of these jobs, or several:
 
 - **A team's key proxy.** Your app's pages call your server instead of holding a key. Nothing is counted.
 - **A capped free allowance.** Anonymous installs (the extension's zero-setup path) get a few asks a day, with a hard daily dollar cap for the whole service.
+- **Links to custom views.** It keeps locked copies that people share, and the notes that come back.
 
 The wire format both sides speak is in [PROVIDERS.md](PROVIDERS.md#the-proxy-wire-format).
 
@@ -33,7 +34,7 @@ Everything is read from the environment at start. A setting with a bad value sto
 
 | Variable | Default | What it does |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | none | The Claude key. The official SDK reads it; the server only checks that it is there and never prints it. Other variables the SDK reads, such as `ANTHROPIC_BASE_URL`, work as usual. |
+| `ANTHROPIC_API_KEY` | none | The Claude key. The official SDK reads it; the server only checks that it is there and never prints it. `ANTHROPIC_AUTH_TOKEN` works in its place, and so do the other variables the SDK reads, such as `ANTHROPIC_BASE_URL`. |
 | `SAYSO_MODEL` | `claude-haiku-5-5` | Any Claude model id. Haiku is the default because the pattern needs a fast first line. |
 | `SAYSO_HOST` | `127.0.0.1` | Address to listen on. The Dockerfile sets `0.0.0.0`. |
 | `SAYSO_PORT` | `PORT`, else `8787` | Port. Hosts that set `PORT` work without it. |
@@ -44,7 +45,7 @@ Everything is read from the environment at start. A setting with a bad value sto
 | `SAYSO_TRUST_PROXY` | `false` | Read the client address from the first `X-Forwarded-For` hop. See "Behind a proxy". |
 | `SAYSO_ALLOWANCE_ENABLED` | `false` | Turns the free allowance on. `false` is the kill switch. |
 | `SAYSO_TOKEN_SECRET` | generated | Signs install tokens. At least 32 characters. When unset, the server makes 32 random bytes at first start and keeps them in `SAYSO_DATA_DIR/secret`, readable by its own user only. |
-| `SAYSO_DATA_DIR` | `./data` | Where `counters.json` and the generated secret live. The Dockerfile sets `/data`. |
+| `SAYSO_DATA_DIR` | `./data` | Where `counters.json`, the generated secret and shared views live. The Dockerfile sets `/data`. |
 | `SAYSO_DAILY_ASKS` | `20` | Plans a day for one install. |
 | `SAYSO_DAILY_ASKS_PER_IP` | `60` | Plans a day from one network address. |
 | `SAYSO_DAILY_USD_CAP` | `5` | Dollars a day for the whole service, from real token usage. |
@@ -52,6 +53,9 @@ Everything is read from the environment at start. A setting with a bad value sto
 | `SAYSO_VOICE_ID` | none | The ElevenLabs voice that speaks. Not a secret. Voices from their shared library may need a paid ElevenLabs plan. |
 | `SAYSO_VOICE_MODEL` | `eleven_flash_v2_5` | The ElevenLabs model. Flash is the low latency one. |
 | `SAYSO_DAILY_VOICE_USD_CAP` | `1` | Dollars a day for spoken lines asked for with a free allowance token. Kept apart from `SAYSO_DAILY_USD_CAP`, so a voice never uses up the answers. Each install and network also gets three lines for every ask it has a day. |
+| `SAYSO_SHARES` | `false` | `true` lets people share custom views by link. See [Shared views](#shared-views). It needs no model key. |
+| `SAYSO_SHARE_MAX_DAYS` | `30` | The longest a link may work, in days. |
+| `SAYSO_DAILY_SHARES_PER_IP` | `20` | New links a day from one network address, and for one install. |
 | `SAYSO_STATIC_DIR` | none | A folder of built pages to serve from the same address. See "One address for everything". |
 | `SAYSO_CONNECTOR_DIR` | none | A folder with `app.html`, `reader.html` or both, and `connector.json`. Turns on the Claude connector at `/mcp`. It needs no model key. See [CONNECTOR.md](CONNECTOR.md). |
 | `SAYSO_PUBLIC_URL` | the request's `Host` | This server's public address, such as `https://sayso.example.com`, for the connector. Set it when a proxy changes the `Host` header. |
@@ -88,6 +92,34 @@ Each plan counts, so an ask that opens another page to read it (a hop) uses one 
 **Kill switch.** Set `SAYSO_ALLOWANCE_ENABLED=false` and restart (on most hosts, changing a variable restarts the service). Register and install-token plans then answer 503 `allowance_off`, and the client tells the person to add their own key. Team tokens keep working.
 
 **Rotating the secret.** A new `SAYSO_TOKEN_SECRET`, or a deleted `secret` file, makes every token invalid. Installs get 401 and register again. Counts are kept, because they are keyed by install id, not by token.
+
+## Shared views
+
+Off until `SAYSO_SHARES=true`. Then a page with `slates: { share: { endpoint } }` can put a copy of a custom view here and hand out a link to it ([how it looks to people](SDK.md#sharing-a-view)).
+
+**Set it up:**
+
+1. `SAYSO_SHARES=true`.
+2. Put `SAYSO_DATA_DIR` on a volume. Copies are files in `SAYSO_DATA_DIR/shares`, and without a volume every link stops working at the next deploy.
+3. List your app's address in `SAYSO_ALLOWED_ORIGINS`, also when the app and the server share one address: a browser sends the page's origin with every POST. The page behind a link needs no entry.
+4. Use `https`. The lock does not work without it, except on your own computer.
+
+Who may make a link is decided the way it is for a plan: a team token, your own `authorize`, an allowance token, or an open server. Reading a copy and writing a note take only the link.
+
+| Path | Who | What it does |
+|---|---|---|
+| `GET /v1/shares` | Anyone | `{ "on": true, "days": [1, 7, 30] }`, or 503 `sharing_off` |
+| `POST /v1/shares` | Whoever may plan | Keeps a copy. Body: `{ pass, owner, body, days }`, the first two as SHA-256 hashes, the third locked. Returns `{ id, until }` |
+| `GET /v1/shares/<id>` | The link's pass | The locked copy |
+| `PUT /v1/shares/<id>` | The owner's word | Puts a newer copy under the same link |
+| `DELETE /v1/shares/<id>` | The owner's word | Deletes the copy and its notes |
+| `POST /v1/shares/<id>/notes` | The link's pass | Adds a locked note |
+| `GET /v1/shares/<id>/notes?after=<n>` | The owner's word | The notes after number `n` |
+| `GET /view/<id>` | Anyone | The page a link opens. It is the same page for every id, also for one that does not exist |
+
+The pass and the owner's word go in `Authorization: Bearer`. A wrong word, a link that is off and one that never was all get the same 404. A copy is at most 200 KB, a note 6 KB, a copy takes 200 notes, and the server holds 2,000 copies. A copy past its day is no longer served, and is deleted when the next link is made.
+
+In your own server, pass `shares: createShares({ store: await shareFiles('./data/shares') })` to `createSaysoHandler`. `createShares` also takes `days`, `most` and `perDay`, and a `store` with `get`, `put`, `remove` and `list` when files on one machine are not enough. `shareFiles` is for one instance.
 
 ## Cost
 
@@ -137,6 +169,10 @@ Stored, only with the allowance on:
 - `counters.json`: for the current UTC day, a count per install id, a count per network, and the dollar total. Install ids are random ids an install made for itself. A network is stored as an HMAC of the address with a salt that is random, kept in memory only and replaced every UTC day, so a stored count cannot be traced back to an address. The file is written to a temporary file and renamed, so a crash leaves the old file or the new one, never half of one.
 - `secret`: the generated token secret, when `SAYSO_TOKEN_SECRET` is not set.
 
+Stored, only with sharing on:
+
+- `shares/<id>.json`: one file for each link, readable by the server's own user only. It holds the locked copy, the locked notes and when they came, two hashes, when it was made and when it ends. The key that opens it is never sent to the server. In the log, the id is a `*`.
+
 ## Deploy on a container host
 
 The program is one file, so the image is short. Put `sayso-server.mjs` from `skills/sayso/assets` next to this `Dockerfile`:
@@ -182,7 +218,7 @@ The file store and the network salt live in one process. Two instances count sep
 
 ## Inside your own app
 
-The handler takes a web-standard `Request` and returns a streaming `Response`. It answers any path that ends in `/v1/plan`, `/v1/register`, `/v1/allowance` or `/healthz`, so it can sit under a prefix.
+The handler takes a web-standard `Request` and returns a streaming `Response`. It answers any path that ends in `/v1/plan`, `/v1/register`, `/v1/allowance`, `/v1/speak`, `/v1/shares`, `/view/<id>` or `/healthz`, so it can sit under a prefix.
 
 ```ts
 import { createSaysoHandler } from '@sayso/sdk/server';
@@ -225,6 +261,21 @@ app.use(express.json());
 ```
 
 In the page, the provider is `Sayso.proxy({ url: location.origin + '/api/sayso' })`. A 403 with "This origin is not allowed" means the page's address is missing from `allowedOrigins`. If the app uses `compression()`, leave this path out of it, or the answer arrives all at once instead of line by line.
+
+### Every option
+
+| Option of `createSaysoHandler` | What it does |
+|---|---|
+| `provider`, `model` | Where the model call goes. Default: Claude, with `ANTHROPIC_API_KEY` and `claude-haiku-5-5` |
+| `policy`, `name` | The server's own policy, and the assistant's name in the prompt |
+| `allowedOrigins`, `authorize` | Which pages may call, and your own sign-in |
+| `allowance` | The free allowance, from `createAllowance({ secret, store, perInstall, perIp, usdPerDay })` |
+| `speech`, `speechUsdPerDay` | The voice behind `/v1/speak`, and its daily cap in dollars |
+| `shares` | [Shared views](#shared-views), from `createShares()` |
+| `trustProxy` | Reads the client address from the first `X-Forwarded-For` hop. See [Behind a proxy](#behind-a-proxy) |
+| `maxTokens` | The most one answer may write. Default 700, or 2,400 with custom views on |
+| `modelReady` | What `/healthz` says as `model` |
+| `log`, `now` | Called with one line per request, never with content, and a clock for tests |
 
 ## Cloudflare Workers
 

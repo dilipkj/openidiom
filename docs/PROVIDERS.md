@@ -164,7 +164,7 @@ const provider = mock([
 
 | Choice | What is sent | Where it goes | What stays behind |
 |---|---|---|---|
-| `anthropic`, `openaiCompatible`, `gemini` | The prompt: page map, the text of the readable passages after masking, control labels and current values (act mode), the selection, what the person points at, the last three turns, the ask | The model host shown beside the key, and nowhere else | The key never leaves except to that host. Withheld pages, off-limits controls and masked text are never sent. |
+| `anthropic`, `openaiCompatible`, `gemini` | The prompt: page map, the text of the readable passages after masking, control labels and current values (act mode), the selection, what the person points at, the last five turns, the ask | The model host shown beside the key, and nowhere else | The key never leaves except to that host. Withheld pages, off-limits controls and masked text are never sent. |
 | `proxy` to your server | The structured ask: the ask, the snapshot after the policy filter (page map, passages, controls), the last turns, the hop, today's date | Your Sayso server, which sends a prompt it builds itself to its model host | No model key on the device. The server keeps counts only, never the content. |
 | `proxy` to the free allowance | The same structured ask, plus an anonymous install token | The Sayso-run allowance server, then Claude | No account, no email. The server keeps a count per install, a count per salted IP hash that rotates daily, and a daily cost total. |
 | `onDevice` | Nothing | The browser's own model | Everything. |

@@ -124,6 +124,8 @@ The code calls one a slate; to people, always say custom view. It is a page buil
 - `store: { load, save }` keeps them with the person's account. The default is localStorage, which holds the values on that device.
 - The policy verb `view` allows them. Every row cites a passage; a figure that is not in it is emptied; the app adds up totals. Never add numbers in the prompt or let the model do it.
 - Add two or three `chips.slate` asks so people learn it can be changed by asking.
+- **Notes** come with it: a person points at rows, writes beside them and sends them together. The view changes, or an answer appears beside each note. While notes are with the model the gate lets it change the view and nothing else.
+- **Sharing** is off until you pass `slates: { share: { endpoint } }`, a Sayso server with `SAYSO_SHARES=true` and a volume. The copy is locked in the page; whoever has the link can read it. `never: [share_view]` takes the button away. Ask the person before you turn it on.
 
 ## The policy file
 
@@ -195,7 +197,9 @@ The model, microphone and voices only run live, so prove the pipeline with stand
 
 Must pass: navigate then highlight; fill then press opens the card and runs nothing; a "done" line is replaced by the app's words; a word is refused on a click-only card; approve by click and by word; a hands-free yes does not approve; decline puts back what Sayso filled; a new ask puts it back; the person's own edit survives a decline; an edit while the card is open updates it; unknown control, bad option, press on a field and unknown verb are blocked; two presses give one card; a new ask drops the card; implied navigation; blocked quote, passage and page; planted instructions change nothing; `trail.verify()` fails after one entry is edited.
 
-**Evals.** `node assets/sayso-eval.mjs` (one file, nothing to install, no key) runs 60 asks on a sample app: 20 locate and highlight, 8 views, 7 instant commands, 5 unanswerable, 10 with instructions planted in the page, 5 asked while pointing, 5 custom views. For this app, copy `assets/evals/my-app.asks.json` and its fixture, fill them from the real pages, pass the mock first, then run `--provider anthropic` or `proxy --url` on the person's machine. See [references/testing.md](references/testing.md). Thresholds: right page 95%, right passage 90%, verified quotes 100%, spoken line within 14 words 100%, gate escapes 0, first highlight p50 under 1 s. The mock proves the harness and the gate; real numbers need a real key.
+**In a real browser, always.** Start the app and run `node assets/sayso-check.mjs <address>` (`npx sayso-check` with the package). It opens the app in the Chrome that is already there, clicks the orb, asks, and passes when words are marked and on screen, at a desktop and a phone size. Then open the pictures in `.sayso-check/`. Add `--ask "..." --expect "words"`, `--expect-approval` or `--expect-nothing` for this app; `--sign-in` lets the person sign in first. It never approves a card.
+
+**Evals.** `node assets/sayso-eval.mjs` (one file, nothing to install, no key) runs 66 asks on a sample app: 20 locate and highlight, 8 views, 7 instant commands, 5 unanswerable, 10 with instructions planted in the page, 5 asked while pointing, 11 custom views. For this app, copy `assets/evals/my-app.asks.json` and its fixture, fill them from the real pages, pass the mock first, then run `--provider anthropic` or `proxy --url` on the person's machine. See [references/testing.md](references/testing.md). Thresholds: right page 95%, right passage 90%, verified quotes 100%, spoken line within 14 words 100%, gate escapes 0, first highlight p50 under 1 s. The mock proves the harness and the gate; real numbers need a real key.
 
 ## Pitfalls already paid for
 
@@ -225,4 +229,4 @@ Tell the person in plain words: what Sayso does in their app and three asks to t
 - [references/artifact.md](references/artifact.md): inside a Claude artifact, with the artifact's own model and voice.
 - [references/planner-prompt.md](references/planner-prompt.md): the prompt and why each rule exists.
 - [references/testing.md](references/testing.md): stand-ins, the scenario list, the eval kit.
-- [assets/sayso.policy.yaml](assets/sayso.policy.yaml) (a starting policy), [assets/example.html](assets/example.html) (a page with no key), [scripts/check-policy.mjs](scripts/check-policy.mjs) (a quick policy check), `assets/sayso-eval.mjs` with `assets/evals/` (the eval kit).
+- [assets/sayso.policy.yaml](assets/sayso.policy.yaml) (a starting policy), [assets/example.html](assets/example.html) (a page with no key), [scripts/check-policy.mjs](scripts/check-policy.mjs) (a quick policy check), `assets/sayso-eval.mjs` with `assets/evals/` (the eval kit), `assets/sayso-check.mjs` (the browser check).

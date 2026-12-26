@@ -26,8 +26,11 @@ export interface TargetOptions {
         el: Element;
     } | null;
 }
+export declare function elementAt(doc: Document, x: number, y: number): Element | null;
 /** What is under the pointer, or null when there is nothing there to mean. */
 export declare function targetAt(doc: Document, x: number, y: number, o: TargetOptions): PointTarget | null;
+/** An arrow with the orb's dots at its tail. A browser that cannot draw it shows a crosshair. */
+export declare function cursorOf(stops: ThemeStops): string;
 export interface PointerOptions {
     doc: Document;
     win: Window;
@@ -38,6 +41,8 @@ export interface PointerOptions {
     /** The person clicked, tapped or pressed Enter on something. */
     onPick(target: PointTarget): void;
     onCancel(): void;
+    /** A part of Sayso's own page that can be pointed at like the app's. Its buttons still work. */
+    within?(): Element | null;
     /** What the ring is round now, for whoever says it out loud. */
     onKey?(target: PointTarget): void;
 }

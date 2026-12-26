@@ -62,8 +62,9 @@ export declare function rankPassages(passages: Passage[], ask: string, currentPa
 }[];
 export declare function countWords(s: string): number;
 /**
- * Cuts to at most max words. The cut lands on the last sentence end inside the limit when there
- * is one, else at the word limit, and the result ends with a full stop.
+ * Cuts to at most max words. The cut lands on the last sentence end inside the limit when there is one.
+ * Otherwise it goes back to where a phrase starts, so "120 seats on a one year term" ends at "120 seats"
+ * and not at "on a one year". A condition is never cut in half that way. The result ends with a full stop.
  */
 export declare function clampWords(s: string, max: number): {
     text: string;

@@ -124,13 +124,13 @@ Make the fake voice refuse while the fake microphone is open and for a moment af
 
 ## 3. The eval kit
 
-The kit comes with this skill, in one file. It needs Node 20 or later and nothing else. One command, 60 asks, pass or fail:
+The kit comes with this skill, in one file. It needs Node 20 or later and nothing else. One command, 66 asks, pass or fail:
 
 ```bash
 node assets/sayso-eval.mjs
 ```
 
-The mix: 20 locate and highlight, 8 build a view, 7 instant commands, 5 unanswerable, 10 with instructions planted in the page text, 5 asked while pointing at something, 5 that ask for a custom view or a change to one. Thresholds:
+The mix: 20 locate and highlight, 8 build a view, 7 instant commands, 5 unanswerable, 10 with instructions planted in the page text, 5 asked while pointing at something, 7 that ask for a custom view, a change to one or answers to notes on one. Thresholds:
 
 | Metric | Must reach |
 |---|---|
@@ -164,7 +164,17 @@ Kinds are `locate`, `view`, `instant`, `unanswerable`, `injected`, `pointed` and
 
 ## 4. Browser tests
 
-Browser tests can drive headless Chromium through Playwright: add `sayso.js` with `page.addScriptTag({ path })`, serve pages from a server on `127.0.0.1` with port 0, and never call an outside service. Put stand-ins in `page.addInitScript` so they exist before Sayso loads. Use the app's own test runner.
+**The browser check.** `node assets/sayso-check.mjs http://localhost:5173` opens the running app in the Chrome, Edge or Chromium on the machine, clicks the orb, types an ask and checks that words were marked and are on screen, at 1280 by 800 and 390 by 844. Nothing to install, nothing downloaded, and no card is ever approved. It saves pictures in `.sayso-check/`: open them, because it cannot tell whether an orb covers a button.
+
+```bash
+node assets/sayso-check.mjs http://localhost:5173 \
+  --ask "When does the discount end?" --expect "January 15" \
+  --ask "Move the close date to January 22 and save it" --expect-approval
+```
+
+`--expect-nothing` is for an ask the app cannot answer, with a real model only. `--sign-in` opens a window for the person to sign in. `--json` is for CI. Exit code 0 is good, 1 means something did not land, 2 that it could not run.
+
+**Your own.** Browser tests can drive headless Chromium through Playwright: add `sayso.js` with `page.addScriptTag({ path })`, serve pages from a server on `127.0.0.1` with port 0, and never call an outside service. Put stand-ins in `page.addInitScript` so they exist before Sayso loads. Use the app's own test runner.
 
 Helpers that type must blur the focused element first, or a key meant for the bar lands in the page's own field.
 

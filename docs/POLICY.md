@@ -166,7 +166,7 @@ spoken_approval: off
 ```
 
 ### `never`
-Default `[]`. Control ids or intents that are blocked outright. They are never shown to the model, and the gate blocks them even if a line names them anyway (rule `policy.never`). Give a dangerous control an intent such as `bulk-email` and one entry covers it.
+Default `[]`. Control ids or intents that are blocked outright. They are never shown to the model, and the gate blocks them even if a line names them anyway (rule `policy.never`). Give a dangerous control an intent such as `bulk-email` and one entry covers it. One entry is Sayso's own: `share_view` takes away the Share button on custom views.
 ```yaml
 never: [bulk-email, export-contacts]
 ```
@@ -184,7 +184,7 @@ model_hosts: [api.anthropic.com, '127.0.0.1:8787', on-device]
 Default `{ allow: [], block: [] }`, which means every site. Which sites Sayso runs on; see [Keys for the browser extension](#keys-for-the-browser-extension).
 
 ### `say_max_words`
-Default `14`. The longest spoken line, in words. A longer line is cut at the last sentence end inside the limit when there is one, otherwise at the limit, and always ends with a full stop. It must be 1 or more. Before the word cut, a line is also held to 600 characters.
+Default `14`. The longest spoken line, in words. The model is asked for two words fewer, because models run over. A longer line is cut at the last sentence end inside the limit when there is one, otherwise where its last phrase starts, or at the limit, and always ends with a full stop. It must be 1 or more. Before the word cut, a line is also held to 600 characters.
 ```yaml
 say_max_words: 20
 ```

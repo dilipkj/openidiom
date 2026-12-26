@@ -8,6 +8,7 @@ A Sayso server can also be a custom connector. A person adds one web address to 
 
 - **Ask in the chat.** "Open Northbeam. When does the Acme discount end?" Claude opens the app in the conversation, and Sayso goes to the page, highlights the words and says one line.
 - **Ask on the screen.** The orb is there, with typing, voice and pointing. The ask goes into the chat as the person's own message. Claude asks the person to allow that, or puts the text in the message box for them to send.
+- **Write notes on a custom view.** They point at rows, write beside them and press Send. The notes go into the chat as one message, and Claude changes the view or answers beside each note.
 - **Approve on the screen.** A change stops at the same approval card as anywhere else. Claude has no tool that answers it.
 - **Open a document.** "Open this contract in Sayso and show me the notice period." Claude hands over the text, and it opens in a reading page that can only be read and pointed at.
 
@@ -28,7 +29,7 @@ It needs a public `https` address, because Claude calls it from its own servers.
 SAYSO_CONNECTOR_DIR=./connector npx sayso-server    # answers at /mcp
 ```
 
-Once it is public, add `https://<your address>/mcp` in Claude under Settings, Connectors, as a custom connector, on the web or in the desktop app. Leave the sign-in fields empty.
+Once it is public, open [claude.ai/customize/connectors](https://claude.ai/customize/connectors), press **Add**, then **Add custom connector**, and enter `https://<your address>/mcp`. Choose **No sign-in**. In a new chat, press **+**, then **Connectors**, and switch it on: that is per chat. A free plan can hold one custom connector.
 
 ## Your own app
 
@@ -55,9 +56,9 @@ Once it is public, add `https://<your address>/mcp` in Claude under Settings, Co
 
 `connectDomains` lists the hosts your page calls. Everything else is blocked by the frame. `reader.html` in the same folder adds `open_document`; leave it out and the tool is gone.
 
-With a bundler, import `connect` from `@sayso/sdk/claude`. The link also has `canFullscreen`, `fullscreen`, `toggleFullscreen()` and `onChange(fn)`; an app draws its own full screen button. On an ordinary web page `connected` stays false and nothing else changes.
+With a bundler, import `connect` from `@sayso/sdk/claude`. The link also has `inside`, true when the page is in a frame that a chat may be holding, `context`, what the chat says about itself, such as its theme, and `canFullscreen`, `fullscreen`, `toggleFullscreen()` and `onChange(fn)`; an app draws its own full screen button. On an ordinary web page `connected` stays false and nothing else changes.
 
-In your own server, `@sayso/sdk/server` has the pieces: `createSaysoConnector({ app, reader, name, about, secret })` returns a handler, and `withConnector(rest, connector)` puts it in front of another one.
+In your own server, `@sayso/sdk/server` has the pieces: `createSaysoConnector({ app, reader, name, about, publicUrl, secret })` returns a handler, and `withConnector(rest, connector)` puts it in front of another one.
 
 ## What keeps it safe
 

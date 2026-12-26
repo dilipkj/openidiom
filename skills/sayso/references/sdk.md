@@ -163,9 +163,13 @@ Caps: 40 rows, 8 columns, 200 characters a cell. A row citing an unknown passage
 
 ### Custom views
 
-The code calls them slates. `slates: true`, or `{ mount, nav, components, look, store }`. The handle's `slates` has `saved`, `open`, `show(id)`, `close()`, `save(title?)`, `remove(id)`, `undo()`, `refresh()`, `on(fn)`, and is `null` when they are off. `showView` is not called while slates are on.
+The code calls them slates. `slates: true`, or `{ mount, nav, components, look, store, share }`. The handle's `slates` has `saved`, `open`, `show(id)`, `close()`, `save(title?)`, `rename(id, title)`, `copy(id)`, `move(id, by)`, `remove(id)`, `restore(id)`, `undo()`, `refresh()`, `addNote(text, { block, row })`, `removeNote(id)`, `sendNotes()`, `share()`, `linkOf(id)`, `stopSharing(id)`, `on(fn)`, and is `null` when they are off. `showView` is not called while slates are on.
 
 A component is `(view, { open }) => Element | null`. `view` has `kind`, `title`, `columns` (`{ name, type: 'date' | 'amount' | 'text' }`), `rows` (`{ chunk, page, state?, cells: [{ text, was? }] }`), `groups` (`{ name, rows }`), `total?` (`{ column, text }`) and `roles` (`when`, `title`, `value`: column indexes, or -1). `open(row)` closes the slate and shows the row's source. Draw `was` beside a changed value, and return `null` for a block with a `state` or groups you do not draw. Set text with `textContent`.
+
+**Notes.** The person presses Add a note, clicks rows or headings, writes, and sends them as one ask. The answers come back beside each note, with a link to the source. Up to 30 notes a view, 280 characters each, 12 at a time.
+
+**Sharing.** `share: { endpoint, token? }` names a Sayso server started with `SAYSO_SHARES=true`, its data folder on a volume, and the app's address in `SAYSO_ALLOWED_ORIGINS`. The person makes the link, picks how long it works and can turn it off; notes from whoever has it come back into the view. The copy is locked with a key that stays in the link, so the server cannot read it, and everyone who has the link can.
 
 Row states: `gone` (its passage is no longer there), `check` (it was reworded), `old` (its page could not be read), `hidden` (the policy keeps it from this person; its cells are empty).
 

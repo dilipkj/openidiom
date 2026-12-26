@@ -158,6 +158,9 @@ Every action decision carries one of these ids. The trail and the evals key on t
 | `say.ok` | Cleaned and cut to `say_max_words` | allow |
 | `view.empty` | Nothing to show after normalizing | block |
 | `view.ok` | | allow |
+| `slate.off`, `slate.empty` | Custom views are off, or nothing was left after checking | block |
+| `slate.notes` | The ask carries notes on a custom view, so it may only change that view, say a line or keep a finding | block |
+| `slate.ok`, `slate.changed` | | allow |
 
 An implied move (a pointer or control on another page) is checked against the navigation rules first, so a refused move blocks the line with `nav.blocked`. Behind the proxy, a line the server blocks arrives as a `_blocked` marker and is logged as `server.<rule>`.
 
@@ -174,5 +177,7 @@ An implied move (a pointer or control on another page) is checked against the na
 **Keep a page out of every prompt.** `never_read: [billing, "/admin/*"]`.
 
 **Block a dangerous control outright.** Give it an intent such as `bulk-email` and add `never: [bulk-email]`.
+
+**No sharing.** `never: [share_view]` takes the Share button off custom views, for everyone or in one role.
 
 **Prove the trail.** `trail.quote_text: false` (the default) and ship entries off the device as they are written (see the trail section of SKILL.md).
