@@ -41639,7 +41639,7 @@ function createOpenIdiomConnector(opts) {
         return {
           protocolVersion: PROTOCOLS.find((p) => p === wanted) ?? PROTOCOLS[0],
           capabilities: { tools: {}, resources: {}, extensions: { [UI]: { mimeTypes: [HTML] } } },
-          serverInfo: { name: "openidiom", title: "Open Idiom", version: opts.version ?? "0.1.0" },
+          serverInfo: { name: "openidiom", title: "Open Idiom", version: opts.version ?? "0.1.1" },
           instructions: INSTRUCTIONS
         };
       }
@@ -42673,6 +42673,7 @@ var TYPES = {
   ".ico": "image/x-icon",
   ".woff2": "font/woff2",
   ".txt": "text/plain; charset=utf-8",
+  ".xml": "application/xml; charset=utf-8",
   ".webmanifest": "application/manifest+json",
   ".zip": "application/zip"
 };

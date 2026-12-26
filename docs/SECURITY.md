@@ -66,6 +66,7 @@ A model that read something private could try to send it somewhere: fill a messa
 - The button says what it does ("Save changes", "Delete deal"), and a click-only card looks different.
 - Declining, asking something else or stopping puts back every field Open Idiom filled for that card. If one cannot be put back, Open Idiom says so. Each is in the trail as `reverted`.
 - A spoken yes counts only while the talk key or button is held (`spoken_approval: push_to_talk`). Hands-free listening hears other people in the room, so it can decline but not approve unless the policy says `any`.
+- A yes counts only when the person gives it: a real press on the card, or a yes typed or said in the bar. A press, a key or a form that a script makes does nothing, and `decide(true)` and `ask('approve')` from page code are held and written to the trail with the rule `approval.by_code`. Code may still decline.
 - What Open Idiom cannot fix: a person approving something they did not read.
 
 ### The policy
@@ -122,7 +123,7 @@ What it does not:
 
 ### What Open Idiom does not protect against
 
-- A compromised host app. Open Idiom runs with the page's own privileges. Script that can run in the page can drive Open Idiom, read its trail, or skip it entirely.
+- A compromised host app. Open Idiom runs with the page's own privileges. Script that can run in the page cannot press Approve, but it can loosen the policy, read the trail, or skip Open Idiom and call your app itself. For money and deletes, have your server check the change on its own.
 - The model provider's own handling of what it receives. Choose the provider and its data terms deliberately; `model_hosts` enforces the choice.
 - Speech recognition errors. This is why money and deletes take a click.
 - Abuse of the free allowance beyond its caps. The caps (per install, per network and a daily spend cap for the whole service) limit cost; they are not an access control.

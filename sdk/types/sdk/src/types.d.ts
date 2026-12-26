@@ -4,7 +4,7 @@
  * Every module in the SDK, the server, the extension and the evals codes against this file.
  * Change it only by adding. See docs/ARCHITECTURE.md for the behaviour behind each type.
  */
-export declare const VERSION = "0.1.0";
+export declare const VERSION = "0.1.1";
 export interface PageInfo {
     /** Stable id the model may name in a go action. Letters, digits and hyphens. */
     id: string;
@@ -698,6 +698,8 @@ export interface Lines {
     approveAsk: string;
     /** {button} becomes the words on the approving button. */
     clickOnlyNote: string;
+    /** Said when code, and not the person, tried to approve. */
+    byCodeNote: string;
     /** Under a card a spoken or typed yes can approve. {button} works here too. */
     approveNote: string;
     /** The same when a spoken yes needs the talk key held, and when it is off. */
@@ -740,9 +742,14 @@ export interface OpenIdiomOptions {
     maxTokens?: number;
 }
 export interface OpenIdiom {
+    /**
+     * byCode: the words came from code and not from the person. They may decline an open card, never approve it.
+     * The handle that `init` returns always sets it: there, a yes counts only when it is typed or spoken in the bar.
+     */
     ask(text: string, opts?: {
         via?: 'typed' | 'voice';
         handsFree?: boolean;
+        byCode?: boolean;
     }): Promise<AskResult>;
     /** Run one action from outside the planner under the same gate, for example from a WebMCP tool. */
     perform(action: Action, opts?: {
@@ -750,8 +757,13 @@ export interface OpenIdiom {
     }): Promise<Decision>;
     /** The person pressed an asks control by hand. Shows the same approval card. */
     personPress(controlId: string): Promise<void>;
-    /** Only ever called from the person's own click or their own word. */
-    decide(approve: boolean, how: 'click' | 'word'): Promise<boolean>;
+    /**
+     * Only ever called from the person's own click or their own word. byCode: declines, and never approves.
+     * The handle that `init` returns always sets it, because its bar has the card and any script can reach the handle.
+     */
+    decide(approve: boolean, how: 'click' | 'word', opts?: {
+        byCode?: boolean;
+    }): Promise<boolean>;
     stop(): void;
     on<K extends keyof OpenIdiomEvents>(event: K, fn: (payload: OpenIdiomEvents[K]) => void): () => void;
     setPolicy(policy: PolicyInput): {

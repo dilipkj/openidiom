@@ -4,7 +4,7 @@ description: Add Open Idiom, the open-source show me layer, to a web app, a sing
 license: MIT
 compatibility: Works in Claude, ChatGPT and Codex. The SDK path needs a web app with a build step and Node 20 or later; the script path needs only a browser. Voice uses the browser's speech recognition and synthesis where they exist. Real answers need a model; demos run with no key.
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
   status: "preview"
 ---
 
@@ -103,7 +103,7 @@ Every line is checked before it runs, in the page and again on the server behind
 
 ## Approval rules
 
-- **Only the person approves.** `decide()` is reached only from the card's buttons or the person's own words matched locally (yes, approve, confirm, go ahead, do it; no, cancel, not now, never mind). "ok" and "sure" do not approve. Nothing the model writes reaches it, and nothing in the page text can.
+- **Only the person approves.** `decide()` is reached only from the card's buttons or the person's own words matched locally (yes, approve, confirm, go ahead, do it; no, cancel, not now, never mind). "ok" and "sure" do not approve. Nothing the model writes reaches it, nothing in the page text can, and a press, a key or a call made by a script does not count.
 - **Click only means click.** On a `clickOnly` card a spoken or typed yes is refused and the card says so. Voice can mishear; a click is deliberate.
 - **A spoken yes needs the talk key held.** Hands-free hears the whole room, so by default it can decline but not approve (`spoken_approval`).
 - **Decline puts the form back.** Every field Open Idiom filled for the card returns to its earlier value, on decline, on a new ask and on stop. The person's own edit stays. If a field cannot be put back, Open Idiom says so.

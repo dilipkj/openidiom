@@ -161,6 +161,11 @@ export declare class OpenIdiomBar {
     private shown;
     private card;
     private face;
+    /** Whether the ask being sent came from the person's own key or click. Read it while an `ask` event is handled. */
+    byHand: boolean;
+    /** The person has just pressed Enter in the ask box, or its send button. */
+    private pressed;
+    private tPressed;
     private answer;
     /** Where the person was when the card took the focus. */
     private cameFrom;
@@ -274,7 +279,8 @@ export declare class OpenIdiomBar {
     private build;
     /**
      * One press approves, except for what cannot be undone: that button is held down until it is full. A press
-     * that a screen reader or a switch makes has no length, so it counts as it is.
+     * that a screen reader or a switch makes has no length, so it counts as it is. A press that a script on the
+     * page makes is not the person's, and the browser marks it as such (isTrusted), so it does nothing.
      */
     private wireYes;
     /** On the shadow root, which outlives the bar on its host, so destroy() takes them off again. */

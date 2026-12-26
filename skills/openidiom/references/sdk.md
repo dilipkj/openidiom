@@ -102,7 +102,7 @@ Passages come from `[data-openidiom-passage]` elements when the page has them (t
 | `ask(text, { via? })` | Runs one ask, typed or voice. Always resolves with an `AskResult`; nothing throws out of it. A new ask stops the running one and drops any open approval card |
 | `perform(action, { via? })` | Runs one action from outside the planner under the same gate and trail, for example from a WebMCP tool. Resolves with the `Decision` |
 | `personPress(controlId)` | The person pressed an `asks` control by hand: the same card, marked "Please confirm" |
-| `decide(approve, how)` | `how` is `'click'` or `'word'`. Call it only from the person's own click or word. A word on a `clickOnly` card is refused |
+| `decide(approve, how)` | `how` is `'click'` or `'word'`. On the handle from `init` it only declines: `decide(true)` returns `false`, and so does a yes sent through `ask()`. With `createOpenIdiom` and your own card, call it only from the person's own click or word. A word on a `clickOnly` card is refused |
 | `stop()` | Stops the running ask and hushes speech |
 | `on(event, fn)` | Subscribes. Returns an unsubscribe function |
 | `setPolicy(policy)` | Returns `{ ok, errors }`. A policy with errors is not applied |
@@ -141,7 +141,7 @@ Passages come from `[data-openidiom-passage]` elements when the page has them (t
 
 ## 6. Lines the app speaks
 
-Override any of them with `lines`: `off`, `siteBlocked`, `nothingToRead`, `hostBlocked`, `noModel`, `allowanceOut`, `refused`, `failed`, `notFound`, `declined`, `approveAsk`, `clickOnlyNote`, `approveNote`, `approveNoteHold`, `approveNoteTyped`, `spokenHeld`, `spokenOff`, `offLimits`, `keptEdit`, `notRestored`, `changedNote`, `notReady`, `offline`, `goAsk`. Keep them short and plain; they are spoken.
+Override any of them with `lines`: `off`, `siteBlocked`, `nothingToRead`, `hostBlocked`, `noModel`, `allowanceOut`, `refused`, `failed`, `notFound`, `declined`, `approveAsk`, `clickOnlyNote`, `approveNote`, `byCodeNote`, `approveNoteHold`, `approveNoteTyped`, `spokenHeld`, `spokenOff`, `offLimits`, `keptEdit`, `notRestored`, `changedNote`, `notReady`, `offline`, `goAsk`. Keep them short and plain; they are spoken.
 
 ## 7. Views and findings
 

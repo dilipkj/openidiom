@@ -1,0 +1,2 @@
+/* Open Idiom SDK, MIT license. */
+var o="0.1.1",s=["go","fill","press","highlight","say","finding","ink","view"],a=["table","timeline","steps","checklist","numbers","bars","cards"],l=["table","timeline","cards","numbers","bars","list"],t=class extends Error{code;status;allowance;constructor(n,r,e){super(r),this.name="ProviderError",this.code=n,this.status=e?.status,this.allowance=e?.allowance}};export{o as a,s as b,a as c,l as d,t as e};

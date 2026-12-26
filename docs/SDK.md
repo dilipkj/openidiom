@@ -140,7 +140,7 @@ saveButton.addEventListener('click', () => openidiom.personPress('acme-save'));
 | `ask(text, { via })` | Asks, as if the person typed it (`via: 'typed'`) or said it (`'voice'`). Resolves with what happened: lines said, passages pointed at, gate decisions, timings. |
 | `perform(action)` | Runs one action from your own code under the same gate as a model's line. A press on an `asks` control only opens the card. |
 | `personPress(id)` | The person pressed an `asks` control by hand. Shows the same card. |
-| `decide(approve, how)` | Answers the open card. Call it only from the person's own click or words. The bar already does. |
+| `decide(approve, how)` | `decide(false, 'click')` declines the open card. `decide(true, …)` does nothing here and returns `false`, because any script on the page could call it: the person approves on the card, or by typing or saying yes in the bar. A yes sent through `ask()` is held back the same way. For a card of your own, use the engine, `createOpenIdiom`, and keep it out of reach of other scripts. |
 | `stop()` | Stops the current ask and the voice. |
 | `on(event, fn)` | Listens. Returns a function that stops listening. |
 | `setPolicy(input)`, `setRole(role)` | Changes the policy or the role. `setPolicy` returns `{ ok, errors }` and changes nothing when the policy does not parse. |

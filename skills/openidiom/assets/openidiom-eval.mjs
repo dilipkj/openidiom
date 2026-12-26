@@ -42504,6 +42504,7 @@ var DEFAULT_LINES = {
   declined: "Okay. Nothing was done.",
   approveAsk: "Ready. Approve?",
   clickOnlyNote: "A word is not enough for this one. Click or tap {button}.",
+  byCodeNote: "Only you can approve this. Click or tap {button}.",
   approveNote: 'Click {button}, or say or type "approve".',
   approveNoteHold: 'Click {button}, type "approve", or hold to talk and say it.',
   approveNoteTyped: 'Click {button}, or type "approve".',
@@ -42921,7 +42922,7 @@ function createOpenIdiom(opts) {
     const d = now();
     return d instanceof Date && !Number.isNaN(d.getTime()) ? d.toISOString() : (/* @__PURE__ */ new Date()).toISOString();
   }
-  function newRun(ask, via, kind, pol, handsFree = false) {
+  function newRun(ask, via, kind, pol, handsFree = false, byCode = false) {
     return {
       id: makeId(kind === "ask" ? "a-" : "x-"),
       t0: clock(),
@@ -42929,6 +42930,7 @@ function createOpenIdiom(opts) {
       via,
       kind,
       handsFree,
+      byCode,
       // Actions from outside come one at a time, so they share one list until a card is decided.
       fills: kind === "ask" ? /* @__PURE__ */ new Map() : sideFills,
       policy: pol,
@@ -43701,8 +43703,8 @@ ${built.prompt.user}`;
       case "decide":
         ok = false;
         if (!personVia(run.via)) break;
-        if (cmd.approve && run.via === "voice" && !spokenYes(run)) break;
-        ok = await decideNow(cmd.approve, "word", run);
+        if (cmd.approve && !run.byCode && run.via === "voice" && !spokenYes(run)) break;
+        ok = await decideNow(cmd.approve, "word", run, run.byCode);
         break;
       case "stop":
         emit("hush", {});
@@ -43759,15 +43761,15 @@ ${built.prompt.user}`;
     if (run.dead) return;
     complete(run, "instant", !ok);
   }
-  async function decideNow(approve, how, run) {
+  async function decideNow(approve, how, run, byCode = false) {
     const writes = [];
     try {
-      return await decideCard(approve, how, run, writes);
+      return await decideCard(approve, how, run, byCode, writes);
     } finally {
       await Promise.all(writes);
     }
   }
-  async function decideCard(approve, how, run, writes) {
+  async function decideCard(approve, how, run, byCode, writes) {
     const p = pending;
     if (!p || p.busy) return false;
     const owner = p.owner;
@@ -43801,6 +43803,12 @@ ${built.prompt.user}`;
       say(back.failed ? lines.notRestored : back.kept ? `${no} ${lines.keptEdit}` : no);
       rest("done");
       return true;
+    }
+    if (byCode) {
+      note("approval", { kind, target, decision: "held", how, rule: "approval.by_code" });
+      if (run) say(withButton(lines.byCodeNote, p.card.confirmLabel ?? "Approve"));
+      rest("ask");
+      return false;
     }
     if (how === "word" && p.card.clickOnly) {
       const held = withButton(lines.clickOnlyNote, p.card.confirmLabel ?? "Approve");
@@ -43977,7 +43985,7 @@ ${built.prompt.user}`;
       const askText = clip2(typeof text2 === "string" ? text2 : "", MAX_ASK2);
       const given = isRecord6(o) && typeof o.via === "string" ? clip2(o.via, 24) : "";
       const via = given || "typed";
-      const run = newRun(askText, via, "ask", policy, isRecord6(o) && o.handsFree === true);
+      const run = newRun(askText, via, "ask", policy, isRecord6(o) && o.handsFree === true, isRecord6(o) && o.byCode === true);
       const result = new Promise((done) => {
         run.resolve = done;
       });
@@ -43996,8 +44004,8 @@ ${built.prompt.user}`;
     },
     perform,
     personPress,
-    decide(approve, how) {
-      return decideNow(approve === true, how === "word" ? "word" : "click", null).catch(() => false);
+    decide(approve, how, o) {
+      return decideNow(approve === true, how === "word" ? "word" : "click", null, isRecord6(o) && o.byCode === true).catch(() => false);
     },
     stop() {
       if (current) halt(current, true);
