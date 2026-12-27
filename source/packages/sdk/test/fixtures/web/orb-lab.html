@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Idiom orb lab</title>
+<!--
+  All nine orb states side by side, with a button that sends the orb flying to a quote and back.
+
+  It loads the orb from .e2e/orb/orb.js at the repo root. The orb tests write that file. To build it by hand, from the repo root:
+    echo "export * from './packages/sdk/src/web/orb'; export * from './packages/sdk/src/web/tokens';" | npx esbuild --bundle --format=iife --global-name=OpenIdiomOrb --loader=ts --outfile=.e2e/orb/orb.js
+  Then open this file in a browser. Query options: ?size=44 for the pill size, ?theme=ocean, ?still=1 to freeze every orb.
+  Everything here is local: the Figtree file comes from node_modules, nothing is fetched from the network.
+-->
+<style>
+@font-face{font-family:"Figtree";font-weight:300 900;font-display:block;src:url("../../../../../node_modules/@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2") format("woff2")}
+*{box-sizing:border-box}
+html{background:#F3F4F6}
+body{margin:0;color:#14161F;font:400 15px/1.5 "Figtree",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,p{margin:0}
+button,select,input{font:inherit;color:inherit}
+main{max-width:1120px;margin:0 auto;padding:28px 24px 140px;display:flex;flex-direction:column;gap:22px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+h1{font-size:26px;letter-spacing:-.03em;line-height:1.15}
+.sub{font-size:14px;color:#555B6B;max-width:560px}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;font-size:14px}
+.controls label{display:flex;align-items:center;gap:8px;color:#2B2F3A}
+select{min-height:40px;padding:0 10px;border:1px solid #DDE0E6;border-radius:10px;background:#fff}
+input[type=range]{accent-color:var(--acc,#C2356F)}
+.btn{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid #14161F;background:#14161F;color:#fff;font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;color:#14161F}
+.btn:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc,#C2356F);outline-offset:2px}
+.grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.cell{display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px 14px 16px;border:1px solid #DDE0E6;border-radius:16px;background:#F3F4F6;text-align:center}
+.cell canvas{display:block}
+.name{font-weight:700;font-size:15px}
+.note{font-size:13px;color:#555B6B;line-height:1.4}
+.stage{display:flex;flex-direction:column;gap:14px;padding:20px 22px;border:1px solid #DDE0E6;border-radius:16px;background:#fff}
+.stage h2{font-size:16px}
+.quote{font-size:16px;color:#2B2F3A;max-width:620px}
+.quote span{border-radius:3px;transition:background-color .3s,box-shadow .3s}
+.quote span.on{background:rgba(255,181,74,.32);box-shadow:inset 0 -2px #FF7A59}
+.pill{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:5px 18px 5px 5px;border:1px solid #F3B9A6;border-radius:28px;background:#fff;box-shadow:0 1px 2px rgba(20,22,31,.07),0 16px 36px -16px rgba(20,22,31,.34);font-size:16px;color:#555B6B;white-space:nowrap}
+.pill canvas{display:block}
+#miss{margin:24px;padding:16px;border:1px solid #DDE0E6;border-radius:12px;background:#fff}
+#miss code{display:block;margin-top:8px;font-size:13px}
+@media (prefers-reduced-motion:reduce){.quote span{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Orb lab</h1>
+      <p class="sub">Every state of the orb at once. Each one runs live, the way it would in the pill. Landed, done and cannot replay their moment every few seconds.</p>
+    </div>
+    <div class="controls">
+      <label>Size <select id="size"><option>20</option><option>28</option><option>44</option><option>88</option><option selected>120</option><option>160</option><option>240</option></select></label>
+      <label>Theme <select id="theme"></select></label>
+      <label>Voice level <input id="level" type="range" min="0" max="100" value="70"></label>
+    </div>
+  </header>
+  <ol class="grid" id="grid"></ol>
+  <section class="stage" aria-labelledby="stage-h">
+    <h2 id="stage-h">Flight</h2>
+    <p class="quote">The Acme Corp renewal is worth <span id="target">$48,000</span> and closes on <span id="target2">January 15</span>.</p>
+    <div class="controls">
+      <button class="btn" id="fly" type="button">Fly to the quote</button>
+      <button class="btn ghost" id="retarget" type="button">Change course mid-air</button>
+    </div>
+  </section>
+</main>
+<div class="pill" id="pill"><canvas id="pill-orb" aria-hidden="true"></canvas><span>Ask me to show you something</span></div>
+
+<script src="../../../../../.e2e/orb/orb.js"></script>
+<script>
+(function () {
+  'use strict';
+  var kit = window.OpenIdiomOrb;
+  var q = new URLSearchParams(location.search);
+  if (!kit || !kit.OrbEngine) {
+    var miss = document.createElement('div');
+    miss.id = 'miss';
+    miss.textContent = 'The orb bundle is not built yet. From the repo root, run the orb tests once:';
+    var code = document.createElement('code');
+    code.textContent = 'npx vitest run packages/sdk/test/web-orb.test.ts';
+    miss.appendChild(code);
+    document.body.insertBefore(miss, document.body.firstChild);
+    return;
+  }
+
+  var STATES = [
+    ['idle', 'Idle', 'Resting. It turns slowly and breathes, so you know it is there.'],
+    ['listening', 'Listening', 'Your voice moves across the surface in waves, top to bottom.'],
+    ['thinking', 'Thinking', 'Dots bubble outward while it works out where to go.'],
+    ['going', 'Going', 'It leans and stretches toward the page, with the dots trailing behind.'],
+    ['landed', 'Landed', 'It squashes on arrival, settles and sends out a ripple.'],
+    ['speaking', 'Speaking', 'The middle bands swell once for every word.'],
+    ['ask', 'Needs your say-so', 'A third of the dots open into a ring and wait.'],
+    ['done', 'Done', 'One warm pulse, then back to rest.'],
+    ['cant', 'Cannot do that', 'It sags, greys and shakes once.']
+  ];
+  var REPLAY = { landed: 1900, done: 1800, cant: 2600 };
+  var themes = kit.THEMES;
+  var theme = themes[q.get('theme')] ? q.get('theme') : kit.DEFAULT_THEME;
+  var size = Number(q.get('size')) || 120;
+  var still = q.get('still') === '1';
+  var orbs = {};
+  var grid = document.getElementById('grid');
+
+  var sizeEl = document.getElementById('size');
+  if (![].some.call(sizeEl.options, function (o) { return Number(o.value) === size; })) {
+    var opt = document.createElement('option');
+    opt.textContent = String(size);
+    sizeEl.appendChild(opt);
+  }
+  sizeEl.value = String(size);
+  var themeEl = document.getElementById('theme');
+  Object.keys(themes).forEach(function (id) {
+    var o = document.createElement('option');
+    o.value = id;
+    o.textContent = themes[id].name;
+    themeEl.appendChild(o);
+  });
+  themeEl.value = theme;
+  kit.applyTheme(document.documentElement, theme);
+  document.documentElement.style.setProperty('--acc', themes[theme].accent);
+
+  STATES.forEach(function (s) {
+    var li = document.createElement('li');
+    li.className = 'cell';
+    li.dataset.state = s[0];
+    var canvas = document.createElement('canvas');
+    canvas.setAttribute('aria-hidden', 'true');
+    var name = document.createElement('span');
+    name.className = 'name';
+    name.textContent = s[1];
+    var note = document.createElement('span');
+    note.className = 'note';
+    note.textContent = s[2];
+    li.append(canvas, name, note);
+    grid.appendChild(li);
+    var engine = new kit.OrbEngine(canvas, { size: size, colors: themes[theme].stops, autoplay: !still });
+    engine.setState(s[0]);
+    if (still) engine.tick(900);
+    orbs[s[0]] = engine;
+    if (REPLAY[s[0]] && !still) setInterval(function () { engine.setState(s[0]); }, REPLAY[s[0]]);
+  });
+
+  // A voice is never steady: feed the listening orb a level that wavers around the slider.
+  var levelEl = document.getElementById('level');
+  if (!still) (function feed(t) {
+    var base = Number(levelEl.value) / 100;
+    orbs.listening.setLevel(base * (0.7 + 0.3 * Math.sin((t || 0) / 110)));
+    requestAnimationFrame(feed);
+  })();
+
+  sizeEl.addEventListener('change', function () {
+    var n = Number(sizeEl.value);
+    Object.keys(orbs).forEach(function (k) { orbs[k].resize(n); });
+  });
+  themeEl.addEventListener('change', function () {
+    var id = themeEl.value;
+    Object.keys(orbs).forEach(function (k) { orbs[k].setColors(themes[id].stops); });
+    pillOrb.setColors(themes[id].stops);
+    flight.setColors(themes[id].stops);
+    kit.applyTheme(document.documentElement, id);
+    document.documentElement.style.setProperty('--acc', themes[id].accent);
+  });
+
+  var pillOrb = new kit.OrbEngine(document.getElementById('pill-orb'), { size: 44, colors: themes[theme].stops });
+  var flight = new kit.OrbFlight({ colors: themes[theme].stops });
+  var target = document.getElementById('target');
+  var target2 = document.getElementById('target2');
+  function box(el) { var r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }
+  function lit(el) { target.classList.toggle('on', el === target); target2.classList.toggle('on', el === target2); }
+
+  function fly(retarget) {
+    lit(null);
+    pillOrb.setState('going');
+    var to = flight.fly(box(document.getElementById('pill-orb')), box(target));
+    var end = to;
+    if (retarget) {
+      end = new Promise(function (resolve) {
+        setTimeout(function () { flight.fly(box(document.getElementById('pill-orb')), box(target2)).then(resolve); }, 260);
+      });
+    }
+    return end.then(function () {
+      lit(retarget ? target2 : target);
+      pillOrb.setState('speaking');
+      setTimeout(function () { pillOrb.setState('idle'); }, 1600);
+    });
+  }
+  document.getElementById('fly').addEventListener('click', function () { fly(false); });
+  document.getElementById('retarget').addEventListener('click', function () { fly(true); });
+
+  window.lab = { kit: kit, orbs: orbs, pillOrb: pillOrb, flight: flight, fly: fly, states: STATES.map(function (s) { return s[0]; }) };
+})();
+</script>
+</body>
+</html>

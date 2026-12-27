@@ -1,0 +1,17 @@
+{
+  "name": "openidiom",
+  "version": "0.1.0",
+  "description": "Open Idiom SDK: show first, then explain. A voice-driven layer for any web app with a policy gate and an audit trail.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./providers": "./src/providers/index.ts",
+    "./web": "./src/web/index.ts",
+    "./claude": "./src/claude/index.ts",
+    "./agent": "./src/agent/index.ts"
+  },
+  "peerDependencies": { "@anthropic-ai/sdk": ">=1.0.0" },
+  "peerDependenciesMeta": { "@anthropic-ai/sdk": { "optional": true } }
+}

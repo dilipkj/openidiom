@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Idiom bar lab</title>
+<!--
+  A page that mounts OpenIdiomBar over a sample CRM, with a button for every method.
+
+  It loads the bar from .e2e/bar/bar.js at the repo root. The bar tests write that file. To build it by hand:
+    npx esbuild packages/sdk/src/web/bar.ts --bundle --format=iife --global-name=OpenIdiomBarKit --outfile=.e2e/bar/bar.js
+  Then open this file in a browser. Add ?panel=0 to hide the lab panel, ?pos=right for the corner position.
+  Everything here is local: the Figtree file comes from node_modules, nothing is fetched from the network.
+-->
+<style>
+@font-face{font-family:"Figtree";font-weight:300 900;font-display:block;src:url("../../../../../node_modules/@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2") format("woff2")}
+*{box-sizing:border-box}
+html{background:#F3F4F6}
+body{margin:0;color:#14161F;font:400 15px/1.5 "Figtree",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,p{margin:0}
+button,input,textarea{font:inherit;color:inherit}
+.app{display:flex;min-height:100vh}
+.side{flex:none;width:208px;padding:18px 12px;border-right:1px solid #DDE0E6;background:#FAFAFB;display:flex;flex-direction:column;gap:2px;font-size:14px}
+.brand{display:flex;align-items:center;gap:9px;padding:2px 10px 16px;font-weight:700;letter-spacing:-.02em;font-size:16px}
+.brand i{width:24px;height:24px;border-radius:7px;background:#1F2A44;color:#fff;font-size:12px;font-style:normal;display:grid;place-items:center}
+.side a{display:block;padding:8px 10px;border-radius:8px;color:#2B2F3A;text-decoration:none}
+.side a[aria-current]{background:#EDEEF2;color:#14161F;font-weight:700}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:12px;padding:12px 28px;border-bottom:1px solid #DDE0E6;background:#fff}
+.top input{flex:1 1 auto;max-width:320px;min-width:0;border:1px solid #DDE0E6;border-radius:8px;padding:7px 11px;font-size:14px;background:#fff}
+.who{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px;color:#555B6B;white-space:nowrap}
+.who i{width:26px;height:26px;border-radius:50%;background:#C2356F;color:#fff;font-size:10px;font-weight:700;font-style:normal;display:grid;place-items:center}
+.page{padding:26px 28px 220px;display:flex;flex-direction:column;gap:20px;max-width:1080px}
+.page h1{font-size:26px;letter-spacing:-.03em;line-height:1.15}
+.sub{font-size:14px;color:#555B6B}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.tile{background:#fff;border:1px solid #DDE0E6;border-radius:12px;padding:13px 15px}
+.tile b{display:block;font-size:22px;letter-spacing:-.02em}
+.tile span{font-size:12.5px;color:#555B6B}
+.tile em{font-style:normal;font-size:12.5px;color:#1E6B3F}
+.panel{background:#fff;border:1px solid #DDE0E6;border-radius:14px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:600;font-size:12px;color:#555B6B;padding:10px 14px;border-bottom:1px solid #DDE0E6;white-space:nowrap}
+td{padding:11px 14px;border-bottom:1px solid #EEF0F3;vertical-align:middle;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td small{display:block;font-size:12px;color:#555B6B}
+td b{font-weight:600}
+.num{text-align:right}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:#EEF0F3;color:#3B4150}
+.tag.neg{background:#FFEFD6;color:#8A4B00}.tag.prop{background:#E4ECFA;color:#1F4FA3}.tag.won{background:#E2F3E8;color:#1E6B3F}
+mark{background:rgba(255,181,74,.32);box-shadow:inset 0 -2px #FF7A59;color:inherit;border-radius:2px;padding:1px 2px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.box{background:#fff;border:1px solid #DDE0E6;border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.box h2{font-size:16px;letter-spacing:-.01em}
+.box p{font-size:14px;color:#2B2F3A}
+.box textarea,.box [contenteditable]{border:1px solid #DDE0E6;border-radius:8px;padding:8px 10px;min-height:64px;font-size:14px;background:#fff;resize:vertical}
+.rowb{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.rowb button,.rowb a{font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;border:1px solid #14161F;background:#14161F;color:#fff;text-decoration:none;cursor:pointer}
+.rowb a{background:transparent;color:#14161F}
+.feed{list-style:none;margin:0;padding:0;font-size:14px}
+.feed li{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid #EEF0F3}
+.feed li:last-child{border-bottom:0}
+.feed span{color:#555B6B;white-space:nowrap}
+
+#lab{position:fixed;top:10px;right:10px;z-index:1000;width:300px;max-width:calc(100vw - 20px);max-height:calc(100vh - 140px);overflow:auto;background:#14161F;color:#F3F4F6;border-radius:14px;font-size:12.5px;box-shadow:0 18px 40px -18px rgba(20,22,31,.5)}
+#lab[hidden]{display:none}
+#lab summary{padding:9px 12px;font-weight:700;cursor:pointer}
+#lab .in{padding:0 12px 12px;display:flex;flex-direction:column;gap:9px}
+#lab h3{margin:4px 0 0;font-size:11px;font-weight:600;color:#B9BECB}
+#lab .g{display:flex;flex-wrap:wrap;gap:5px}
+#lab button{border:1px solid #3B4150;background:#22252F;color:#F3F4F6;border-radius:7px;padding:4px 8px;font-size:12px;cursor:pointer}
+#lab button:hover{border-color:#B9BECB}
+#log{margin:0;padding:8px;background:#0C0D12;border-radius:8px;min-height:54px;max-height:132px;overflow:auto;font:11.5px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+#miss{position:fixed;inset:auto 16px 16px 16px;z-index:2000;background:#fff;border:1px solid #F3B9A6;border-radius:14px;padding:14px 16px;font-size:14px}
+#miss code{display:block;margin-top:6px;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+@media (max-width:720px){.side{display:none}.top,.page{padding-left:16px;padding-right:16px}.who span{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="side" aria-label="Northbeam">
+    <div class="brand"><i>N</i>Northbeam</div>
+    <a href="#home">Home</a><a href="#inbox">Inbox</a><a href="#contacts">Contacts</a><a href="#companies">Companies</a>
+    <a href="#deals" aria-current="page">Deals</a><a href="#reports">Reports</a>
+  </nav>
+  <div class="main">
+    <div class="top">
+      <input id="search" type="search" placeholder="Search deals, people" aria-label="Search the CRM">
+      <span class="who"><span>Jordan Lee</span><i>JL</i></span>
+    </div>
+    <main class="page">
+      <div><h1>Deals</h1><p class="sub">My open deals, sorted by close date. Sample data.</p></div>
+      <div class="tiles">
+        <div class="tile"><span>Open pipeline</span><b>$1.24M</b><em>Up 8% this month</em></div>
+        <div class="tile"><span>Won this quarter</span><b>$318K</b><em>62% of target</em></div>
+        <div class="tile"><span>Closing in 30 days</span><b>4 deals</b><em>$169K in all</em></div>
+      </div>
+      <div class="panel">
+        <table>
+          <thead><tr><th scope="col">Deal</th><th scope="col">Stage</th><th scope="col" class="num">Amount</th><th scope="col">Close date</th><th scope="col">Owner</th></tr></thead>
+          <tbody>
+            <tr><td><b>Northwind expansion</b><small>Northwind Traders</small></td><td><span class="tag neg">Negotiation</span></td><td class="num">$86,500</td><td>Jan 9</td><td>Maya R.</td></tr>
+            <tr><td><b>Acme Corp renewal</b><small>Acme Corp, 3 contacts</small></td><td><span class="tag prop">Proposal</span></td><td class="num"><mark id="quote">$48,000</mark></td><td id="due">Jan 15</td><td>Jordan L.</td></tr>
+            <tr><td><b>Globex pilot</b><small>Globex, inbound</small></td><td><span class="tag">Discovery</span></td><td class="num">$22,000</td><td>Feb 3</td><td>Maya R.</td></tr>
+            <tr><td><b>Initech seats add-on</b><small>Initech</small></td><td><span class="tag won">Closed won</span></td><td class="num">$12,400</td><td>Dec 12</td><td>Arun K.</td></tr>
+            <tr><td><b>Umbrella onboarding</b><small>Umbrella Health</small></td><td><span class="tag">Discovery</span></td><td class="num">$31,000</td><td>Feb 20</td><td>Jordan L.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="cols">
+        <div class="box">
+          <h2>Acme Corp renewal</h2>
+          <p>Dana Whitfield asked for a two-year term with the price held. Legal has the redlines and expects to return them this week.</p>
+          <textarea id="notes" aria-label="Deal notes" placeholder="Add a note"></textarea>
+          <div id="rich" contenteditable="true" aria-label="Rich note"></div>
+          <div class="rowb"><button id="save" type="button">Save note</button><a id="link" href="#deals">Open the proposal</a></div>
+        </div>
+        <div class="box">
+          <h2>Recent activity</h2>
+          <ul class="feed">
+            <li>Call logged with Dana Whitfield, Acme Corp<span>2h ago</span></li>
+            <li>Proposal sent for Acme Corp renewal<span>Yesterday</span></li>
+            <li>Initech seats add-on moved to Closed won<span>Dec 12</span></li>
+            <li>Northwind expansion moved to Negotiation<span>Dec 10</span></li>
+            <li>Globex pilot created from an inbound form<span>Dec 8</span></li>
+            <li>Umbrella onboarding discovery call booked<span>Dec 5</span></li>
+            <li>Quarterly review shared with the team<span>Dec 2</span></li>
+            <li>Acme Corp renewal opened<span>Nov 28</span></li>
+            <li>Northwind expansion proposal drafted<span>Nov 24</span></li>
+            <li>Initech seats add-on quoted<span>Nov 20</span></li>
+            <li>Globex first contact<span>Nov 18</span></li>
+            <li>Pipeline cleaned up for the quarter<span>Nov 15</span></li>
+          </ul>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<details id="lab" open>
+  <summary>Bar lab</summary>
+  <div class="in">
+    <h3>State</h3><div class="g" id="g-state"></div>
+    <h3>Caption</h3>
+    <div class="g">
+      <button data-do="heardPart">heard, partial</button><button data-do="heardFinal">heard, final</button><button data-do="heardClear">heard, empty</button>
+      <button data-do="saySelf">say, paces itself</button><button data-do="sayWords">say, word()</button><button data-do="sayLong">say, long</button><button data-do="hush">hush</button>
+      <button data-do="level">setLevel 1</button>
+    </div>
+    <h3>Approval</h3>
+    <div class="g"><button data-do="cardOpenIdiom">by openidiom</button><button data-do="cardYou">by you</button><button data-do="cardClick">click only</button><button data-do="cardNote">change the note</button><button data-do="cardOff">null</button></div>
+    <h3>Findings and trail</h3>
+    <div class="g"><button data-do="finding">finding</button><button data-do="receipt">receipt</button><button data-do="trail">trail, one ask</button><button data-do="trailBlocked">trail, blocked</button></div>
+    <h3>Bar</h3>
+    <div class="g">
+      <button data-do="open">open(true)</button><button data-do="close">close</button><button data-do="history">setHistory</button><button data-do="historyOff">no history</button>
+      <button data-do="chips">setChips</button><button data-do="chipsOff">no chips</button><button data-do="status">status</button><button data-do="statusOff">no status</button>
+      <button data-do="meter">setMeter</button><button data-do="meterOff">meter null</button><button data-do="toggles">setToggles on</button><button data-do="togglesOff">setToggles off</button>
+      <button data-do="orbBox">orbBox</button>
+    </div>
+    <h3>Theme</h3><div class="g" id="g-theme"></div>
+    <h3>Mount</h3>
+    <div class="g"><button data-do="mountCenter">center</button><button data-do="mountRight">right</button><button data-do="mountBare">features off</button><button data-do="destroy">destroy</button></div>
+    <h3>Whole asks</h3>
+    <div class="g"><button data-do="demoAsk">a question</button><button data-do="demoAct">an action</button></div>
+    <h3>Events</h3><pre id="log" aria-live="off"></pre>
+  </div>
+</details>
+
+<script src="../../../../../.e2e/bar/bar.js"></script>
+<script>
+(function () {
+  'use strict';
+  var kit = window.OpenIdiomBarKit;
+  var q = new URLSearchParams(location.search);
+  var panel = document.getElementById('lab');
+  var logEl = document.getElementById('log');
+  if (q.get('panel') === '0') panel.hidden = true;
+  if (!kit || !kit.OpenIdiomBar) {
+    var miss = document.createElement('div');
+    miss.id = 'miss';
+    miss.textContent = 'The bar bundle is not built yet. From the repo root, run:';
+    var code = document.createElement('code');
+    code.textContent = 'npx esbuild packages/sdk/src/web/bar.ts --bundle --format=iife --global-name=OpenIdiomBarKit --outfile=.e2e/bar/bar.js';
+    miss.appendChild(code);
+    document.body.appendChild(miss);
+    return;
+  }
+
+  var CHIPS = ['What is the Acme renewal worth?', 'Which deals close this month?', 'Push Acme to the 30th', 'Show my pipeline as a table'];
+  var HISTORY = [
+    { ask: 'What is the Acme renewal worth?', said: 'Here. $48,000, closing January 15.' },
+    { ask: 'Who owns the Northwind deal?', said: 'Maya owns it. It is in negotiation.' },
+    { ask: 'Open reports', said: 'Opening Reports.' }
+  ];
+  var STATES = ['idle', 'listening', 'thinking', 'going', 'landed', 'speaking', 'ask', 'done', 'cant'];
+  var CARD = { id: 'c1', kind: 'control', target: 'deal-close-date', by: 'openidiom', title: 'Move the Acme Corp renewal close date', detail: 'From January 15 to January 30.', note: 'Click Approve, or say or type "approve".', clickOnly: false };
+  var host = null, bar = null, events = [], timers = [], seq = 0, findN = 0;
+
+  function log(name, payload) {
+    events.push([name, payload]);
+    logEl.textContent = events.slice(-12).map(function (e) { return e[0] + (e[1] === undefined ? '' : ' ' + JSON.stringify(e[1])); }).join('\n');
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+  function later(ms, fn) { timers.push(setTimeout(fn, ms)); }
+  function stopScripts() { timers.forEach(clearTimeout); timers = []; }
+  function entry(ask, type, ms, data) { return { v: 1, seq: ++seq, ts: new Date(0).toISOString(), ask: ask, type: type, ms: ms, data: data, prev: '0', hash: '0' }; }
+  function finding(receipt) {
+    findN++;
+    return receipt
+      ? { id: 'f' + findN, ask: 'a1', passage: 'D7', page: 'deals', claim: 'Close date moved from January 15 to January 30, approved by Jordan.', at: new Date(0).toISOString(), receipt: true }
+      : { id: 'f' + findN, ask: 'a1', passage: 'D' + (2 + findN), page: 'deals', claim: ['The Acme Corp renewal is worth $48,000 and closes on January 15.', 'Northwind expansion is in negotiation at $86,500.', 'Four deals close in the next 30 days, $169K in all.'][(findN - 1) % 3], at: new Date(0).toISOString() };
+  }
+  function trailOf(ask, blocked) {
+    var t = [
+      entry(ask, 'ask', 0, { actor: 'local', via: 'typed', text: 'What is the Acme renewal worth?', page: 'home' }),
+      entry(ask, 'read', 6, { pages: ['home', 'deals'], passages: 42, chars: 5180, withheld: { pages: 0, passages: 0, controls: 0 }, redacted: { email: 2 } }),
+      entry(ask, 'model', 9, { provider: 'anthropic', host: 'api.anthropic.com', model: 'claude-haiku-5-5', hop: 0, prompt_chars: 6420 }),
+      entry(ask, 'action', 412, { do: 'go', verdict: 'allow', rule: 'go.ok', target: 'deals' }),
+      entry(ask, 'action', 468, { do: 'highlight', verdict: 'allow', rule: 'quote.verified', target: 'D3' })
+    ];
+    if (blocked) t.push(entry(ask, 'action', 520, { do: 'highlight', verdict: 'block', rule: 'quote.not_found', target: 'D9' }), entry(ask, 'action', 541, { do: 'press', verdict: 'block', rule: 'policy.never', target: 'bulk-email' }));
+    t.push(entry(ask, 'action', 604, { do: 'say', verdict: 'allow', rule: 'say.ok', words: 5 }), entry(ask, 'action', 655, { do: 'finding', verdict: 'allow', rule: 'finding.ok', target: 'D3' }));
+    t.push(entry(ask, 'done', 1310, { stop: 'end', ms: 1310, first_highlight_ms: 468, hops: 1, verified: 1, blocked: blocked ? 2 : 0 }));
+    return t;
+  }
+  function sayWords(text, gap) {
+    var line = bar.say(text), n = text.split(/\s+/).length, i = 0;
+    (function next() {
+      if (i < n) { line.word(i++); later(gap || 210, next); } else line.done();
+    })();
+  }
+
+  function mount(opts) {
+    stopScripts();
+    if (bar) bar.destroy();
+    if (host) host.remove();
+    host = document.createElement('div');
+    host.id = 'openidiom-host';
+    document.body.appendChild(host);
+    var o = { chips: CHIPS };
+    if (q.get('pos') === 'right') o.position = 'right';
+    for (var k in opts || {}) o[k] = opts[k];
+    bar = new kit.OpenIdiomBar(host, o);
+    ['ask', 'stop', 'decide', 'mic', 'toggle', 'theme', 'open-trail', 'finding-open', 'look', 'view', 'replay', 'welcomed'].forEach(function (name) { bar.on(name, function (p) { log(name, p); }); });
+    lab.bar = bar; lab.host = host;
+    return bar;
+  }
+
+  var actions = {
+    heardPart: function () { bar.setState('listening'); bar.heard('What is the Acme', false); },
+    heardFinal: function () { bar.heard('What is the Acme renewal worth?', true); },
+    heardClear: function () { bar.heard('', true); },
+    saySelf: function () { bar.setState('speaking'); bar.say('Here. $48,000, closing January 15.'); },
+    sayWords: function () { bar.setState('speaking'); sayWords('Here. $48,000, closing January 15.'); },
+    sayLong: function () { bar.say('This is the closest passage by keyword match. No model is connected in this view, so Open Idiom is pointing without explaining what the words mean.'); },
+    hush: function () { bar.hush(); },
+    level: function () { bar.setLevel(1); },
+    cardOpenIdiom: function () { bar.approval(CARD); },
+    cardYou: function () { bar.approval(Object.assign({}, CARD, { by: 'you', title: 'Send the renewal proposal to Dana Whitfield', detail: 'To dana.whitfield@acme.example, with the two-year terms attached.' })); },
+    cardClick: function () { bar.approval(Object.assign({}, CARD, { clickOnly: true, title: 'Delete the Globex pilot', detail: 'The deal and its 4 notes are removed. This cannot be undone.', note: 'This one needs a click or tap.' })); },
+    cardNote: function () { bar.approval(Object.assign({}, CARD, { detail: 'From January 15 to January 31.', note: 'Updated. Check it before you approve.' })); },
+    cardOff: function () { bar.approval(null); },
+    finding: function () { bar.finding(finding(false)); },
+    receipt: function () { bar.finding(finding(true)); },
+    trail: function () { trailOf('ask-' + (++seq), false).forEach(function (e) { bar.trail(e); }); },
+    trailBlocked: function () { trailOf('ask-' + (++seq), true).forEach(function (e) { bar.trail(e); }); },
+    open: function () { bar.open(true); },
+    close: function () { bar.close(); },
+    history: function () { bar.setHistory(HISTORY); },
+    historyOff: function () { bar.setHistory([]); },
+    chips: function () { bar.setChips(CHIPS); },
+    chipsOff: function () { bar.setChips([]); },
+    status: function () { bar.status('First highlight in 0.47 s. 1 page move, 1 quote verified.'); },
+    statusOff: function () { bar.status(''); },
+    meter: function () { bar.setMeter('12 of 20 free asks left today'); },
+    meterOff: function () { bar.setMeter(null); },
+    toggles: function () { bar.setToggles({ handsFree: true, voice: true }); },
+    togglesOff: function () { bar.setToggles({ handsFree: false, voice: false }); },
+    orbBox: function () { log('orbBox', bar.orbBox()); },
+    mountCenter: function () { mount({ position: 'center' }); },
+    mountRight: function () { mount({ position: 'right' }); },
+    mountBare: function () { mount({ chips: [], features: { mic: false, handsFree: false, voice: false, themes: false, trail: false } }); },
+    destroy: function () { stopScripts(); if (bar) bar.destroy(); },
+    demoAsk: function () {
+      stopScripts(); bar.approval(null); bar.close();
+      var words = 'What is the Acme renewal worth?'.split(' '), ask = 'ask-' + (++seq);
+      bar.setState('listening');
+      words.forEach(function (w, i) { later(180 * i, function () { bar.heard(words.slice(0, i + 1).join(' '), false); }); });
+      later(180 * words.length, function () { bar.heard(words.join(' '), true); bar.setState('thinking'); trailOf(ask, false).slice(0, 3).forEach(function (e) { bar.trail(e); }); });
+      later(180 * words.length + 900, function () { bar.setState('going'); });
+      later(180 * words.length + 1500, function () { bar.setState('landed'); trailOf(ask, false).slice(3, 5).forEach(function (e) { bar.trail(e); }); });
+      later(180 * words.length + 2100, function () {
+        bar.setState('speaking'); sayWords('Here. $48,000, closing January 15.');
+        bar.finding(finding(false)); trailOf(ask, false).slice(5).forEach(function (e) { bar.trail(e); });
+        bar.status('First highlight in 0.47 s. 1 page move, 1 quote verified.');
+      });
+      later(180 * words.length + 3600, function () { bar.setState('idle'); bar.setHistory(HISTORY); });
+    },
+    demoAct: function () {
+      stopScripts(); bar.close();
+      bar.heard('Push Acme to the 30th', true); bar.setState('thinking');
+      later(800, function () { bar.setState('landed'); });
+      later(1300, function () { bar.approval(CARD); bar.say('Ready to move the close date. Approve?'); });
+    }
+  };
+
+  var lab = window.lab = {
+    kit: kit, bar: null, host: null, events: events, actions: actions, mount: mount, card: CARD, chips: CHIPS, history: HISTORY,
+    finding: finding, trailOf: trailOf, sayWords: sayWords,
+    panel: function (on) { panel.hidden = !on; }
+  };
+  mount();
+  lab.bar.on('decide', function (yes) {
+    bar.approval(null);
+    if (yes) { document.getElementById('due').textContent = 'Jan 30'; bar.setState('done'); bar.say('Done. Acme now closes January 30.'); bar.finding(finding(true)); }
+    else { bar.setState('idle'); bar.say('Left as it is.'); }
+    later(2600, function () { bar.setState('idle'); });
+  });
+
+  STATES.forEach(function (s) {
+    var b = document.createElement('button');
+    b.textContent = s;
+    b.addEventListener('click', function () { bar.setState(s); });
+    document.getElementById('g-state').appendChild(b);
+  });
+  Object.keys(kit.THEMES || { honey: 1 }).forEach(function (id) {
+    var b = document.createElement('button');
+    b.textContent = id;
+    b.addEventListener('click', function () { bar.setTheme(id); });
+    document.getElementById('g-theme').appendChild(b);
+  });
+  panel.addEventListener('click', function (e) {
+    var name = e.target && e.target.getAttribute && e.target.getAttribute('data-do');
+    if (name && actions[name]) actions[name]();
+  });
+})();
+</script>
+</body>
+</html>

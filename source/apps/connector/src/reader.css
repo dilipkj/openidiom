@@ -1,0 +1,209 @@
+/* The reading page. A quiet sheet: the words, and room for Open Idiom's highlight and margin notes. */
+@font-face {
+  font-family: "Figtree";
+  src: url("../../../node_modules/@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2") format("woff2");
+  font-weight: 300 900;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --ink: #14161f;
+  --ink-2: #2b2f3a;
+  --muted: #555b6b;
+  --paper: #ffffff;
+  --line: #e3e5ea;
+  --bone: #eceef2;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #f3f4f6;
+  --ink-2: #dcdfe6;
+  --muted: #a9afbd;
+  --paper: #1b1d27;
+  --line: #363a49;
+  --bone: #292c39;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --ink: #f3f4f6;
+    --ink-2: #dcdfe6;
+    --muted: #a9afbd;
+    --paper: #1b1d27;
+    --line: #363a49;
+    --bone: #292c39;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--paper);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink-2);
+  font: 400 17px/1.62 "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 4px 10px 4px 24px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.full {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.full[hidden] {
+  display: none;
+}
+
+.full:hover {
+  background: var(--bone);
+  color: var(--ink);
+}
+
+.full svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+.page {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 26px 24px calc(48px + var(--safe-bottom, 0px));
+  outline: none;
+  overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3 {
+  margin: 1.7em 0 0.45em;
+  color: var(--ink);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: 25px;
+}
+
+h2 {
+  font-size: 20px;
+}
+
+h3 {
+  font-size: 17px;
+}
+
+.page > :first-child {
+  margin-top: 0;
+}
+
+p,
+ul {
+  margin: 0 0 1em;
+}
+
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  position: relative;
+  margin: 0 0 0.45em;
+  padding-left: 26px;
+}
+
+li::before {
+  content: "\2022";
+  position: absolute;
+  left: 6px;
+  color: var(--muted);
+}
+
+li[data-mark]::before {
+  content: attr(data-mark);
+  left: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.waiting i {
+  display: block;
+  width: 100%;
+  height: 12px;
+  margin: 0 0 16px;
+  border-radius: 6px;
+  background: var(--bone);
+}
+
+.waiting i:nth-child(3n) {
+  width: 62%;
+  margin-bottom: 34px;
+}
+
+@media (max-width: 560px) {
+  .top {
+    padding-left: 16px;
+  }
+
+  .page {
+    padding-inline: 16px;
+  }
+}

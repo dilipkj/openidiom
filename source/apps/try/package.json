@@ -1,0 +1,7 @@
+{
+  "name": "@openidiom/try",
+  "private": true,
+  "version": "0.1.0",
+  "description": "The Open Idiom bookmarklet and the page that hands it out.",
+  "license": "MIT"
+}

@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Open Idiom settings</title>
+    <link rel="stylesheet" href="ui.css" />
+    <link rel="stylesheet" href="options.css" />
+    <script src="options.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to settings</a>
+    <header class="top">
+      <div class="top-in">
+        <span class="brand"><img src="icons/icon48.png" alt="" width="24" height="24" />Open Idiom settings</span>
+        <span class="muted small" id="version"></span>
+      </div>
+    </header>
+
+    <div class="layout">
+      <nav class="side" aria-label="Settings sections">
+        <a href="#model" data-section="model">Model</a>
+        <a href="#governance" data-section="governance">Governance</a>
+        <a href="#audit" data-section="audit">Audit</a>
+        <a href="#voice" data-section="voice">Voice</a>
+        <a href="#theme" data-section="theme">Theme</a>
+      </nav>
+
+      <main id="main">
+        <!-- Model -->
+        <section class="section" id="model" aria-labelledby="model-h" tabindex="-1">
+          <div class="section-head">
+            <h1 id="model-h">Model</h1>
+            <p class="lead">Pick where Open Idiom sends the page text it reads. Only what your rules let it read leaves this computer, and only to the place you pick here.</p>
+          </div>
+
+          <div class="note honey welcome" id="welcome" hidden>
+            <h2>Welcome to Open Idiom</h2>
+            <p id="welcome-text"></p>
+          </div>
+
+          <div class="status-line" id="model-status" role="status"></div>
+
+          <fieldset class="choices" id="choices">
+            <legend class="sr-only">Choose a model</legend>
+
+            <div class="choice" data-kind="allowance">
+              <label class="choice-head"><input type="radio" name="kind" value="allowance" /> <span>Free allowance</span></label>
+              <div class="choice-body">
+                <p class="hint" id="allowance-text"></p>
+                <div class="row" id="allowance-row">
+                  <span class="tag" id="allowance-meter" hidden></span>
+                  <button class="btn small" id="allowance-check" type="button">Check what is left</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="choice" data-kind="anthropic">
+              <label class="choice-head"><input type="radio" name="kind" value="anthropic" /> <span>Claude, with your key</span></label>
+              <div class="choice-body">
+                <div class="field">
+                  <label for="key-anthropic">Anthropic API key</label>
+                  <div class="row nowrap">
+                    <input id="key-anthropic" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key" />
+                    <button class="btn small" id="save-anthropic" type="button">Save key</button>
+                  </div>
+                  <p class="hint"><span id="keyhint-anthropic"></span> Sent only to <strong>api.anthropic.com</strong>.</p>
+                </div>
+                <div class="field">
+                  <label for="model-anthropic">Model</label>
+                  <input id="model-anthropic" type="text" list="list-anthropic" spellcheck="false" />
+                  <datalist id="list-anthropic"></datalist>
+                  <p class="hint">Claude Haiku is the default because the first line has to come fast.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="choice" data-kind="openai">
+              <label class="choice-head"><input type="radio" name="kind" value="openai" /> <span>OpenAI-compatible, with your key</span></label>
+              <div class="choice-body">
+                <div class="field">
+                  <label for="base-openai">Base URL</label>
+                  <input id="base-openai" type="url" spellcheck="false" placeholder="https://api.openai.com/v1" />
+                  <p class="hint">Any server that speaks the chat completions format, up to and including the version part.</p>
+                </div>
+                <div class="field">
+                  <label for="key-openai">API key</label>
+                  <div class="row nowrap">
+                    <input id="key-openai" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key, or leave empty for a local server" />
+                    <button class="btn small" id="save-openai" type="button">Save key</button>
+                  </div>
+                  <p class="hint"><span id="keyhint-openai"></span> Sent only to <strong id="host-openai"></strong>.</p>
+                </div>
+                <div class="field">
+                  <label for="model-openai">Model</label>
+                  <input id="model-openai" type="text" list="list-openai" spellcheck="false" />
+                  <datalist id="list-openai"></datalist>
+                </div>
+              </div>
+            </div>
+
+            <div class="choice" data-kind="gemini">
+              <label class="choice-head"><input type="radio" name="kind" value="gemini" /> <span>Gemini, with your key</span></label>
+              <div class="choice-body">
+                <div class="field">
+                  <label for="key-gemini">Gemini API key</label>
+                  <div class="row nowrap">
+                    <input id="key-gemini" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key" />
+                    <button class="btn small" id="save-gemini" type="button">Save key</button>
+                  </div>
+                  <p class="hint"><span id="keyhint-gemini"></span> Sent only to <strong>generativelanguage.googleapis.com</strong>.</p>
+                </div>
+                <div class="field">
+                  <label for="model-gemini">Model</label>
+                  <input id="model-gemini" type="text" list="list-gemini" spellcheck="false" />
+                  <datalist id="list-gemini"></datalist>
+                </div>
+              </div>
+            </div>
+
+            <div class="choice" data-kind="ondevice">
+              <label class="choice-head"><input type="radio" name="kind" value="ondevice" /> <span>On this computer</span> <span class="tag">Experimental</span></label>
+              <div class="choice-body">
+                <p class="hint">Chrome's built-in model. Nothing leaves this computer. It needs a recent Chrome with the model downloaded, and it is slower and less sure than the others.</p>
+              </div>
+            </div>
+
+            <div class="choice" data-kind="none">
+              <label class="choice-head"><input type="radio" name="kind" value="none" /> <span>No model</span></label>
+              <div class="choice-body">
+                <p class="hint">Open Idiom finds the closest passage on the page with a simple word match. Nothing leaves this computer, and it does not understand the question.</p>
+              </div>
+            </div>
+          </fieldset>
+
+          <div class="row">
+            <button class="btn primary" id="test" type="button">Test connection</button>
+            <span class="small" id="test-result" role="status"></span>
+          </div>
+
+          <details class="advanced">
+            <summary>Advanced</summary>
+            <div class="field">
+              <label for="allowance-url">Free allowance server</label>
+              <div class="row nowrap">
+                <input id="allowance-url" type="url" spellcheck="false" placeholder="https://allowance.example.com" />
+                <button class="btn small" id="save-allowance-url" type="button">Save</button>
+              </div>
+              <p class="hint" id="allowance-url-hint"></p>
+            </div>
+          </details>
+        </section>
+
+        <!-- Governance -->
+        <section class="section" id="governance" aria-labelledby="gov-h" tabindex="-1">
+          <div class="section-head">
+            <h1 id="gov-h">Governance</h1>
+            <p class="lead">The rules Open Idiom follows on every page. Open Idiom shows and tells in this version: it highlights, speaks one line, keeps findings and opens links on the same site. It never types, clicks a page's buttons or submits anything.</p>
+          </div>
+
+          <div class="note lockbox" id="locked" hidden>
+            <span class="tag lock">Set by your administrator</span>
+            <p>Your organization manages this policy. You can read it here, but it cannot be changed on this computer.</p>
+          </div>
+          <div id="policy-notes"></div>
+
+          <div class="card setting">
+            <div class="setting-text">
+              <label for="enabled">Open Idiom is on</label>
+              <p class="hint">Turn this off and Open Idiom reads nothing and sends nothing, on every site.</p>
+            </div>
+            <input class="switch" id="enabled" type="checkbox" role="switch" />
+          </div>
+
+          <div class="card">
+            <h2>Sites always allowed</h2>
+            <p class="hint">Open Idiom opens by itself on these sites. Everywhere else it waits for the toolbar button or the keyboard shortcut. Chrome asks you to allow each site.</p>
+            <ul class="sites" id="allowed-list"></ul>
+            <div class="row nowrap">
+              <label class="sr-only" for="allow-add">Site to always allow</label>
+              <input id="allow-add" type="url" spellcheck="false" placeholder="https://docs.example.com" />
+              <button class="btn small" id="allow-add-btn" type="button">Allow</button>
+            </div>
+            <p class="small" id="allow-result" role="status"></p>
+          </div>
+
+          <form class="card rules" id="rules">
+            <h2>Rules</h2>
+            <div class="field">
+              <label for="blocked">Sites where Open Idiom never runs</label>
+              <textarea id="blocked" rows="3" spellcheck="false" aria-describedby="blocked-hint"></textarea>
+              <p class="hint" id="blocked-hint">One per line, such as bank.example.com or *.example.org.</p>
+            </div>
+            <div class="field">
+              <label for="offlimits">Parts of a page Open Idiom never reads</label>
+              <textarea id="offlimits" rows="4" spellcheck="false" aria-describedby="offlimits-hint"></textarea>
+              <p class="hint" id="offlimits-hint">CSS selectors, one per line. Password fields and card fields are always on this list.</p>
+            </div>
+            <fieldset class="field masks">
+              <legend>Masked before anything leaves this computer</legend>
+              <label><input type="checkbox" name="mask" value="email" /> Email addresses</label>
+              <label><input type="checkbox" name="mask" value="phone" /> Phone numbers</label>
+              <label><input type="checkbox" name="mask" value="card" /> Card numbers</label>
+              <label><input type="checkbox" name="mask" value="ssn" /> Social security numbers</label>
+              <label><input type="checkbox" name="mask" value="secret" /> Things that look like keys and tokens</label>
+            </fieldset>
+            <fieldset class="field">
+              <legend>Links</legend>
+              <label class="inline"><input type="checkbox" id="same-origin" checked disabled /> Open links on the same site only</label>
+              <p class="hint">Always on in this version. Links to other sites, scripts, data and files are blocked.</p>
+              <label for="openidiom-words">Links that wait for your say-so</label>
+              <textarea id="openidiom-words" rows="2" spellcheck="false" aria-describedby="openidiom-words-hint"></textarea>
+              <p class="hint" id="openidiom-words-hint">Words matched against a link's name and address, separated by commas. A match shows a card and waits for your click.</p>
+            </fieldset>
+            <div class="row">
+              <button class="btn primary" id="rules-save" type="submit">Save rules</button>
+              <span class="small" id="rules-result" role="status"></span>
+            </div>
+          </form>
+
+          <div class="card">
+            <div class="editor-head">
+              <h2><label for="policy">Policy file</label></h2>
+              <span class="tag" id="policy-source"></span>
+            </div>
+            <p class="hint" id="policy-hint">Everything above, and more, as one file in YAML or JSON. Changes are checked as you type.</p>
+            <textarea id="policy" rows="18" spellcheck="false" aria-describedby="policy-check"></textarea>
+            <div class="check" id="policy-check" role="status" aria-live="polite"></div>
+            <div class="row">
+              <button class="btn primary" id="policy-save" type="button">Save policy</button>
+              <button class="btn" id="policy-reset" type="button">Use the built-in policy</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Audit -->
+        <section class="section" id="audit" aria-labelledby="audit-h" tabindex="-1">
+          <div class="section-head">
+            <h1 id="audit-h">Audit</h1>
+            <p class="lead">Every ask is written to a trail on this computer: what was read, what was sent and to which host, and every action with the rule that allowed or blocked it. Each entry is chained to the one before by a hash, so a change shows.</p>
+          </div>
+          <div class="card">
+            <div class="row">
+              <button class="btn" id="audit-verify" type="button">Verify the chain</button>
+              <span class="small" id="audit-verify-result" role="status"></span>
+            </div>
+            <p class="small muted" id="audit-count"></p>
+          </div>
+          <div class="card">
+            <h2>Export</h2>
+            <p class="hint">JSON Lines keeps every entry as written. OTLP JSON loads into tracing tools as one trace per ask.</p>
+            <div class="row">
+              <button class="btn" id="audit-jsonl" type="button">Export JSON Lines</button>
+              <button class="btn" id="audit-otlp" type="button">Export OTLP JSON</button>
+            </div>
+          </div>
+          <form class="card" id="retention">
+            <h2>Keeping</h2>
+            <div class="field narrow">
+              <label for="keep-days">Keep entries for this many days</label>
+              <input id="keep-days" type="number" min="1" max="3650" step="1" />
+            </div>
+            <label class="inline"><input type="checkbox" id="ask-text" /> Keep the words of each ask. Off keeps only a hash of them.</label>
+            <div class="row">
+              <button class="btn primary" id="retention-save" type="submit">Save</button>
+              <span class="small" id="retention-result" role="status"></span>
+            </div>
+          </form>
+          <div class="card danger-zone">
+            <h2>Clear</h2>
+            <div class="confirm" id="confirm-trail">
+              <button class="btn danger" data-step="ask" type="button">Clear the trail</button>
+              <div class="confirm-q" hidden>
+                <p>This deletes every trail entry on this computer. It cannot be undone. Export first if you may need it.</p>
+                <div class="row">
+                  <button class="btn danger" data-step="yes" type="button">Delete the trail</button>
+                  <button class="btn" data-step="no" type="button">Keep it</button>
+                </div>
+              </div>
+            </div>
+            <div class="confirm" id="confirm-kept">
+              <button class="btn danger" data-step="ask" type="button">Clear findings and views</button>
+              <div class="confirm-q" hidden>
+                <p>This deletes every finding and saved view. It cannot be undone.</p>
+                <div class="row">
+                  <button class="btn danger" data-step="yes" type="button">Delete them</button>
+                  <button class="btn" data-step="no" type="button">Keep them</button>
+                </div>
+              </div>
+            </div>
+            <p class="small" id="clear-result" role="status"></p>
+          </div>
+        </section>
+
+        <!-- Voice -->
+        <section class="section" id="voice" aria-labelledby="voice-h" tabindex="-1">
+          <div class="section-head">
+            <h1 id="voice-h">Voice</h1>
+            <p class="lead">Open Idiom says one short line out loud with Chrome's own voices. The words also show as a caption.</p>
+          </div>
+          <div class="card setting">
+            <div class="setting-text">
+              <label for="speak">Speak replies</label>
+              <p class="hint">Off shows the caption only.</p>
+            </div>
+            <input class="switch" id="speak" type="checkbox" role="switch" />
+          </div>
+          <div class="card">
+            <div class="field">
+              <label for="voice-name">Voice</label>
+              <select id="voice-name" aria-describedby="voice-hint"></select>
+              <p class="hint" id="voice-hint">A voice marked online sends each line to the company that runs it. A voice on this computer keeps it here.</p>
+            </div>
+            <div class="field">
+              <label for="rate">Speed <output id="rate-out" for="rate"></output></label>
+              <input id="rate" type="range" min="0.6" max="1.8" step="0.1" />
+            </div>
+            <div class="row">
+              <button class="btn" id="voice-test" type="button">Play a sample</button>
+            </div>
+          </div>
+          <div class="card">
+            <h2>Microphone</h2>
+            <p class="hint">You can ask out loud in the side panel. Chrome's speech recognition turns your voice into text, and Chrome may send the sound to Google to do that. Open Idiom only gets the text. The first time, Open Idiom asks for the microphone in a tab of its own.</p>
+            <div class="row">
+              <button class="btn" id="mic-setup" type="button">Set up the microphone</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Theme -->
+        <section class="section" id="theme" aria-labelledby="theme-h" tabindex="-1">
+          <div class="section-head">
+            <h1 id="theme-h">Theme</h1>
+            <p class="lead">The colors of the orb and the highlights on the page.</p>
+          </div>
+          <fieldset class="themes" id="themes">
+            <legend class="sr-only">Theme</legend>
+          </fieldset>
+        </section>
+
+        <footer class="foot small muted">
+          <p id="shortcuts"></p>
+          <p><button class="btn quiet small" id="change-shortcuts" type="button">Change keyboard shortcuts</button></p>
+        </footer>
+      </main>
+    </div>
+  </body>
+</html>

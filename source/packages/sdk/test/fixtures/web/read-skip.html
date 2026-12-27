@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Things that stay unread</title>
+<style>
+  body { margin: 0; padding: 32px; font: 16px/1.5 Inter, system-ui, sans-serif; color: #1f2328; background: #fff; }
+  .gone { display: none; }
+  .ghost { visibility: hidden; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .folded { content-visibility: hidden; }
+</style>
+<script>window.headScriptRan = 'HEAD-SCRIPT-SECRET';</script>
+</head>
+<body>
+<h1>Visible title</h1>
+<p>Visible one <span class="gone">DISPLAY-NONE-SECRET</span>and visible two.</p>
+<script>window.bodyScriptRan = 'BODY-SCRIPT-SECRET';</script>
+<style>.never::after { content: 'STYLE-SECRET'; }</style>
+<noscript>NOSCRIPT-SECRET</noscript>
+<template><p>TEMPLATE-SECRET</p></template>
+<p hidden>HIDDEN-ATTR-SECRET</p>
+<p aria-hidden="true">ARIA-HIDDEN-SECRET</p>
+<div inert><p>INERT-SECRET</p></div>
+<p class="ghost">VISIBILITY-SECRET <span style="visibility: visible">Visible child of a hidden parent.</span></p>
+<p>Visible three <span aria-hidden="true">ARIA-INLINE-SECRET</span>and visible four.</p>
+<form>
+  <label>Password <input type="password" value="PASSWORD-SECRET"></label>
+  <label>Notes <textarea>TEXTAREA-SECRET</textarea></label>
+  <select><option>OPTION-SECRET</option></select>
+  <input type="text" value="INPUT-SECRET">
+</form>
+<div class="private-notes"><p>OFFLIMITS-SECRET</p></div>
+<section data-openidiom="off"><p>OPENIDIOM-OFF-SECRET</p></section>
+<div data-openidiom-ui><p>OVERLAY-SECRET</p></div>
+<div class="sr-only">SR-ONLY-SECRET</div>
+<details><summary>Open me</summary><p>DETAILS-SECRET</p>DETAILS-TEXT-SECRET</details>
+<div class="folded"><p>CONTENT-VISIBILITY-SECRET</p></div>
+<svg width="120" height="20" role="img"><text x="0" y="15">SVG-SECRET</text></svg>
+<iframe srcdoc="<p>IFRAME-SECRET</p>" width="200" height="40" title="Frame"></iframe>
+<div id="host">LIGHT-DOM-SECRET</div>
+<script>document.getElementById('host').attachShadow({ mode: 'open' }).innerHTML = '<p>SHADOW-SECRET</p>';</script>
+<p>Visible five, at the end.</p>
+</body>
+</html>

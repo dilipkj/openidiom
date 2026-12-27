@@ -1,0 +1,9 @@
+{
+  "name": "@openidiom/check",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Opens an app in a real browser, asks Open Idiom something and checks that the answer lands.",
+  "license": "MIT",
+  "type": "module",
+  "exports": { ".": "./src/index.ts" }
+}

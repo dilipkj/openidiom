@@ -1,0 +1,54 @@
+# Open Idiom policy for Northbeam, the sample CRM in apps/sample-crm.
+# It is the "policy" block of fixtures/northbeam.json, written as YAML.
+#
+# Anything not written here keeps its default. docs/POLICY.md lists every key.
+# A policy that does not parse is never half applied: the app keeps its last
+# good policy, or Open Idiom stays off until the file is fixed.
+
+version: 1
+
+# The kill switch. false stops every ask before anything is read.
+enabled: true
+
+# act: Open Idiom may fill fields and press controls, and still stops for approval
+# wherever the rules below say so. show: it only points, speaks and navigates.
+mode: act
+
+# Pages Open Idiom may read: page ids, URL globs or '*'.
+may_read: [home, contacts, companies, deals, reports]
+
+# Never sent to a model and left out of the page map. Wins over may_read.
+# Billing holds Northbeam's own invoices and payment method.
+never_read: [billing]
+
+# Masked before any text leaves the page. Each masked character becomes a
+# bullet, so the text keeps its length and highlights still line up.
+redact: [card, ssn, secret]
+
+# Control ids or intents that stop at an approval card: "needs your say-so".
+# These replace the default list. A control that declares it asks still asks.
+needs_say_so: [change, send, delete]
+
+# A spoken or typed yes is refused here. The person has to press the button.
+click_only: [delete, pay, send, share]
+
+# Whether a spoken yes can approve the other cards. off: never. push_to_talk:
+# only while the person holds the talk key or button. any: hands-free too.
+spoken_approval: push_to_talk
+
+# Blocked outright, and never shown to the model: emailing every contact and
+# exporting the contact list.
+never: [bulk-email, export-contacts]
+
+# Where model calls may go. '*' allows any host. on-device allows the
+# browser's built-in model. Quote '*' so the file stays valid YAML.
+model_hosts: ['*']
+
+# Everything else keeps its default, for example:
+# say_max_words: 14
+# limits:
+#   highlights: 3
+#   hops: 2
+# trail:
+#   keep_days: 30
+#   quote_text: false

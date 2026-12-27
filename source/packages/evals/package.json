@@ -1,0 +1,10 @@
+{
+  "name": "@openidiom/evals",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Open Idiom eval kit: one command, 66 asks, pass or fail in CI.",
+  "license": "MIT",
+  "type": "module",
+  "bin": { "openidiom-eval": "./bin/openidiom-eval.mjs" },
+  "exports": { ".": "./src/index.ts" }
+}

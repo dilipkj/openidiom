@@ -1,0 +1,30 @@
+{
+  "app": "Replace this with one line about your app",
+  "today": "December 25, 2026",
+  "pages": [
+    {
+      "id": "home",
+      "name": "Home",
+      "about": "What needs attention today.",
+      "prefix": "H",
+      "sections": [{ "heading": "Today", "passages": ["Two invoices are due this week.", "The team meets on Monday at 10 am."] }]
+    },
+    {
+      "id": "invoices",
+      "name": "Invoices",
+      "about": "Invoices with their amount and due date.",
+      "aliases": ["bills"],
+      "prefix": "I",
+      "sections": [
+        {
+          "heading": "Open invoices",
+          "passages": ["Paper supplies. $240. Due December 29, 2026.", "Studio rent. $1,800. Due December 31, 2026."]
+        }
+      ]
+    }
+  ],
+  "controls": [
+    { "id": "rent-pay", "page": "invoices", "kind": "button", "label": "Pay studio rent", "about": "Pays the rent invoice.", "intent": "pay", "risk": "clickOnly" }
+  ],
+  "policy": { "version": 1, "enabled": true, "mode": "act", "click_only": ["pay"], "model_hosts": ["*"] }
+}

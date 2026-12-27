@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Open Idiom</title>
+    <link rel="stylesheet" href="ui.css" />
+    <link rel="stylesheet" href="sidepanel.css" />
+    <script src="sidepanel.js" defer></script>
+  </head>
+  <body>
+    <header class="top">
+      <span class="brand"><img src="icons/icon48.png" alt="" width="24" height="24" />Open Idiom</span>
+      <span class="meter" id="meter" hidden></span>
+      <button class="btn quiet small" id="open-options" type="button">Settings</button>
+    </header>
+
+    <main>
+      <section class="card here" id="here" aria-labelledby="here-title">
+        <div class="here-head">
+          <h2 id="here-title">This page</h2>
+          <span class="tag" id="here-tag"></span>
+        </div>
+        <p class="site small muted" id="here-site"></p>
+        <p id="here-text"></p>
+        <div class="row" id="here-actions"></div>
+      </section>
+
+      <section class="card say-so" id="card" role="alertdialog" aria-labelledby="card-title" aria-describedby="card-detail card-note" hidden>
+        <p class="eyebrow">Needs your say-so</p>
+        <h2 id="card-title"></h2>
+        <p class="small muted" id="card-detail"></p>
+        <p class="small" id="card-note"></p>
+        <div class="row">
+          <button class="btn" id="decline" type="button">Not now</button>
+          <button class="btn primary" id="approve" type="button">Approve</button>
+        </div>
+      </section>
+
+      <section class="card ask-card" aria-label="Ask Open Idiom">
+        <p class="caption" id="caption" aria-live="polite"></p>
+        <p class="heard small muted" id="heard" aria-live="polite"></p>
+        <form class="ask" id="ask" autocomplete="off">
+          <label class="sr-only" for="ask-box">Ask about this page</label>
+          <input id="ask-box" type="text" maxlength="400" placeholder="Ask about this page" />
+          <button class="btn primary" id="send" type="submit">Ask</button>
+        </form>
+        <div class="row voice">
+          <button class="btn mic" id="mic" type="button" aria-pressed="false" aria-describedby="mic-help">
+            <span class="dot" aria-hidden="true"></span><span id="mic-label">Hold to talk</span>
+          </button>
+          <label class="toggle"><input class="switch" id="handsfree" type="checkbox" role="switch" /> Hands-free</label>
+          <button class="btn quiet small" id="stop" type="button">Stop</button>
+        </div>
+        <p class="small muted" id="mic-help">Hold the button, or press and hold Space on it, while you speak.</p>
+        <p class="note small" id="mic-note" role="status" hidden></p>
+        <p class="small muted model-line" id="model-line"></p>
+      </section>
+
+      <div class="tabs" role="tablist" aria-label="What Open Idiom kept">
+        <button role="tab" id="tab-trail" aria-controls="pane-trail" aria-selected="true" type="button">Trail</button>
+        <button role="tab" id="tab-findings" aria-controls="pane-findings" aria-selected="false" tabindex="-1" type="button">Findings</button>
+        <button role="tab" id="tab-views" aria-controls="pane-views" aria-selected="false" tabindex="-1" type="button">Views</button>
+      </div>
+
+      <section class="pane" id="pane-trail" role="tabpanel" aria-labelledby="tab-trail" tabindex="0">
+        <div class="row tools">
+          <button class="btn small" id="verify" type="button">Verify chain</button>
+          <button class="btn small" id="export-jsonl" type="button">Export JSON Lines</button>
+          <button class="btn small" id="export-otlp" type="button">Export OTLP</button>
+        </div>
+        <p class="small" id="verify-result" role="status"></p>
+        <ol class="asks" id="trail"></ol>
+      </section>
+
+      <section class="pane" id="pane-findings" role="tabpanel" aria-labelledby="tab-findings" tabindex="0" hidden>
+        <ol class="kept" id="findings"></ol>
+      </section>
+
+      <section class="pane" id="pane-views" role="tabpanel" aria-labelledby="tab-views" tabindex="0" hidden>
+        <ol class="kept" id="views"></ol>
+      </section>
+    </main>
+  </body>
+</html>

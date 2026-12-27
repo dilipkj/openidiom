@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Larkspur account</title>
+<style>.gone{display:none}.ghost{visibility:hidden}</style></head>
+<body>
+<header><nav>
+  <a href="/app.html">Account</a>
+  <a href="/billing.html">Billing</a>
+  <a href="/spa/reports" id="spa-link">Reports</a>
+  <button type="button" id="menu">Menu</button>
+</nav></header>
+<main id="view">
+  <h1>Account</h1>
+  <p>Your workspace is on the Starter plan. Invoices are sent on the first day of each month.</p>
+  <form id="profile" aria-label="Profile">
+    <label for="dn">Display name</label><input id="dn" name="display_name" value="Sam Rivera">
+    <label>Plan <select name="plan"><option>Starter</option><option>Team</option></select></label>
+    <label><input type="checkbox" name="digest"> Weekly digest</label>
+    <input type="password" name="pw" aria-label="Password" value="hunter2">
+    <input name="card" autocomplete="cc-number" aria-label="Card number" value="4242424242424242">
+    <input name="notes" placeholder="Notes for support" data-openidiom="off">
+    <input name="ro" aria-label="Account id" value="A-1" readonly>
+    <input name="unnamed_thing">
+    <input type="radio" name="tier" aria-label="Tier one">
+    <button type="submit">Save profile</button>
+    <button type="button" id="preview" data-openidiom-risk="runs">Preview</button>
+    <button type="button" id="del">Delete account</button>
+  </form>
+  <section><h2>Members</h2>
+    <button type="button" class="edit">Edit</button>
+    <button type="button" class="edit">Edit</button>
+    <a href="#" id="invite">Invite a member</a>
+    <button type="button" aria-pressed="false" id="mute">Mute alerts</button>
+    <div role="button" tabindex="0" id="fancy"><svg><title>Refresh list</title></svg></div>
+    <button type="button" class="gone">Hidden by display</button>
+    <button type="button" class="ghost">Hidden by visibility</button>
+    <button type="button" hidden>Hidden by attribute</button>
+    <button type="button"></button>
+  </section>
+  <div id="log" role="status"></div>
+</main>
+<script>
+  const log = document.getElementById('log');
+  const say = (t) => { log.textContent = (log.textContent + ' ' + t).trim(); };
+  document.getElementById('profile').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    say(`saved:${f.get('display_name')}:${f.get('plan')}:${f.get('digest') ? 'on' : 'off'}`);
+  });
+  document.getElementById('preview').addEventListener('click', () => say('previewed'));
+  document.getElementById('del').addEventListener('click', () => say('deleted'));
+  document.getElementById('invite').addEventListener('click', (e) => { e.preventDefault(); say('invited'); });
+  document.getElementById('mute').addEventListener('click', (e) => {
+    const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+    e.currentTarget.setAttribute('aria-pressed', String(on));
+    say(`mute:${on}`);
+  });
+  // A small router: the Reports link changes the address and the page in place.
+  document.getElementById('spa-link').addEventListener('click', (e) => {
+    e.preventDefault();
+    history.pushState({}, '', '/spa/reports');
+    document.title = 'Larkspur reports';
+    document.getElementById('view').innerHTML = '<h1>Reports</h1><p>The win rate this quarter is 41 percent, up from 36 percent.</p>';
+  });
+</script>
+</body>
+</html>

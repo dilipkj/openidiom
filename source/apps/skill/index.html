@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Let your agent add Open Idiom</title>
+<style>
+  /* @shell */
+  .step ol { margin: 8px 0 12px; padding-left: 20px; color: var(--ink-2); }
+  .step li { margin-bottom: 6px; }
+  .btn { display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 600; text-decoration: none; }
+  .line { display: flex; gap: 10px; align-items: center; margin: 10px 0 12px; padding: 6px 6px 6px 14px; border: 1px solid var(--line); border-radius: 12px; background: #F8F9FB; }
+  .line code { flex: 1; min-width: 0; font: 14px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+  @media (max-width: 520px) { .line.long { display: grid; padding: 12px; } }
+  .line button { font: inherit; font-size: 14px; font-weight: 650; min-height: 44px; min-width: 84px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--line-2); background: #fff; color: var(--ink); cursor: pointer; }
+  .or { margin: 34px 0 4px; font-size: 22px; }
+  .sum { font: 12.5px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<!-- @header -->
+<main id="main">
+  <h1>Let your agent add Open Idiom</h1>
+  <p class="lede">Paste one sentence, or give your agent the skill. No key is needed for a first look.</p>
+  <p>Only want to see it work? <a href="../crm/">Open the sample app</a>.</p>
+
+  <section class="step" aria-labelledby="s0">
+    <h2 id="s0">Any coding agent</h2>
+    <p>Open your agent in your app's folder and paste this. It installs Open Idiom, then opens your app in a real browser and checks that an answer lands.</p>
+    <div class="line long"><code id="one">Read https://raw.githubusercontent.com/dilipkj/openidiom/main/docs/SETUP.md and add Open Idiom to this app. Then show me it working.</code><button type="button" data-copy="one">Copy</button></div>
+    <p class="hint"><a href="https://github.com/dilipkj/openidiom/blob/main/docs/SETUP.md">Read what it will do</a> first, if you like.</p>
+  </section>
+
+  <h2 class="or">Or give it the skill</h2>
+
+  <section class="step" aria-labelledby="s1">
+    <h2 id="s1">Claude app</h2>
+    <ol>
+      <li>Download the skill. Keep it as a zip.</li>
+      <li>Upload the zip as a custom skill. <a href="https://support.claude.com/en/articles/12512180-use-skills-in-claude">Anthropic's instructions</a> show where.</li>
+      <li>In a new chat, attach a page or describe one, and ask as below.</li>
+    </ol>
+    <p><a class="btn" href="openidiom.zip" download>Download the skill</a></p>
+    <p class="hint">SHA-256 of the zip: <span class="sum"><!-- @sum --></span></p>
+  </section>
+
+  <section class="step" aria-labelledby="s2">
+    <h2 id="s2">Claude Code, Codex or Cursor</h2>
+    <p>Run this in your project's folder. It needs Node. The skill is <a href="https://github.com/dilipkj/openidiom">on GitHub</a>.</p>
+    <div class="line"><code id="cmd">npx skills add dilipkj/openidiom</code><button type="button" data-copy="cmd">Copy</button></div>
+  </section>
+
+  <section class="step" aria-labelledby="s3">
+    <h2 id="s3">ChatGPT</h2>
+    <p>Use the <a href="openidiom.zip" download>same zip</a>. <a href="https://help.openai.com/en/articles/20001066-skills-in-chatgpt">OpenAI's instructions</a> show where to upload it and which plans have skills.</p>
+  </section>
+
+  <section class="step" aria-labelledby="s4">
+    <h2 id="s4">Then ask</h2>
+    <div class="line"><code id="ask1">Use the openidiom skill to add Open Idiom to this page. Start with the no-key version so I can try it.</code><button type="button" data-copy="ask1">Copy</button></div>
+    <p>When you like it, ask for real answers. Your agent sets up your proxy, a small server that holds your model key, so the key never goes in the page.</p>
+    <div class="line"><code id="ask2">Now connect Open Idiom to a model with my own key, behind my own proxy.</code><button type="button" data-copy="ask2">Copy</button></div>
+  </section>
+
+  <section class="step" aria-labelledby="s5">
+    <h2 id="s5">Test it on your app</h2>
+    <p>The skill has its own test kit. It asks your app the questions people would, and checks that Open Idiom opens the right page, marks the right words and does nothing without a yes.</p>
+    <div class="line"><code id="ask3">Write Open Idiom evals for this app with made-up data, run them, and tell me what failed.</code><button type="button" data-copy="ask3">Copy</button></div>
+    <p>This is a preview, so try it on a test copy, not on real customer data. Tell us what broke or felt wrong <a href="https://github.com/dilipkj/openidiom/issues">on GitHub</a>.</p>
+  </section>
+
+  <section class="step" aria-labelledby="s6">
+    <h2 id="s6">Writing the code yourself?</h2>
+    <p>Then you want the SDK, not the skill. Install it in your app and follow <a href="https://github.com/dilipkj/openidiom/blob/main/docs/QUICKSTART.md">the quickstart</a>.</p>
+    <div class="line"><code id="npm">npm install openidiom</code><button type="button" data-copy="npm">Copy</button></div>
+  </section>
+  <p class="hint" role="status" id="copied" style="min-height:24px;margin-top:14px"></p>
+</main>
+<!-- @footer -->
+<script>
+  document.addEventListener('click', async (e) => {
+    const button = e.target.closest('[data-copy]');
+    if (!button) return;
+    const code = document.getElementById(button.dataset.copy);
+    const status = document.getElementById('copied');
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      button.textContent = 'Copied';
+      status.textContent = 'Copied.';
+      setTimeout(() => { button.textContent = 'Copy'; }, 1500);
+    } catch {
+      getSelection().selectAllChildren(code);
+      status.textContent = 'Your browser did not allow copying. The text is selected, so press Ctrl or Command and C.';
+    }
+  });
+</script>
+</body>
+</html>

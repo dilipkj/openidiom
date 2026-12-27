@@ -1,0 +1,8 @@
+{
+  "name": "@openidiom/connector-pages",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The pages Open Idiom opens inside a Claude chat: the sample app, and a reader for any text.",
+  "license": "MIT",
+  "type": "module"
+}

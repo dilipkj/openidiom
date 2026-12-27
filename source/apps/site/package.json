@@ -1,0 +1,12 @@
+{
+  "name": "@openidiom/site",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The Open Idiom product landing page. Static: one HTML file, one CSS file, one script bundle, one font.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "node ../../scripts/build-site.mjs",
+    "trail": "node tools/gen-trail.mjs"
+  }
+}

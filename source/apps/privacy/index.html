@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What the Open Idiom demo sends and keeps</title>
+<style>
+  /* @shell */
+  .facts { margin: 0; }
+  .facts div { padding: 14px 0; border-top: 1px solid var(--line); }
+  .facts div:first-child { border-top: 0; padding-top: 4px; }
+  .facts div:last-child { padding-bottom: 0; }
+  dt { font-weight: 650; }
+  dd { margin: 2px 0 0; color: var(--ink-2); }
+  code { font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: #ECEEF3; padding: 2px 6px; border-radius: 6px; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<!-- @header -->
+<main id="main">
+  <h1>What this demo sends and keeps</h1>
+  <p class="lede">This page covers the hosted demo: this address, its sample app and the bookmark you get here. An app that adds Open Idiom runs its own server and sets its own rules.</p>
+
+  <section class="step" aria-labelledby="p1">
+    <h2 id="p1">What leaves your browser</h2>
+    <dl class="facts">
+      <div><dt>With no model, or a model on your computer</dt><dd>What you type and the page text stay in your browser or on your machine.</dd></div>
+      <div><dt>With the hosted demo server</dt><dd>Your ask, the text of the page, the names and values of the controls Open Idiom found, and your last few asks go to this address, and from here to Anthropic, whose Claude model answers. On a site that is not this one, the bookmark tells you this and waits for your yes before it sends anything.</dd></div>
+      <div><dt>When Open Idiom speaks with the natural voice</dt><dd>The one line it says goes to this address and from here to ElevenLabs.</dd></div>
+      <div><dt>When you talk</dt><dd>Your browser turns speech into words. Some browsers send the sound to their maker to do that; Chrome may send it to Google. Turn on "Listen on device" in the settings, where your browser offers it, and the sound is turned into words on your computer or not at all. No sound reaches this server.</dd></div>
+      <div><dt>When you point at something</dt><dd>The words you pointed at go along with your ask, masked like the rest of the page.</dd></div>
+      <div><dt>When you share a custom view</dt><dd>Nothing is shared until you press Make a link. Then a copy of what is on screen comes here, locked in your browser with a key that stays in the link. This server cannot read it. Whoever has the link can. Notes that people write on it are locked the same way.</dd></div>
+      <div><dt>When you use Open Idiom inside Claude</dt><dd>What Claude asks for, the readable text of the page and the answers pass through this server, between Claude and the page open in your chat. A document you open there passes through too. Claude does the thinking on your own plan, under your own terms with Anthropic. The connector here has no sign-in, so use it only with the sample app and with documents you would show a stranger.</dd></div>
+    </dl>
+  </section>
+
+  <section class="step" aria-labelledby="p2">
+    <h2 id="p2">What is masked or never read</h2>
+    <p>Card numbers, US social security numbers and key-like secrets are masked in your browser before page text leaves it. Password and card fields are never read. Masking works on patterns, so it can miss things. Do not use the bookmark with the hosted demo server on a page you would not show a stranger.</p>
+  </section>
+
+  <section class="step" aria-labelledby="p3">
+    <h2 id="p3">What this server keeps</h2>
+    <dl class="facts">
+      <div><dt>Asks, page text, answers and spoken lines</dt><dd>Not stored and not logged. They pass through while the answer is made. The same goes for a document opened inside Claude.</dd></div>
+      <div><dt>A line per request</dt><dd>The time, the path, whether it worked, how long it took and how many tokens it used. No content, no address and no id.</dd></div>
+      <div><dt>Copies of custom views you share</dt><dd>The locked copy, the locked notes with the time each came, and the day the link ends. All of it is deleted when you turn the link off, or some time after its last day, when the next link is made here.</dd></div>
+      <div><dt>Counts for the free asks</dt><dd>How many asks an install id and a network address have used today. The address is stored only as a keyed hash whose key changes every day. Counts are deleted when the next day starts, in UTC.</dd></div>
+    </dl>
+    <p style="margin-top:14px">Railway hosts this server, and Anthropic and ElevenLabs receive what is described above. Each has its own terms: <a href="https://railway.com/legal/privacy">Railway</a>, <a href="https://www.anthropic.com/legal/privacy">Anthropic</a>, <a href="https://elevenlabs.io/privacy-policy">ElevenLabs</a>.</p>
+  </section>
+
+  <section class="step" aria-labelledby="p4">
+    <h2 id="p4">What stays in your browser</h2>
+    <dl class="facts">
+      <div><dt>The install id</dt><dd>A random value called <code>install</code> in the bookmark and <code>openidiom-try:install</code> or <code>northbeam:install</code> in this site's storage. It is made in your browser, is the same each time you visit, and says nothing about you. It is there to count your free asks. It goes to this server with a request for a free ask. Clear this site's data and make a new bookmark to get a new one.</dd></div>
+      <div><dt>Custom views and their links</dt><dd>Views you save, the notes on them, and the links you made, with the key in each. If you open a link that someone sent you, your notes and the name you gave stay in your browser too.</dd></div>
+      <div><dt>Your recent asks and the trail</dt><dd>Kept in the storage of the site you used Open Idiom on, so scripts on that site could read them. The trail is kept for 30 days. Clear that site's data to remove both.</dd></div>
+    </dl>
+  </section>
+
+  <p class="hint" style="margin-top:18px">Written December 25, 2026, from the server's own code. Questions go to the <a href="https://github.com/dilipkj/openidiom/issues">public repository</a>.</p>
+</main>
+<!-- @footer -->
+</body>
+</html>

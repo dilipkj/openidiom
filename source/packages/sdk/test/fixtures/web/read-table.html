@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sowing calendar</title>
+<style>
+  body { margin: 0; padding: 32px; font: 16px/1.5 Inter, system-ui, sans-serif; color: #1f2328; background: #fff; }
+  table { border-collapse: collapse; margin: 16px 0 28px; }
+  caption { text-align: left; color: #575c64; padding-bottom: 6px; }
+  th, td { border: 1px solid #d9dce1; padding: 6px 12px; text-align: left; }
+  td p { margin: 0; }
+  .grid { display: grid; gap: 4px; max-width: 520px; }
+  .grid [role="row"] { display: flex; gap: 12px; }
+  .grid [role="row"] > * { flex: 1; }
+</style>
+</head>
+<body>
+<h1>Sowing calendar</h1>
+<table>
+  <caption>When to sow and harvest on a small roof garden</caption>
+  <thead>
+    <tr><th>Plant</th><th>Sow</th><th>Harvest</th></tr>
+  </thead>
+  <tbody>
+    <tr id="tomato">
+      <td>Tomato</td>
+      <td>March</td>
+      <td>August</td>
+    </tr>
+    <tr><td>Runner <b>bean</b></td><td>May</td><td><a href="/beans">September</a></td></tr>
+    <tr><td><p>Garlic</p></td><td>October</td><td>July</td></tr>
+    <tr><td>Lettuce</td><td></td><td>All summer</td></tr>
+  </tbody>
+</table>
+<p>Each row of the calendar reads as one passage.</p>
+<div class="grid" role="table" aria-label="Hive checks">
+  <div role="row"><span role="columnheader">Hive</span><span role="columnheader">Checked</span><span role="columnheader">Notes</span></div>
+  <div role="row"><span role="cell">North</span><span role="cell">Monday</span><span role="cell">Queen seen, calm</span></div>
+</div>
+</body>
+</html>

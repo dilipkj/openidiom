@@ -1,0 +1,10 @@
+{
+  "type": "object",
+  "properties": {
+    "policy": {
+      "title": "Open Idiom policy",
+      "description": "The Open Idiom policy file as text, in JSON or the YAML subset described in the extension README. When set, it replaces the policy each person can edit, and the options page shows it as locked.",
+      "type": "string"
+    }
+  }
+}

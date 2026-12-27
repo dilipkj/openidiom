@@ -2,7 +2,7 @@
 
 Open Idiom reads an app's pages, sends some of that text to a model, and can fill fields and press buttons. This file says what it protects against, what it does not, what leaves the device, and how to report a problem.
 
-Open Idiom is built, not yet released, and has not had an outside security review. Read this as the design and its known limits, not as a guarantee.
+Open Idiom is a preview and has not had an outside security review. Read this as the design and its known limits, not as a guarantee.
 
 ## The short version
 
@@ -130,4 +130,4 @@ What it does not:
 
 ## Reporting a problem
 
-There is no private security contact yet. One will be added here before the first release. Until then, please do not post exploit details in public issues: open an issue that says only that you have a security report and how to reach you, and a maintainer will arrange a private channel.
+There is no private security contact yet. Please do not post exploit details in public issues: open an issue that says only that you have a security report and how to reach you, and a maintainer will arrange a private channel.

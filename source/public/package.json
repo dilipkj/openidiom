@@ -1,0 +1,34 @@
+{
+  "name": "openidiom",
+  "version": "0.1.1",
+  "description": "Ask a web app by typing, talking or pointing. It opens the right page, highlights the answer and waits for your say-so.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "repository": { "type": "git", "url": "git+https://github.com/dilipkj/openidiom.git" },
+  "homepage": "https://openidiom.com",
+  "keywords": ["voice", "voice-ui", "assistant", "copilot", "in-app-assistant", "ai", "llm", "claude", "highlight", "custom-views", "mcp", "sdk"],
+  "bugs": "https://github.com/dilipkj/openidiom/issues",
+  "engines": { "node": ">=20" },
+  "files": ["sdk", "docs", "skills/openidiom/assets", "skills/openidiom/references", "skills/openidiom/scripts"],
+  "exports": {
+    ".": { "types": "./sdk/types/sdk/src/index.d.ts", "default": "./sdk/index.js" },
+    "./web": { "types": "./sdk/types/sdk/src/web/index.d.ts", "default": "./sdk/web.js" },
+    "./providers": { "types": "./sdk/types/sdk/src/providers/index.d.ts", "default": "./sdk/providers.js" },
+    "./claude": { "types": "./sdk/types/sdk/src/claude/index.d.ts", "default": "./sdk/claude.js" },
+    "./agent": { "types": "./sdk/types/sdk/src/agent/index.d.ts", "default": "./sdk/agent.js" },
+    "./server": { "types": "./sdk/types/server/src/app.d.ts", "default": "./sdk/server.js" },
+    "./openidiom.js": "./skills/openidiom/assets/openidiom.js",
+    "./openidiom-claude.js": "./sdk/openidiom-claude.js",
+    "./openidiom-agent.js": "./sdk/openidiom-agent.js",
+    "./openidiom.policy.yaml": "./skills/openidiom/assets/openidiom.policy.yaml",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "openidiom-server": "sdk/bin/openidiom-server.js",
+    "openidiom-check": "sdk/bin/openidiom-check.js",
+    "openidiom-eval": "sdk/bin/openidiom-eval.js",
+    "openidiom-check-policy": "sdk/bin/openidiom-check-policy.js"
+  },
+  "dependencies": { "@anthropic-ai/sdk": "^1.22.0" }
+}

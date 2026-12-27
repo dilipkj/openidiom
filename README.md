@@ -107,12 +107,27 @@ To test your own app, [write a few asks for it](skills/openidiom/references/test
 
 **Tell me what happened.** [Open an issue](https://github.com/dilipkj/openidiom/issues/new) with what you asked, what you expected, what it did, and your browser and model. Leave out keys and real customer data.
 
+## Change it, or check it yourself
+
+Everything here is built from the code in [`source/`](source/README.md). To build it and run the tests:
+
+```
+cd source
+npm install
+npx playwright install chromium
+node scripts/build.mjs
+npx vitest run
+```
+
+The tests and the evals need no key. Start with [how the pieces fit](source/docs/ARCHITECTURE.md), then [how to build it](source/docs/BUILDING.md).
+
 ## What is here
 
 | Path | What it is |
 |---|---|
 | `sdk/` | The SDK as `openidiom`, with its types |
 | `docs/` | The guides |
+| [`source/`](source/README.md) | All the source: the SDK, the server, the evals, the browser check, the sample app, the Chrome extension, the site and the tests |
 | `skills/openidiom/SKILL.md` | The instructions your agent follows |
 | `skills/openidiom/references/` | Details on the SDK, the policy file, model providers, Claude artifacts and testing |
 | `skills/openidiom/assets/openidiom.js` | The whole SDK in one file, for a page with no build step |

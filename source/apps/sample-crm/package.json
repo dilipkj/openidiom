@@ -1,0 +1,11 @@
+{
+  "name": "@openidiom/sample-crm",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Northbeam, a fictional CRM with Open Idiom added. Demo, end-to-end target and eval fixture.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "node ../../scripts/build-sample.mjs"
+  }
+}

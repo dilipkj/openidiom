@@ -1,0 +1,7 @@
+{
+  "name": "@openidiom/view",
+  "private": true,
+  "version": "0.1.0",
+  "description": "The page a shared link to a custom view opens. The Open Idiom server carries it.",
+  "license": "MIT"
+}

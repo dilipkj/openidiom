@@ -1,0 +1,13 @@
+{
+  "name": "@openidiom/extension",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Open Idiom for Chrome: ask any page, and Open Idiom goes to the right page, highlights the words that answer, says one short line and keeps a cited finding.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "node ../../scripts/build-extension.mjs",
+    "build:zip": "node ../../scripts/build-extension.mjs --zip",
+    "icons": "node ../../scripts/build-extension.mjs --icons"
+  }
+}

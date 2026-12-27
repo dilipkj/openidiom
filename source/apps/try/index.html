@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Try Open Idiom on any page</title>
+<style>
+  /* @shell */
+  .num { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 13px; font-weight: 700; margin-right: 10px; vertical-align: 2px; }
+  .choices { display: grid; gap: 10px; margin-top: 12px; }
+  .choice { display: grid; grid-template-columns: 22px 1fr; gap: 4px 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+  .choice:has(input:checked) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+  .choice input[type=radio] { margin: 4px 0 0; accent-color: var(--ink); }
+  .choice b { font-weight: 650; }
+  .choice small { grid-column: 2; color: var(--muted); font-size: 14px; }
+  .more { grid-column: 2; display: none; gap: 8px; margin-top: 8px; }
+  .choice:has(input[type=radio]:checked) .more { display: grid; }
+  label.f { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+  input[type=text], input[type=url], select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid #C9CCD6; border-radius: 9px; background: #fff; width: 100%; }
+  .drag { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 14px; }
+  .bm { display: inline-flex; align-items: center; gap: 10px; padding: 12px 20px 12px 14px; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 650; text-decoration: none; cursor: grab; min-height: 44px; }
+  .bm::before { content: ""; width: 18px; height: 18px; background: var(--orb) center / 100% 100% no-repeat; }
+  ul { margin: 8px 0 0; padding-left: 20px; color: var(--ink-2); }
+  li { margin-bottom: 6px; }
+  code { font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: #ECEEF3; padding: 2px 6px; border-radius: 6px; }
+  .practice { display: grid; gap: 12px; margin-top: 12px; max-width: 420px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+  button { font: inherit; font-weight: 650; padding: 10px 16px; border-radius: 10px; border: 1px solid var(--ink); background: var(--ink); color: #fff; cursor: pointer; min-height: 44px; }
+  button.quiet { background: #fff; color: #A1123F; border-color: #E3B4C3; }
+  button.plain { background: #fff; color: var(--ink); border-color: #C9CCD6; padding: 7px 14px; min-height: 40px; justify-self: start; }
+  .byhand { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 16px; }
+  .byhand p { margin-bottom: 4px; }
+  ol { margin: 8px 0 12px; padding-left: 20px; color: var(--ink-2); }
+  textarea { font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink); padding: 9px 11px; border: 1px solid #C9CCD6; border-radius: 9px; width: 100%; }
+  .check { display: flex; gap: 10px; align-items: center; color: var(--ink-2); }
+  #saved { min-height: 24px; color: #0B6B3A; font-weight: 600; }
+  .note { color: var(--ink-2); font-size: 14px; }
+</style>
+</head>
+<body>
+<!-- @header -->
+<main id="main">
+  <h1>Try Open Idiom on any page</h1>
+  <p class="lede">One bookmark puts Open Idiom on the page you are looking at. Ask by typing or by voice. It highlights the answer where it is written, says one short line, and asks before it presses anything.</p>
+
+  <section class="step" aria-labelledby="s1">
+    <h2 id="s1"><span class="num">1</span>Choose what answers</h2>
+    <p>No key ever goes into the bookmark. A key stays on a server.<!-- hosted:privacy --></p>
+    <p class="note" id="hosted-note" hidden></p>
+    <div class="choices" role="radiogroup" aria-labelledby="s1">
+      <label class="choice"><input type="radio" name="mode" value="none" checked><b>No model</b>
+        <small>A keyword matcher finds and highlights the best passage. Good for a first look. It cannot act.</small></label>
+      <label class="choice"><input type="radio" name="mode" value="builtin"><b>Chrome's built-in model</b>
+        <small>Free, no key, and what you type stays on this computer. When you talk, Chrome may send the sound to Google to turn it into words. It is a small model, so answers are simpler and it can miss. Needs Chrome 148 or newer on a desktop.</small>
+        <span class="more"><span class="hint" id="nano" role="status" aria-live="polite">Checking this browser.</span>
+        <button type="button" class="plain" id="nano-get" hidden>Get the model ready</button></span></label>
+      <label class="choice"><input type="radio" name="mode" value="server"><b id="server-name">Your proxy</b>
+        <small id="server-about">A server you run, on this machine or another. It holds the model key and re-checks every action. What you ask and the text of the page go to it.</small>
+        <span class="more"><label class="f">Server address<input type="url" id="server" value="http://127.0.0.1:8787" spellcheck="false"></label></span></label>
+      <label class="choice"><input type="radio" name="mode" value="local"><b>A model running on this machine</b>
+        <small>Any OpenAI-compatible server on localhost, such as Ollama or LM Studio. What you type stays on this computer.</small>
+        <span class="more"><label class="f">Address<input type="url" id="base" value="http://localhost:11434/v1" spellcheck="false"></label>
+        <label class="f">Model<input type="text" id="model" placeholder="The model id your server lists" spellcheck="false"></label></span></label>
+    </div>
+    <label class="check" style="margin-top:14px"><input type="checkbox" id="show"> Only show. Never fill or press anything.</label>
+    <label class="check" id="voice-row" style="margin-top:10px" hidden><input type="checkbox" id="voice"> Natural voice. The one line Open Idiom says aloud goes to this address and to ElevenLabs.</label>
+  </section>
+
+  <section class="step" aria-labelledby="s2">
+    <h2 id="s2"><span class="num">2</span>Put this in your bookmarks bar</h2>
+    <div class="drag">
+      <a class="bm" id="bm" href="#" title="Drag me to the bookmarks bar">Open Idiom</a>
+      <span class="hint">Drag it onto the bookmarks bar, or press it to try Open Idiom on this page. Show the bar with Ctrl+Shift+B, or Cmd+Shift+B on a Mac.</span>
+    </div>
+    <div class="byhand">
+      <p><b>Dragging does not work?</b> Add it by hand:</p>
+      <ol>
+        <li><button type="button" class="plain" id="copy">Copy the bookmark</button> <span class="hint" id="copied" role="status" aria-live="polite"></span></li>
+        <li>Right-click an empty spot on the bookmarks bar and choose <b>Add page</b>.</li>
+        <li>Type <b>Open Idiom</b> as the name, paste into the URL box, and save.</li>
+      </ol>
+      <label class="f" id="code-row" hidden>Select all of this and copy it<textarea id="code" rows="3" readonly spellcheck="false"></textarea></label>
+    </div>
+    <p class="hint">Changed a choice in step 1? The bookmark keeps the old one, so add it again.</p>
+  </section>
+
+  <section class="step" aria-labelledby="s3">
+    <h2 id="s3"><span class="num">3</span>Open any page and press it</h2>
+    <ul>
+      <li>Press the bookmark once to start Open Idiom, and again to take it off the page.</li>
+      <li>Every button and switch Open Idiom finds waits for your say-so. Buttons that pay, delete, send or share need a click, never a spoken yes.</li>
+      <li>Password and card fields are never read or filled.</li>
+      <li>When Open Idiom is served from your own machine, Chrome may ask whether the page can reach it. That is the bookmark loading Open Idiom from there.</li>
+      <li>Open Idiom opens in the bottom right corner, ready to type in.</li>
+      <li>Many big sites block outside scripts, among them GitHub, Hacker News and MDN. A dark note in the corner says so, and the bookmark cannot work there.</li>
+      <li>With a server chosen, Open Idiom first says on each site where your ask and the page text would go, and waits for your yes.</li>
+    </ul>
+  </section>
+
+  <section class="step" aria-labelledby="s4">
+    <h2 id="s4"><span class="num">4</span>Or practise right here</h2>
+    <p data-openidiom="off">Click the Open Idiom button above instead of dragging it, then ask "what does the Team plan cost?" <span id="act-tip" hidden>You can also ask it to "change my plan to Team and save".</span></p>
+    <p>The Starter plan is free for one person. The Team plan costs $12 per person each month and adds shared views. The Company plan costs $30 per person each month and adds the audit trail export.</p>
+    <form class="practice" id="practice" aria-label="Account settings">
+      <label class="f">Display name<input type="text" name="display_name" value="Sam Rivera" autocomplete="off"></label>
+      <label class="f">Plan<select name="plan"><option>Starter</option><option>Team</option><option>Company</option></select></label>
+      <label class="check"><input type="checkbox" name="digest"> Send me the weekly digest</label>
+      <div class="row"><button type="submit">Save settings</button><button type="button" class="quiet" id="del">Delete account</button></div>
+      <div id="saved" role="status" aria-live="polite"></div>
+    </form>
+  </section>
+</main>
+<!-- @footer -->
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const bm = $('bm');
+  const base = new URL('openidiom-bookmarklet.js', location.href).href;
+  // Served from somewhere other than this machine: the same address is also the hosted demo server.
+  const hosted = /^https?:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+
+  // A random id that counts this browser's free asks on a server with the allowance. Never a secret.
+  let install = '';
+  try { install = localStorage.getItem('openidiom-try:install') || ''; } catch { /* Storage refused. */ }
+  if (!/^[A-Za-z0-9_-]{16,64}$/.test(install)) {
+    // getRandomValues, because randomUUID is missing on pages that are not served over https.
+    install = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+    try { localStorage.setItem('openidiom-try:install', install); } catch { /* It lasts until the page closes. */ }
+  }
+
+  const isHere = (url) => hosted && url === location.origin;
+
+  function config() {
+    const mode = document.querySelector('input[name=mode]:checked').value;
+    const cfg = {};
+    if (mode === 'builtin') cfg.builtin = true;
+    if (mode === 'server' && $('server').value.trim()) {
+      cfg.server = $('server').value.trim().replace(/\/+$/, '');
+      cfg.install = install;
+      if (isHere(cfg.server)) cfg.provider = 'Anthropic';
+    }
+    if (mode === 'local' && $('base').value.trim() && $('model').value.trim()) {
+      cfg.base = $('base').value.trim().replace(/\/+$/, '');
+      cfg.model = $('model').value.trim();
+    }
+    if ($('show').checked) cfg.show = true;
+    if (!$('voice-row').hidden && $('voice').checked) {
+      cfg.voice = location.origin;
+      cfg.install = install;
+    }
+    return cfg;
+  }
+
+  // The whole bookmark. It only sets the choices above and adds one script from this address.
+  function bookmark() {
+    const notice = 'This site blocks outside scripts, so the Open Idiom bookmark cannot run here. Try another site.';
+    const code = `(()=>{var w=window,s=w.__openidiomBookmarklet;if(s&&s.toggle){s.toggle();return}` +
+      `var n=function(){delete w.__openidiomBookmarklet;var d=document.createElement('div');d.textContent=${JSON.stringify(notice)};` +
+      `d.setAttribute('role','status');d.style.cssText='position:fixed;z-index:2147483647;right:16px;bottom:16px;max-width:320px;padding:12px 14px;border-radius:12px;background:#14161F;color:#fff;font:14px/1.4 system-ui,sans-serif';` +
+      `document.body.appendChild(d);setTimeout(function(){d.remove()},7000)};` +
+      `try{w.__openidiomBookmarklet={config:${JSON.stringify(config())}};var e=document.createElement('script');e.src=${JSON.stringify(base)};e.onerror=n;document.documentElement.appendChild(e)}catch(x){n()}})()`;
+    return 'javascript:' + encodeURIComponent(code);
+  }
+
+  const refresh = () => {
+    bm.href = bookmark();
+    $('code').value = bm.href;
+    $('copied').textContent = '';
+    // The keyword matcher cannot act, so the page only suggests a change when a model answers.
+    $('act-tip').hidden = document.querySelector('input[name=mode]:checked').value === 'none' || $('show').checked;
+  };
+  document.addEventListener('input', refresh);
+  document.addEventListener('change', refresh);
+  // The server option is the hosted demo server while its address is this one, and the person's own proxy otherwise.
+  const proxyWords = $('server-about').textContent;
+  function nameServer() {
+    const here = isHere($('server').value.trim().replace(/\/+$/, ''));
+    $('server-name').textContent = here ? 'The hosted demo server' : 'Your proxy';
+    $('server-about').textContent = here ? 'This address. What you ask and the text of the page go to it, and on to Anthropic. A few free asks a day.' : proxyWords;
+  }
+  $('server').addEventListener('input', nameServer);
+  if (hosted) $('server').value = location.origin;
+  nameServer();
+  refresh();
+
+  const pick = (mode) => {
+    document.querySelector(`input[name=mode][value=${mode}]`).checked = true;
+    voiceDefault();
+    refresh();
+  };
+  // The natural voice is on by default where the server has one, except with the models that keep things here.
+  let voiceChosen = false;
+  const voiceDefault = () => {
+    if (!voiceChosen) $('voice').checked = !['builtin', 'local'].includes(document.querySelector('input[name=mode]:checked').value);
+  };
+  $('voice').addEventListener('change', () => { voiceChosen = true; });
+  // Once someone has chosen for themselves, what this page finds out later never changes it.
+  let chosen = false;
+  document.addEventListener('change', (e) => { if (e.target.name === 'mode') { chosen = true; voiceDefault(); refresh(); } });
+
+  $('copy').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(bm.href);
+      $('copied').textContent = 'Copied.';
+    } catch {
+      $('code-row').hidden = false;
+      $('code').focus();
+      $('code').select();
+      $('copied').textContent = 'The browser refused, so copy it from the box below.';
+    }
+  });
+
+  // Chrome's built-in model. It is one shared download for the whole browser.
+  const english = { expectedInputs: [{ type: 'text', languages: ['en'] }], expectedOutputs: [{ type: 'text', languages: ['en'] }] };
+  const nano = $('nano');
+  const nanoGet = $('nano-get');
+  async function nanoState() {
+    let state = 'missing';
+    try { if ('LanguageModel' in window) state = await LanguageModel.availability(english); } catch { state = 'unavailable'; }
+    nanoGet.hidden = state !== 'downloadable' && state !== 'downloading';
+    nano.textContent = {
+      available: 'Ready on this computer.',
+      downloadable: 'This computer can run it. Chrome may need to download it first, several gigabytes, once for the whole browser.',
+      downloading: 'Chrome is downloading it now.',
+      missing: 'This browser does not have it. Update to Chrome 148 or newer on a desktop.',
+    }[state] || 'Chrome says this computer cannot run it. It needs about 22 GB of free disk, and either 16 GB of memory or a graphics chip with more than 4 GB.';
+    return state;
+  }
+  nanoGet.addEventListener('click', async () => {
+    nanoGet.disabled = true;
+    nano.textContent = 'Starting.';
+    try {
+      const session = await LanguageModel.create({
+        ...english,
+        monitor(m) {
+          m.addEventListener('downloadprogress', (e) => {
+            nano.textContent = e.loaded < 1 ? `Downloading: ${Math.floor(e.loaded * 100)}%. You can keep using Chrome.` : 'Downloaded. Chrome is getting it ready.';
+          });
+        },
+      });
+      session.destroy();
+      await nanoState();
+    } catch (err) {
+      nano.textContent = `Chrome could not start it: ${err && err.message ? err.message : 'no reason given'}`;
+    }
+    nanoGet.disabled = false;
+  });
+  const nanoReady = nanoState();
+
+  // On a hosted copy, ask the server whether it has a model, and start on it when it does.
+  if (hosted) {
+    const note = $('hosted-note');
+    fetch(new URL('healthz', location.href), { cache: 'no-store' }).then((r) => r.json()).then((health) => {
+      if (health && health.voice === true) {
+        $('voice-row').hidden = false;
+        voiceDefault();
+        refresh();
+      }
+      if (health && health.model === true) {
+        if (!chosen) pick('server');
+        note.hidden = false;
+        note.textContent = 'The hosted demo server has a model connected. Free asks are capped each day.';
+      } else return pickBuiltin();
+    }).catch(pickBuiltin);
+  } else pickBuiltin();
+
+  // With no model at this address, start on the browser's own where the computer can run it.
+  async function pickBuiltin() {
+    const state = await nanoReady;
+    if (!chosen && (state === 'available' || state === 'downloadable' || state === 'downloading')) pick('builtin');
+  }
+
+  const saved = $('saved');
+  $('practice').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    saved.textContent = `Saved: ${f.get('display_name')}, ${f.get('plan')} plan, digest ${f.get('digest') ? 'on' : 'off'}.`;
+  });
+  $('del').addEventListener('click', () => { saved.textContent = 'This is a practice page, so nothing was deleted.'; });
+})();
+</script>
+</body>
+</html>
