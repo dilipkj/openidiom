@@ -27,7 +27,7 @@
 
 To build them from a checkout of the repository:
 
-- `node scripts/build-sdk.mjs` writes `packages/sdk/dist/openidiom.js` (one script, global `OpenIdiom`: engine, web layer and the fetch-based providers, without the Anthropic SDK), `openidiom.esm.js` and `openidiom-engine.esm.js`.
+- `node scripts/build-sdk.mjs` writes `packages/sdk/dist/openidiom.js` (one script, global `OpenIdiom`: engine, web layer and the fetch-based providers, without the Anthropic SDK), `openidiom.esm.js`, `openidiom-engine.esm.js`, and `openidiom-engine.js` (the engine, the DOM adapter and the orb, not minified, for a page with its own prompt box: [artifact.md](artifact.md), section 8).
 - `node scripts/build-server.mjs` writes `packages/server/dist/openidiom-server.mjs`. Run it with `node packages/server/dist/openidiom-server.mjs` (default `127.0.0.1:8787`).
 
 The engine and the browser layer have no runtime dependencies. Only the `anthropic` provider and the server import `@anthropic-ai/sdk`.
@@ -75,7 +75,8 @@ Passages come from `[data-openidiom-passage]` elements when the page has them (t
 | `role` | none | Selects `roles.<name>` in the policy |
 | `actor` | `"local"` | Who is asking, written to the trail |
 | `trail` | this browser's `localStorage`, else memory | A `TrailStore` (`localStorageStore(key)`, `memoryStore()` or your own) |
-| `name` | `"Open Idiom"` | The assistant's name in the prompt |
+| `name` | `"Open Idiom"` | What the assistant is called: in the prompt, the bar, its lines and the trail |
+| `onUnanswered(ask, { id, via, page, said })` | none | Called when nothing on the pages answered, before anything is said. Return `true` to hand the ask to the app's own assistant. While it is set, a spoken line waits until something has been shown |
 | `lines` | built-in | Override any line the app speaks (section 6) |
 
 `createOpenIdiom` (section 9) also takes `offlineFallback` (default on), `maxTokens` and `now`.
@@ -85,12 +86,12 @@ Passages come from `[data-openidiom-passage]` elements when the page has them (t
 | Field | Notes |
 |---|---|
 | `voice` | `{ speak?, handsFree?, lang? }`. `speak: false` starts with spoken replies off; `handsFree: false` hides the hands-free toggle; `lang` defaults to the page's `lang` |
-| `features` | `{ mic, handsFree, voice, themes, trail, point }`, each on unless set to false. `mic` covers the button and the talk key. The color dots (`themes`) show only when set to true |
+| `features` | `{ mic, handsFree, voice, themes, trail, point }`, each on unless set to false. `mic` covers the button and the talk key. `themes` is the choice of color in Settings: the person's pick wins over `theme`, and `themes: false` keeps everyone on yours |
 | `hotkey` | The talk key, held to speak. Default `'Alt+S'` (⌥S on a Mac). `false` turns it off; `'Space'` is opt-in |
 | `mode` | What the bar says is answering, such as `'Live model'`. Default: the provider's label |
 | `reserve` | Leaves room at the end of the page so the pill never covers the last line. Default true |
 | `chips` | Suggested asks per page id; the key `"*"` covers pages with none |
-| `theme` | `honey` (default), `aurora`, `ocean`, `blossom`, `moss`, `graphite` |
+| `theme` | `cobalt` (default), `vermilion`, `oxide`, `olive`, `petrol` or `juniper` |
 | `placeholder`, `position` | Input hint; `'center'` or `'right'` |
 | `mount` | The bar's host element. Default: a new element at the end of the body |
 | `storageKey` | Prefix for what the layer keeps in `localStorage` (theme, voice choice, recent asks). Default `openidiom` |
@@ -101,6 +102,7 @@ Passages come from `[data-openidiom-passage]` elements when the page has them (t
 |---|---|
 | `ask(text, { via? })` | Runs one ask, typed or voice. Always resolves with an `AskResult`; nothing throws out of it. A new ask stops the running one and drops any open approval card |
 | `perform(action, { via? })` | Runs one action from outside the planner under the same gate and trail, for example from a WebMCP tool. Resolves with the `Decision` |
+| `confirm({ title, rows, confirmLabel, run, id?, intent?, detail?, askLine?, noLine?, clickOnly?, signal? })` | Puts something the app does itself behind the same card. Resolves with `{ outcome }`: `approved` (with `result`), `declined`, `dropped`, `blocked` (with `rule`, `reason`) or `failed` (with `error`). Never throws. `run` is called only after the person approved |
 | `personPress(controlId)` | The person pressed an `asks` control by hand: the same card, marked "Please confirm" |
 | `decide(approve, how)` | `how` is `'click'` or `'word'`. On the handle from `init` it only declines: `decide(true)` returns `false`, and so does a yes sent through `ask()`. With `createOpenIdiom` and your own card, call it only from the person's own click or word. A word on a `clickOnly` card is refused |
 | `stop()` | Stops the running ask and hushes speech |
@@ -119,7 +121,7 @@ Passages come from `[data-openidiom-passage]` elements when the page has them (t
 | `say` | `{ id, ask, text, source: 'model' \| 'app' }`. `app` when the app replaced the model's line |
 | `hush` | Speech stopped |
 | `action` | `{ ask, ms, decision }` for every gated line |
-| `approval` | `{ card }`, or `{ card: null }` when it closes |
+| `approval` | `{ card }`, or `{ card: null, closed: { id, target, outcome } }` when it closes: `approved`, `declined` or `dropped`. `Decision.card` has the same id |
 | `finding` | A `Finding` |
 | `view` | A `SavedView` |
 | `trail` | Each `TrailEntry` as it is written |
@@ -127,13 +129,13 @@ Passages come from `[data-openidiom-passage]` elements when the page has them (t
 | `done` | The `AskResult` |
 | `error` | `{ message, code? }` |
 
-`AskResult` fields: `id, ask, via, instant?, said[], pointed[]` (passage ids), `pages[]` (visited, starting where the ask began), `verified, blocked, went, acted, asked, views, firstHighlightMs, ms, hops, engine, stop, usage?, allowance?, decisions[]`. `stop` is `end`, `max_tokens`, `refusal`, `aborted`, `instant`, `policy`, `offline`, `error` or `stopped`.
+`AskResult` fields: `id, ask, via, instant?, said[], pointed[]` (passage ids), `pages[]` (visited, starting where the ask began), `verified, blocked, went, acted, asked, views, firstHighlightMs, ms, hops, engine, stop, usage?, allowance?, handedOff?, decisions[]`. `stop` is `end`, `max_tokens`, `refusal`, `aborted`, `instant`, `policy`, `offline`, `error` or `stopped`.
 
 ## 5. Approval cards and outcomes
 
 `ApprovalInfo` (from `describe()`): `{ title, detail, snap, askLine?, noLine?, confirmLabel? }`. `confirmLabel` is the verb on the button ("Save changes", "Delete deal"). `snap` is any string that changes whenever what would run changes; on approve it is compared again and a change asks again. `askLine` is spoken when the card appears ("Ready to save the Acme renewal. Approve?"), `noLine` on decline.
 
-`ApprovalCard` (the `approval` event): `{ id, kind: 'control' | 'go', target, by: 'openidiom' | 'you', title, detail, note, clickOnly, confirmLabel? }`. `kind: 'go'` is a navigation that needs a say-so, such as a log out link.
+`ApprovalCard` (the `approval` event): `{ id, kind: 'control' | 'go' | 'confirm', target, by: 'openidiom' | 'you', title, detail, note, clickOnly, confirmLabel? }`. `kind: 'go'` is a navigation that needs a say-so, such as a log out link.
 
 **Declining puts the form back.** Every field Open Idiom filled for the card returns to the value it had, on decline, on a new ask and on stop. A value the person changed meanwhile stays, and Open Idiom says so. A control with its own `get` and `set` must round trip: `set(get())` changes nothing.
 
@@ -159,13 +161,13 @@ A view is text only, never markup, in one of seven kinds:
 | bars | `items: [{ label, value, display, chunk }]` |
 | cards | `items: [{ title, detail, chunk }]` |
 
-Caps: 40 rows, 8 columns, 200 characters a cell. A row citing an unknown passage keeps its text and loses the citation (counted as `dropped`). A saved view adds `id, ask, at`. Draw views from these shapes with `textContent`, give each row a link back to its passage, and store them where the app stores user data. Views saved in shared storage are visible to everyone who can read it: say so.
+Caps: 40 rows, 8 columns, 200 characters a cell. A row that names no known passage is left out (`leftOut` counts them), and a figure that is not in its passage is emptied. A saved view adds `id, ask, at`. Draw views from these shapes with `textContent`, give each row a link back to its passage, and store them where the app stores user data. Views saved in shared storage are visible to everyone who can read it: say so.
 
 ### Custom views
 
-The code calls them slates. `slates: true`, or `{ mount, nav, components, look, store, share }`. The handle's `slates` has `saved`, `open`, `show(id)`, `close()`, `save(title?)`, `rename(id, title)`, `copy(id)`, `move(id, by)`, `remove(id)`, `restore(id)`, `undo()`, `refresh()`, `addNote(text, { block, row })`, `removeNote(id)`, `sendNotes()`, `share()`, `linkOf(id)`, `stopSharing(id)`, `on(fn)`, and is `null` when they are off. `showView` is not called while slates are on.
+`customViews: true`, or `{ mount, nav, components, look, store, share }`. `slates` is the earlier name and still works. The handle's `customViews` has `saved`, `open`, `show(id)`, `close()`, `save(title?)`, `rename(id, title)`, `copy(id)`, `move(id, by)`, `remove(id)`, `restore(id)`, `undo()`, `refresh()`, `addNote(text, { block, row })`, `removeNote(id)`, `sendNotes()`, `share()`, `linkOf(id)`, `stopSharing(id)`, `on(fn)`, and is `null` when they are off. `showView` is not called while they are on.
 
-A component is `(view, { open }) => Element | null`. `view` has `kind`, `title`, `columns` (`{ name, type: 'date' | 'amount' | 'text' }`), `rows` (`{ chunk, page, state?, cells: [{ text, was? }] }`), `groups` (`{ name, rows }`), `total?` (`{ column, text }`) and `roles` (`when`, `title`, `value`: column indexes, or -1). `open(row)` closes the slate and shows the row's source. Draw `was` beside a changed value, and return `null` for a block with a `state` or groups you do not draw. Set text with `textContent`.
+A component is `(view, { open }) => Element | null`. `view` has `kind`, `title`, `columns` (`{ name, type: 'date' | 'amount' | 'text' }`), `rows` (`{ chunk, page, state?, cells: [{ text, was? }] }`), `groups` (`{ name, rows }`), `total?` (`{ column, text }`) and `roles` (`when`, `title`, `value`: column indexes, or -1). `open(row)` closes the view and shows the row's source. Draw `was` beside a changed value, and return `null` for a block with a `state` or groups you do not draw. Set text with `textContent`.
 
 **Notes.** The person presses Add a note, clicks rows or headings, writes, and sends them as one ask. The answers come back beside each note, with a link to the source. Up to 30 notes a view, 280 characters each, 12 at a time.
 
@@ -192,7 +194,7 @@ An `AppAdapter` is Open Idiom's eyes and hands:
 
 | Method | Required | Does |
 |---|---|---|
-| `snapshot()` | yes | Everything the planner may see: `{ app?, page, title?, url?, lang?, pages, passages, controls, inView?, selection? }`. Called at the start of each plan and after a move |
+| `snapshot({ ask?, reason })` | yes | Everything the planner may see: `{ app?, page, title?, url?, lang?, pages, passages, controls, inView?, selection? }`. Called at the start of each plan and after a move. `ask` lets a big app hand over only what matters; a passage keeps its id |
 | `go(pageId)` | yes | Navigate; resolve once the page can be read |
 | `highlight(passageId, range, note?)` | yes | Mark the verified range and bring it into view. Return its box for the orb |
 | `ink(passageId, range, shape)` | yes | Circle or underline the range |
@@ -216,6 +218,6 @@ From `openidiom`: `createTrail({ store?, now? })`, stores `memoryStore()`, `loca
 
 - At rest it is the orb alone. While Open Idiom listens or answers, a pill beside the orb holds the words (at most two lines) and Stop, then folds away. Hover (140 ms), a click on the orb or `/` opens the ask field: up to four suggestions, the microphone, Send once there is text, and a small settings icon. Settings hold Hands-free, Voice replies, Marks (or Color), Custom views, Recent, Found and Trail, and each opens in the same panel. The bar closes 650 ms after the pointer leaves, never while the ask field has focus or text. Esc steps back one level, stops a running answer, then closes. After an ask it collapses so the highlight and the caption both show.
 - The approval card pours out of the pill: a small picture of what is about to happen, title, detail, note, Decline and the approving button with the card's `confirmLabel`. The approving button is never focused. A `clickOnly` card for something that cannot be undone has to be held for 0.9 seconds, by pointer or by key; a click sent by a screen reader is taken as it is. The page scrolls so the thing the card is about stays in sight.
-- `markStyle` sets how answers are marked: `highlight` (default), `underline`, `circle`, `bracket`, `spotlight`. The person can pick another in the settings. The Trail panel plays the last ask again, step by step, with no model call.
-- Themes: `honey` (default, `#FFB54A` to `#FF7A59` to `#C2356F`), `aurora`, `ocean`, `blossom`, `moss`, `graphite`. Light surfaces, WCAG AA contrast, visible focus rings, 44 px touch targets, `aria-live="polite"` on the caption, no layout shift, no sideways scroll at 360 px.
+- `markStyle` sets how answers are marked: `highlight-circle` (default), `highlight`, `highlight-line`, `underline`, `circle`, `bracket`, `spotlight` or `handwriting`. `markInk` sets the pen: `honey` (default), `aurora`, `ocean`, `blossom`, `moss` or `graphite`. The person can pick another in the settings. The Trail panel plays the last ask again, step by step, with no model call.
+- Themes, one solid orb color each: `cobalt` (default), `vermilion`, `oxide`, `olive`, `petrol` or `juniper`. Light surfaces, WCAG AA contrast, visible focus rings, 44 px touch targets, `aria-live="polite"` on the caption, no layout shift, no sideways scroll at 360 px.
 - Every UI piece is a plain class mounted into a shadow root, so no custom element is required. `<openidiom-bar>` and `<openidiom-orb>` are optional wrappers. Under reduced motion the orb holds still shapes and marks do not animate.

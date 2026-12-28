@@ -101,7 +101,7 @@ mode: show
 ```
 
 ### `verbs`
-Default all eight: `go`, `fill`, `press`, `highlight`, `say`, `finding`, `ink`, `view`. The actions the model may use. The gate blocks any other (rule `policy.verb`). A list narrower than the mode allows is fine; `fill` and `press` also need `mode: act`. `view` also covers slates, the pages a person asks for.
+Default all eight: `go`, `fill`, `press`, `highlight`, `say`, `finding`, `ink`, `view`. The actions the model may use. The gate blocks any other (rule `policy.verb`). A list narrower than the mode allows is fine; `fill` and `press` also need `mode: act`. `view` also covers custom views, the pages a person asks for.
 ```yaml
 verbs: [go, highlight, say]
 ```
@@ -113,7 +113,7 @@ may_read: [home, deals, '/docs/*']
 ```
 
 ### `never_read`
-Default `[]`. Pages that are never sent to a model. They leave the page map entirely, so the model cannot name them, and their controls go with them. Wins over `may_read`. An ask that names such a page is answered with "Billing is off limits here." and no model call.
+Default `[]`. Pages that are never sent to a model. They leave the page map entirely, so the model cannot name them, and their controls go with them. Wins over `may_read`. An ask for such a page ("open billing", "what is in billing") is answered with "Billing is off limits here." and no model call. An ask that only has the name in it ("which deal is missing its billing address?") is answered from the pages that may be read. When they do not answer, Open Idiom says that and names the page.
 ```yaml
 never_read: [billing, 'https://app.example.com/settings/*']
 ```

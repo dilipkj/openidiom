@@ -13,7 +13,7 @@
  *   try        apps/try/dist (the bookmarklet and the page that hands it out)
  *   extension  apps/extension/dist and apps/extension/openidiom-extension-<version>.zip
  *   site       apps/site/dist (the landing page)
- *   skill      copies the script build and the server into skills/openidiom/assets, builds the eval kit and the browser check there and validates the skill
+ *   skill      copies the script builds and the server into skills/openidiom/assets, builds the eval kit and the browser check there and validates the skill
  *
  * Nothing here publishes anything. Every output stays on this machine.
  */
@@ -45,6 +45,7 @@ function run(script, ...args) {
 async function skill() {
   const parts = [
     ['packages/sdk/dist/openidiom.js', 'build-sdk.mjs'],
+    ['packages/sdk/dist/openidiom-engine.js', 'build-sdk.mjs'],
     ['packages/server/dist/openidiom-server.mjs', 'build-server.mjs'],
   ];
   for (const [from, script] of parts) {
@@ -52,7 +53,7 @@ async function skill() {
     await stat(file).catch(() => run(script));
     await copyFile(file, join(root, 'skills/openidiom/assets', basename(file)));
   }
-  console.log('skill: copied openidiom.js and openidiom-server.mjs to skills/openidiom/assets');
+  console.log('skill: copied openidiom.js, openidiom-engine.js and openidiom-server.mjs to skills/openidiom/assets');
   run('build-evals.mjs');
   run('build-check.mjs');
   run('validate-skill.mjs', join(root, 'skills/openidiom'));

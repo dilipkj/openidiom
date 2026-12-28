@@ -4,7 +4,7 @@
  * Every module in the SDK, the server, the extension and the evals codes against this file.
  * Change it only by adding. See docs/ARCHITECTURE.md for the behaviour behind each type.
  */
-export declare const VERSION = "0.1.1";
+export declare const VERSION = "0.1.2";
 export interface PageInfo {
     /** Stable id the model may name in a go action. Letters, digits and hyphens. */
     id: string;
@@ -320,6 +320,8 @@ export interface SavedView {
         chunk?: string;
     }[];
     items?: Record<string, string | number | undefined>[];
+    /** Rows or items left out because no passage backs them. Missing when there were none. */
+    leftOut?: number;
 }
 export interface Policy {
     version: 1;
@@ -400,6 +402,8 @@ export interface RunCounters {
     pendingApproval: boolean;
     /** Places marked so far, by passage id. They tell two equal figures apart: the one inside a marked line wins. */
     marked?: Record<string, TextRange[]>;
+    /** Values filled in so far, which a later spoken line may repeat. */
+    wrote?: string[];
 }
 export interface Decision {
     verdict: Verdict;
@@ -415,11 +419,13 @@ export interface Decision {
     impliedGo?: string;
     /** With verdict ask: a word is not enough. */
     clickOnly?: boolean;
+    /** The approval card this line opened. The `approval` event that closes it has the same id in `closed`. */
+    card?: string;
     /** The say line was cut to the word limit. */
     trimmed?: boolean;
     /** The app's own wording that must replace the model's spoken line, for example when a press is not ready. */
     line?: string;
-    /** For view: citations dropped because they named unknown passages. */
+    /** For view and slate: rows, items and figures left out because no passage backs them. */
     dropped?: number;
     /** For view: the cleaned view body. */
     view?: Omit<SavedView, 'id' | 'ask' | 'at'>;
@@ -499,6 +505,8 @@ export declare class ProviderError extends Error {
     code: ProviderErrorCode;
     status?: number;
     allowance?: Allowance;
+    /** The message is the server's own sentence, written for the person. */
+    fromServer?: boolean;
     constructor(code: ProviderErrorCode, message: string, extra?: {
         status?: number;
         allowance?: Allowance;
@@ -546,9 +554,19 @@ export interface RunOutcome {
     /** Passage that now shows the result. */
     passage?: string;
 }
+/** Why the app is being read, so an app with a lot of text can hand over the part that matters. */
+export interface SnapshotRequest {
+    /** The person's words. Missing when the read is not for an ask: hand over everything then. */
+    ask?: string;
+    /** ask: a model is about to answer. check: what is there is looked at again, before or after something changes. */
+    reason: 'ask' | 'check';
+}
 export interface AppAdapter {
-    /** Everything the planner may see. Called at the start of each plan and again after a navigation. */
-    snapshot(): Promise<Snapshot>;
+    /**
+     * Everything the planner may see. Called at the start of each plan and again after a navigation. An adapter
+     * may use `request` to leave out passages that have nothing to do with the ask. A passage keeps its id whatever is asked.
+     */
+    snapshot(request?: SnapshotRequest): Promise<Snapshot>;
     /** Navigate. Resolves once the destination can be read. */
     go(pageId: string): Promise<void>;
     /** Mark a verified quote and bring it into view. Returns where it landed, for the orb. */
@@ -582,11 +600,14 @@ export interface AppAdapter {
         say?: string;
     } | null>;
 }
-export type OrbState = 'idle' | 'listening' | 'thinking' | 'going' | 'landed' | 'speaking' | 'ask' | 'done' | 'cant';
+export type OrbState = 'idle' | 'listening' | 'thinking' | 'going' | 'landed' | 'speaking' | 'ask' | 'done' | 'cant'
+/** The bar shows these two by itself: while the person picks a place on the page, and while a view is being made. */
+ | 'pointing' | 'building';
 export interface ApprovalCard {
     id: string;
-    kind: 'control' | 'go';
-    /** Control id or page id. */
+    /** confirm: opened by the app with confirm(). */
+    kind: 'control' | 'go' | 'confirm';
+    /** Control id or page id. For confirm, the id the app gave. */
     target: string;
     /** openidiom: the assistant wants to. you: the person pressed it by hand. */
     by: 'openidiom' | 'you';
@@ -596,6 +617,58 @@ export interface ApprovalCard {
     clickOnly: boolean;
     /** What the approving button says. */
     confirmLabel?: string;
+}
+/** How a card ended. dropped: a new ask, a new policy or the app took it away before the person answered. */
+export type ApprovalOutcome = 'approved' | 'declined' | 'dropped';
+/** Something the app wants to do itself, and that waits for the person first. */
+export interface ConfirmRequest<T = unknown> {
+    /** What will happen, in the app's words. Not a model's: the person approves what they read here. */
+    title: string;
+    /** What would run, with the real values, one line each. */
+    rows?: {
+        label: string;
+        value: string;
+    }[];
+    /** One more line under the rows. */
+    detail?: string;
+    /** The verb on the approving button. Default "Approve". */
+    confirmLabel?: string;
+    /** Spoken when the card opens, and when it is declined. */
+    askLine?: string;
+    noLine?: string;
+    /** Names it for the policy and the trail, like a control's id and intent: `never`, `click_only`. */
+    id?: string;
+    intent?: string;
+    /** A spoken or typed yes is not enough. */
+    clickOnly?: boolean;
+    /** Takes the card away when it fires, as when the person stops the app's own assistant. */
+    signal?: AbortSignal;
+    /** Does it. Called once, and only after the person approved. */
+    run(): T | Promise<T>;
+}
+/** blocked: no card was shown, because of the policy or because another card is open. failed: approved, and run() threw. */
+export type ConfirmResult<T = unknown> = {
+    outcome: 'approved';
+    result: T;
+} | {
+    outcome: 'declined' | 'dropped';
+} | {
+    outcome: 'blocked';
+    rule: string;
+    reason: string;
+} | {
+    outcome: 'failed';
+    error: unknown;
+};
+/** An ask that nothing on the pages answered. */
+export interface Unanswered {
+    /** Ask id, as in the trail. */
+    id: string;
+    via: string;
+    /** Page the person is on. */
+    page: string;
+    /** What the model would have said, such as "The pages do not say." It has not been spoken. */
+    said: string;
 }
 export interface Finding {
     id: string;
@@ -642,6 +715,8 @@ export interface AskResult {
         output?: number;
     };
     allowance?: Allowance;
+    /** Nothing here answered, and the app's onUnanswered took the ask. */
+    handedOff?: boolean;
     /** Every gate decision of this ask, in order. */
     decisions: Decision[];
 }
@@ -669,7 +744,12 @@ export interface OpenIdiomEvents {
         decision: Decision;
     };
     approval: {
-        card: ApprovalCard | null;
+        card: ApprovalCard | null; /** With card null: the card that just closed, and how. */
+        closed?: {
+            id: string;
+            target: string;
+            outcome: ApprovalOutcome;
+        };
     };
     finding: Finding;
     view: SavedView;
@@ -680,7 +760,8 @@ export interface OpenIdiomEvents {
     done: AskResult;
     error: {
         message: string;
-        code?: string;
+        code?: string; /** The same words were said as the answer, so they need no second place. */
+        said?: boolean;
     };
 }
 /** Lines the app speaks itself. Override any of them. */
@@ -716,6 +797,10 @@ export interface Lines {
     notRestored: string;
     changedNote: string;
     notReady: string;
+    /** Said when the model reached for a control it may not use, and nothing else answered the ask. */
+    notMine: string;
+    /** Said when the spoken answer held a number the pages do not have, and nothing else answered the ask. */
+    unconfirmed: string;
     offline: string;
     goAsk: string;
 }
@@ -739,6 +824,12 @@ export interface OpenIdiomOptions {
     retry?: boolean;
     /** Use the keyword matcher when no model is available. Default true. */
     offlineFallback?: boolean;
+    /**
+     * Called when nothing on the pages answered, before anything is said. Return true to take the ask, and
+     * nothing is spoken. With it set, a spoken line waits until something has been shown. Not called for an ask
+     * the policy refused, a model that refused or failed, or a change that was blocked.
+     */
+    onUnanswered?(ask: string, about: Unanswered): boolean | Promise<boolean>;
     maxTokens?: number;
 }
 export interface OpenIdiom {
@@ -755,6 +846,11 @@ export interface OpenIdiom {
     perform(action: Action, opts?: {
         via?: string;
     }): Promise<Decision>;
+    /**
+     * Shows the approval card for something the app does itself, and resolves with how it ended. Never throws.
+     * Only the person's click or word approves it, and the policy counts as for any control.
+     */
+    confirm<T>(request: ConfirmRequest<T>): Promise<ConfirmResult<T>>;
     /** The person pressed an asks control by hand. Shows the same approval card. */
     personPress(controlId: string): Promise<void>;
     /**

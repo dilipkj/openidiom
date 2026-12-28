@@ -227,12 +227,14 @@ async function main() {
   // Bookmarks saved before the rename load this address.
   await cp(join(tryDir, 'openidiom-bookmarklet.js'), join(pub, 'try/sayso-bookmarklet.js'));
 
-  let home = await readFile(join(pub, 'index.html'), 'utf8');
+  // The earlier landing page stays at /classic.html, out of search. The Home page at / needs no hosted
+  // parts: its links to the guides, the skill and the app in Play are relative and exist on this server.
+  let classic = await readFile(join(pub, 'classic.html'), 'utf8');
   for (const [mark, links] of Object.entries(HOSTED)) {
-    if (!home.includes(mark)) throw new Error(`The landing page has no ${mark}.`);
-    home = home.split(mark).join(links);
+    if (!classic.includes(mark)) throw new Error(`The earlier landing page has no ${mark}.`);
+    classic = classic.split(mark).join(links);
   }
-  await writeFile(join(pub, 'index.html'), home);
+  await writeFile(join(pub, 'classic.html'), classic.replace('</head>', () => '<meta name="robots" content="noindex">\n</head>'));
   await stat(join(pub, 'assets', basename(FONT)));
   await page('try');
   await page('privacy');

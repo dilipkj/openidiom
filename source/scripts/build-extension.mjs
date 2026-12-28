@@ -94,11 +94,11 @@ for (const size of [16, 32, 48, 128]) {
   }
   await copyFile(icon, path.join(out, 'icons', `icon${size}.png`));
 }
-const fontDir = path.join(root, 'node_modules/@fontsource-variable/figtree');
+const fontDir = path.join(root, 'node_modules/@fontsource-variable/dm-sans');
 await mkdir(path.join(out, 'fonts'), { recursive: true });
-await copyFile(path.join(fontDir, 'files/figtree-latin-wght-normal.woff2'), path.join(out, 'fonts/figtree-latin-wght-normal.woff2'));
-await copyFile(path.join(fontDir, 'files/figtree-latin-ext-wght-normal.woff2'), path.join(out, 'fonts/figtree-latin-ext-wght-normal.woff2'));
-await copyFile(path.join(fontDir, 'LICENSE'), path.join(out, 'fonts/figtree-LICENSE.txt'));
+await copyFile(path.join(fontDir, 'files/dm-sans-latin-wght-normal.woff2'), path.join(out, 'fonts/dm-sans-latin-wght-normal.woff2'));
+await copyFile(path.join(fontDir, 'files/dm-sans-latin-ext-wght-normal.woff2'), path.join(out, 'fonts/dm-sans-latin-ext-wght-normal.woff2'));
+await copyFile(path.join(fontDir, 'LICENSE'), path.join(out, 'fonts/dm-sans-LICENSE.txt'));
 
 const manifest = JSON.parse(await readFile(path.join(src, 'manifest.json'), 'utf8'));
 manifest.version = version;

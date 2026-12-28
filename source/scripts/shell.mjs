@@ -6,8 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { faviconDataUri } from '../apps/site/tools/favicon.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-export const FONT = join(root, 'apps/site/assets/figtree-latin-wght-normal.woff2');
-export const FONT_LICENSE = join(root, 'apps/site/assets/figtree-LICENSE.txt');
+export const FONT = join(root, 'apps/site/assets/dm-sans-latin-wght-normal.woff2');
+export const FONT_LICENSE = join(root, 'apps/site/assets/dm-sans-LICENSE.txt');
 
 const PAGES = [['docs', 'Docs'], ['crm', 'Sample app'], ['try', 'Try it'], ['skill', 'Skill'], ['privacy', 'Privacy']];
 const MARK = '<span aria-hidden="true">open idi<span class="wm-o"></span>m</span>';

@@ -1,4 +1,6 @@
 import type { Action, PlanInput, PlanPrompt, Policy, Snapshot } from './types.js';
+/** The most controls one request describes. */
+export declare const MAX_CONTROLS = 40;
 /**
  * Build the prompt for one plan. `system` is stable, `user` carries everything that changes.
  * The snapshot is filtered against the policy again here, so text the policy withholds cannot
@@ -14,6 +16,7 @@ export declare function buildPrompt(input: PlanInput, opts: {
         passages: number;
         chars: number;
         truncated: boolean;
+        controlsLeftOut: number;
     };
 };
 /**

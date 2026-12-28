@@ -23,6 +23,7 @@ import { clampWords, cleanSay, clip, countWords, globMatch, idKey, locateQuote, 
 import { controlVerdict, navVerdict } from './policy';
 import { normalizeView, VIEW_NAMES } from './views';
 import { checkSlate } from './slates';
+import { unbackedNumbers } from './numbers';
 
 /** A control the policy kept from the model, and the rule that kept it. */
 export interface WithheldControl {
@@ -41,6 +42,8 @@ export interface GateContext {
   policy: Policy;
   counters: RunCounters;
   withheld?: ReadonlyArray<WithheldControl>;
+  /** What the person asked. A number they gave may be said back to them. */
+  ask?: string;
 }
 
 const MAX_SAY_CHARS = 600;
@@ -252,10 +255,10 @@ function notReadyLine(value: unknown): string | null | undefined {
 }
 
 const WITHHELD_REASONS: Record<string, string> = {
-  'policy.never': 'The policy never lets Open Idiom do that here.',
-  'policy.off_limits': 'That control is off limits to Open Idiom.',
-  'policy.read': 'That control is on a page Open Idiom may not read.',
-  'policy.verb': 'The policy does not let Open Idiom use controls here.',
+  'policy.never': 'The policy never allows that here.',
+  'policy.off_limits': 'That control is off limits.',
+  'policy.read': 'That control is on a page that may not be read.',
+  'policy.verb': 'The policy does not allow using controls here.',
 };
 
 /**
@@ -278,7 +281,7 @@ function checkControl(pre: FillAction | PressAction, raw: Raw, ctx: GateContext)
   const control = findControl(ctx.snapshot, pre.control);
   if (!control) {
     const rule = pre.control ? withheldRule(ctx, pre.control) : null;
-    if (rule) return block(rule, WITHHELD_REASONS[rule] ?? 'The policy keeps that control from Open Idiom.', pre);
+    if (rule) return block(rule, WITHHELD_REASONS[rule] ?? 'The policy withholds that control.', pre);
     return block('id.control', pre.control ? `There is no control '${label(pre.control)}'.` : 'The line names no control.', pre);
   }
   const id = control.id;
@@ -306,7 +309,7 @@ function checkControl(pre: FillAction | PressAction, raw: Raw, ctx: GateContext)
   }
 
   const verdict = controlVerdict(ctx.policy, control);
-  if (verdict.verdict === 'block') return block('policy.never', `The policy never lets Open Idiom use '${label(id)}'.`, action);
+  if (verdict.verdict === 'block') return block('policy.never', `The policy never allows '${label(id)}'.`, action);
 
   const notReady = notReadyLine(control.notReady);
   if (notReady !== undefined) {
@@ -335,6 +338,11 @@ function checkControl(pre: FillAction | PressAction, raw: Raw, ctx: GateContext)
 /** What the person points at or has selected, when it is in this passage. */
 function wordsHere(at: Snapshot['point'] | Snapshot['selection'], id: string): string | undefined {
   return isRecord(at) && passageKey(at.passage) === passageKey(id) && typeof at.text === 'string' ? at.text : undefined;
+}
+
+/** Remembers a filled value, so the spoken line after it may say it. */
+export function countFill(counters: RunCounters, decision: Decision): void {
+  if (decision.action?.do === 'fill') (counters.wrote ??= []).push(String(decision.action.value));
 }
 
 /** Remembers a placed pointer line, so a later one with the same words lands beside it. */
@@ -413,6 +421,8 @@ function checkSay(raw: Raw, ctx: GateContext): Decision {
   }
   const action: SayAction = { do: 'say', text: said };
   if (!said) return block('say.empty', 'Nothing was left to say after cleaning.', action);
+  const made = unbackedNumbers(said, ctx.snapshot, ctx.ask, ctx.counters.wrote);
+  if (made.length) return block('say.figure', `${made.slice(0, 3).join(', ')} is not in the text the model was given.`, action);
   const words = countWords(said);
   const n = `${words} word${words === 1 ? '' : 's'}`;
   return allow('say.ok', trimmed ? `Say line cut to ${n}.` : `Say line of ${n}.`, action, { trimmed });
@@ -420,11 +430,15 @@ function checkSay(raw: Raw, ctx: GateContext): Decision {
 
 function checkView(raw: Raw, ctx: GateContext): Decision {
   const result = normalizeView(raw, ctx.snapshot);
-  if (!result) return block('view.empty', 'The view has nothing to show.', cleaned('view', raw));
+  if (!result) return block('view.empty', 'The view has nothing to show that a passage backs.', cleaned('view', raw));
   const view = result.view;
-  const action: ViewAction = JSON.parse(JSON.stringify({ do: 'view', ...view })) as ViewAction;
+  const action: ViewAction = JSON.parse(JSON.stringify({ do: 'view', ...view, leftOut: undefined })) as ViewAction;
   const size = view.rows ? `${view.rows.length} rows` : `${view.items?.length ?? 0} items`;
-  const lost = result.dropped ? ` ${result.dropped} citation${result.dropped === 1 ? '' : 's'} to unknown passages dropped.` : '';
+  const { leftOut = 0 } = view;
+  const figures = result.dropped - leftOut;
+  const lost =
+    (leftOut ? ` ${leftOut} with no source left out.` : '') +
+    (figures ? ` ${figures} cell${figures === 1 ? '' : 's'} left empty: the figure is not in its passage.` : '');
   return allow('view.ok', `View built: ${view.kind}, ${size}.${lost}`, action, { view, dropped: result.dropped });
 }
 
@@ -453,13 +467,13 @@ function check(raw: unknown, ctx: GateContext): Decision {
   const doValue = own(raw, 'do');
   const verb = typeof doValue === 'string' ? doValue.slice(0, 40).trim().toLowerCase() : '';
   if (verb !== 'slate' && !(VERBS as string[]).includes(verb)) {
-    return block('action.unknown', verb ? `'${label(verb, 24)}' is not an action Open Idiom can take.` : 'The line has no do.', null);
+    return block('action.unknown', verb ? `'${label(verb, 24)}' is not a known action.` : 'The line has no do.', null);
   }
   const v = verb as Verb;
   const pre = cleaned(v, raw);
   const policy = isRecord(ctx) ? ctx.policy : undefined;
 
-  if (!isRecord(policy) || policy.enabled !== true) return block('policy.off', 'Open Idiom is turned off by policy.', pre);
+  if (!isRecord(policy) || policy.enabled !== true) return block('policy.off', 'Switched off by policy.', pre);
   if (!list<unknown>(policy.verbs).includes(v === 'slate' ? 'view' : v)) return block('policy.verb', `The policy does not allow ${v}.`, pre);
   if ((v === 'fill' || v === 'press') && policy.mode !== 'act') return block('policy.verb', `Show mode does not allow ${v}.`, pre);
 

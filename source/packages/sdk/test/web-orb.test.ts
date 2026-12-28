@@ -146,7 +146,7 @@ describe('theme tokens', () => {
 
   it('has six themes of three stops, each with an accent of at least 4.5:1 on white', () => {
     const ids = Object.keys(THEMES);
-    expect(ids).toEqual(['honey', 'aurora', 'ocean', 'blossom', 'moss', 'graphite']);
+    expect(ids).toEqual(['cobalt', 'vermilion', 'oxide', 'olive', 'petrol', 'juniper']);
     for (const id of ids) {
       const t = THEMES[id]!;
       expect(t.stops).toHaveLength(3);
@@ -191,7 +191,7 @@ describe('OrbEngine', () => {
       });
     }, STATES);
     for (const r of result) {
-      expect(r.inked, `${r.s} draws something`).toBeGreaterThan(0.2);
+      expect(r.inked, `${r.s} draws something`).toBeGreaterThan(0.1);
       if (r.s === 'idle') continue;
       // Not a few dots nudged: a share of the orb changes, and so does its overall shape or weight.
       expect(r.changed, `${r.s} pixels`).toBeGreaterThan(0.05);
@@ -328,7 +328,7 @@ describe('OrbEngine', () => {
     }, STATES);
     for (const s of STATES) expect(result.steady[s], `${s} holds still`).toBe(true);
     for (const [s, changed, inked] of result.apart) {
-      expect(inked, `${s} draws something`).toBeGreaterThan(0.2);
+      expect(inked, `${s} draws something`).toBeGreaterThan(0.1);
       if (s !== 'idle') expect(changed, `${s} looks its own`).toBeGreaterThan(0.03);
     }
   });

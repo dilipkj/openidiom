@@ -1,7 +1,43 @@
 import type { Box } from '../types.js';
 /** How a quote is marked. The person picks one, and every highlight on the page takes it. */
-export declare const MARK_STYLES: readonly ['highlight', 'underline', 'circle', 'bracket', 'spotlight'];
+export declare const MARK_STYLES: readonly ['highlight-circle', 'highlight', 'highlight-line', 'underline', 'circle', 'bracket', 'spotlight', 'handwriting'];
 export type MarkStyle = (typeof MARK_STYLES)[number];
+export declare const DEFAULT_MARK: MarkStyle;
+/** What the marks are drawn with: a pen, and a highlighter that goes with it. */
+export declare const INKS: {
+    readonly honey: {
+        readonly name: 'Honey';
+        readonly stroke: '#C2356F';
+        readonly fill: '#FFB54A';
+    };
+    readonly aurora: {
+        readonly name: 'Aurora';
+        readonly stroke: '#6D45D6';
+        readonly fill: '#2DD4BF';
+    };
+    readonly ocean: {
+        readonly name: 'Ocean';
+        readonly stroke: '#1D4ED8';
+        readonly fill: '#6CCBFF';
+    };
+    readonly blossom: {
+        readonly name: 'Blossom';
+        readonly stroke: '#B4237A';
+        readonly fill: '#FF9EC4';
+    };
+    readonly moss: {
+        readonly name: 'Moss';
+        readonly stroke: '#1F7A4D';
+        readonly fill: '#A9DB45';
+    };
+    readonly graphite: {
+        readonly name: 'Graphite';
+        readonly stroke: '#3B4150';
+        readonly fill: '#C5CAD3';
+    };
+};
+export type InkId = keyof typeof INKS;
+export declare const DEFAULT_INK: InkId;
 export declare class Marks {
     private readonly doc;
     private readonly win;
@@ -41,7 +77,9 @@ export declare class Marks {
     ink(range: Range, shape: 'circle' | 'underline'): Box;
     /** highlights: highlights and their notes. all: ink as well. */
     clear(scope: 'highlights' | 'all'): void;
-    /** Notes and strokes take this colour. The highlight takes its theme's light stop, or this colour. */
+    /** Handwriting is nothing but the note. */
+    private noted;
+    /** An ink by its name, or any colour: notes and strokes take it, and so does the highlight. */
     setInk(color: string): void;
     /** Every highlight, the ones on the page too, is marked this way from now on. */
     setStyle(style: MarkStyle): void;

@@ -1,6 +1,6 @@
 {
   "name": "@openidiom/evals",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "private": true,
   "description": "Open Idiom eval kit: one command, 66 asks, pass or fail in CI.",
   "license": "MIT",

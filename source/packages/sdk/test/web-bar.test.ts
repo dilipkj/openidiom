@@ -179,7 +179,7 @@ describe('OpenIdiomBar on the page', () => {
   it('is the orb alone when idle, and names no key on a touch screen', async () => {
     const page = await open();
     expect(await text(page, '.cap')).toBe('');
-    expect(await page.evaluate(() => Math.round(window.root.querySelector('.shell')!.getBoundingClientRect().width))).toBeLessThanOrEqual(58);
+    expect(await page.evaluate(() => Math.round(window.root.querySelector('.shell')!.getBoundingClientRect().width))).toBeLessThanOrEqual(62);
     const phone = await open({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 760 } });
     expect(await phone.evaluate(() => window.root.querySelector<HTMLInputElement>('.box')!.placeholder)).toBe('Ask Open Idiom');
   });
@@ -317,11 +317,11 @@ describe('the pill while Open Idiom works', () => {
   it('shows Stop only while thinking, going or speaking, and Stop sends stop', async () => {
     const page = await open();
     const shown: Record<string, boolean> = {};
-    for (const s of ['idle', 'listening', 'thinking', 'going', 'landed', 'speaking', 'ask', 'done', 'cant'] as OrbState[]) {
+    for (const s of ['idle', 'listening', 'thinking', 'going', 'landed', 'speaking', 'ask', 'done', 'cant', 'pointing', 'building'] as OrbState[]) {
       await page.evaluate((st) => window.bar.setState(st), s);
       shown[s] = await visible(page, '.stop');
     }
-    expect(shown).toEqual({ idle: false, listening: false, thinking: true, going: true, landed: false, speaking: true, ask: false, done: false, cant: false });
+    expect(shown).toEqual({ idle: false, listening: false, thinking: true, going: true, landed: false, speaking: true, ask: false, done: false, cant: false, pointing: false, building: true });
     await page.evaluate(() => window.bar.setState('thinking'));
     await click(page, '.stop');
     expect(await seen(page)).toEqual([['stop', null]]);
@@ -420,7 +420,7 @@ describe('the pill while Open Idiom works', () => {
     expect(Math.max(...widths)).toBeLessThan(460);
     await page.evaluate(() => window.line?.done());
     await page.clock.runFor(30_000);
-    expect(await width()).toBeLessThanOrEqual(58);
+    expect(await width()).toBeLessThanOrEqual(62);
   });
 
   it('keeps the caption to two lines, rolling a long line on to the word being said', async () => {
@@ -523,7 +523,7 @@ describe('approval', () => {
     await page.evaluate((c) => window.bar.approval({ ...c, confirmLabel: 'Save changes' }), CARD);
     expect(await look()).toEqual([['Decline', false], ['Save changes', true], ['false', 'rgb(255, 255, 255)']]);
     await page.evaluate((c) => window.bar.approval({ ...c, id: 'c2', clickOnly: true, confirmLabel: 'Delete deal' }), CARD);
-    expect(await look()).toEqual([['Decline', true], ['Hold to delete deal', false], ['true', 'rgb(20, 22, 31)']]);
+    expect(await look()).toEqual([['Decline', true], ['Hold to delete deal', false], ['true', 'rgb(25, 25, 22)']]);
   });
 
   it('needs the button held for what cannot be undone, by hand or by key, and takes the press of a screen reader', async () => {
@@ -593,9 +593,9 @@ describe('approval', () => {
     await expect.poll(() => page.evaluate(() => {
       const c = window.root.querySelector<HTMLCanvasElement>('.card .art canvas')!;
       const px = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
-      let warm = 0;
-      for (let i = 0; i < px.length; i += 4) if (px[i + 3]! > 120 && px[i]! > px[i + 2]! + 60) warm++;
-      return warm;
+      let blue = 0;
+      for (let i = 0; i < px.length; i += 4) if (px[i + 3]! > 120 && px[i + 2]! > px[i]! + 60) blue++;
+      return blue;
     })).toBeGreaterThan(100);
   });
 
@@ -747,7 +747,7 @@ describe('inside the open bar', () => {
   it('keeps recent asks behind a button, and draws no color dots unless asked to', async () => {
     const page = await open({ viewport: { width: 1440, height: 900 }, bar: { chips: CHIPS } });
     await page.evaluate((h) => { window.bar.setHistory([...h, ...h.map((x) => ({ ...x, ask: `${x.ask} again` }))]); window.bar.status('First highlight at 104 ms.'); window.bar.open(); }, HISTORY);
-    expect(await page.evaluate(() => window.root.querySelectorAll('.dot').length)).toBe(0);
+    expect(await page.evaluate(() => window.root.querySelectorAll('.dot[data-theme]').length)).toBe(0);
     expect(await visible(page, '.pop')).toBe(false);
     await click(page, '.gear');
     await click(page, '.recent');
@@ -775,24 +775,26 @@ describe('inside the open bar', () => {
     const page = await open({ bar: { features: { themes: true } } });
     await page.evaluate(() => window.bar.open());
     await click(page, '.gear');
-    await click(page, '.tg:nth-child(1)');
-    await click(page, '.tg:nth-child(1)');
+    await click(page, '.go.voice');
+    await page.getByRole('button', { name: 'Hands-free' }).click();
+    await page.getByRole('button', { name: 'Hands-free' }).click();
     // Between them is Listen on device, hidden until the browser is known to have it.
-    await click(page, '.tg:nth-child(3)');
+    await page.getByRole('button', { name: 'Voice replies' }).click();
     expect(await page.evaluate(() => [...window.root.querySelectorAll('.tg:not([hidden])')].map((b) => [b.textContent, b.getAttribute('aria-pressed')]))).toEqual([['Hands-free', 'false'], ['Voice replies', 'true']]);
     await page.evaluate(() => window.bar.setToggles({ handsFree: true }));
     expect(await page.evaluate(() => window.root.querySelector('.tg')!.getAttribute('aria-pressed'))).toBe('true');
 
+    await page.getByRole('button', { name: 'Back' }).click();
     await click(page, '.go.marks');
-    await click(page, '.dot[data-theme=ocean]');
+    await click(page, '.dot[data-theme=cobalt]');
     const pressed = (): Promise<string[]> => page.evaluate(() => [...window.root.querySelectorAll('.dot[aria-pressed=true]')].map((d) => (d as HTMLElement).dataset.theme!));
-    expect(await pressed()).toEqual(['ocean']);
-    expect(await page.evaluate(() => document.getElementById('host')!.style.getPropertyValue('--openidiom-accent').trim().toUpperCase())).toBe('#1D4ED8');
+    expect(await pressed()).toEqual(['cobalt']);
+    expect(await page.evaluate(() => document.getElementById('host')!.style.getPropertyValue('--openidiom-accent').trim().toUpperCase())).toBe('#2846C6');
     await page.evaluate(() => window.bar.setTheme('moss'));
-    expect(await pressed()).toEqual(['moss']);
+    expect(await pressed()).toEqual(['juniper']);
     await page.evaluate(() => window.bar.setTheme('no-such-theme'));
-    expect(await pressed()).toEqual(['honey']);
-    expect(await seen(page)).toEqual([['toggle', { handsFree: true }], ['toggle', { handsFree: false }], ['toggle', { voice: true }], ['theme', 'ocean']]);
+    expect(await pressed()).toEqual(['cobalt']);
+    expect(await seen(page)).toEqual([['toggle', { handsFree: true }], ['toggle', { handsFree: false }], ['toggle', { voice: true }], ['theme', 'cobalt']]);
   });
 
   it('draws no settings it was told to leave out', async () => {
@@ -926,15 +928,15 @@ describe('pointing', () => {
 
 describe('marks, views and first use', () => {
   it('lets the person pick how answers are marked', async () => {
-    const page = await open({ bar: { features: { marks: true } } });
+    const page = await open({ bar: { features: { marks: true, themes: false } } });
     await page.evaluate(() => { window.bar.setLook({ style: 'circle', note: true }); window.bar.open(); });
     await click(page, '.gear');
     await click(page, '.go.marks');
     expect(await page.getByRole('radio', { checked: true }).textContent()).toContain('Circle');
     await page.getByRole('radio', { name: 'Brackets' }).click();
-    await page.getByRole('button', { name: 'Notes on' }).click();
+    await page.getByRole('button', { name: 'Handwritten notes' }).click();
     expect(await seen(page)).toEqual([['look', { style: 'bracket' }], ['look', { note: false }]]);
-    expect(await page.evaluate(() => window.root.querySelectorAll('.dot').length)).toBe(0);
+    expect(await page.evaluate(() => window.root.querySelectorAll('.dot[data-theme]').length)).toBe(0);
   });
 
   it('keeps custom views in the settings: open, rename, copy, move, remove and undo', async () => {
@@ -1107,9 +1109,9 @@ describe('access', () => {
     const there = async (names: string[]): Promise<void> => { for (const name of names) expect(await page.getByRole('button', { name, exact: true }).count(), name).toBe(1); };
     await there(['Close Open Idiom', 'Hold to talk', 'Stop', 'Settings']);
     await click(page, '.gear');
-    await there(['Hands-free', 'Voice replies', 'Trail', 'Found 1', 'Recent', 'Color']);
+    await there(['Voice options', 'Trail', 'Findings 1', 'Recent asks', 'Color']);
     await click(page, '.go.marks');
-    await there(['Back', 'Honey theme', 'Graphite theme']);
+    await there(['Back', 'Vermilion theme', 'Petrol theme']);
     expect(await page.getByRole('textbox', { name: 'Ask Open Idiom' }).count()).toBe(1);
     expect(await page.evaluate(() => window.root.querySelector('.cap')!.getAttribute('aria-live'))).toBe('polite');
     const small = await page.evaluate(() => [...window.root.querySelectorAll<HTMLElement>('button')]
@@ -1156,7 +1158,7 @@ describe('access', () => {
         const [hi, lo] = [lum(fg), lum(bg)].sort((a, b) => b - a);
         expect((hi! + 0.05) / (lo! + 0.05), `${colorScheme} ${name}`).toBeGreaterThanOrEqual(4.5);
       }
-      if (colorScheme === 'dark') expect(await page.evaluate(() => getComputedStyle(window.root.querySelector('.cap')!).color)).toBe('rgb(243, 244, 246)');
+      if (colorScheme === 'dark') expect(await page.evaluate(() => getComputedStyle(window.root.querySelector('.cap')!).color)).toBe('rgb(252, 251, 247)');
     }
   });
 

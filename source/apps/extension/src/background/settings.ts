@@ -5,8 +5,9 @@
  */
 import { DEFAULT_SETTINGS } from '../shared/types';
 import type { AllowanceState, KeyProvider, KeyStatus, Settings } from '../shared/types';
-import { THEMES } from '../../../../packages/sdk/src/web/tokens';
-import { MARK_STYLES } from '../../../../packages/sdk/src/web/marks';
+import { themeId } from '../../../../packages/sdk/src/web/tokens';
+import { INKS, MARK_STYLES } from '../../../../packages/sdk/src/web/marks';
+import type { InkId } from '../../../../packages/sdk/src/web/marks';
 
 const SETTINGS = 'openidiom.settings';
 const KEYS = 'openidiom.keys';
@@ -40,8 +41,9 @@ export function normalizeSettings(raw: unknown): Settings {
     voiceName: str(r.voiceName, d.voiceName, 200),
     rate: typeof r.rate === 'number' && Number.isFinite(r.rate) ? Math.min(2, Math.max(0.5, r.rate)) : d.rate,
     markStyle: MARK_STYLES.find((s) => s === r.markStyle) ?? d.markStyle,
+    ink: typeof r.ink === 'string' && Object.hasOwn(INKS, r.ink) ? (r.ink as InkId) : d.ink,
     notes: typeof r.notes === 'boolean' ? r.notes : d.notes,
-    theme: typeof r.theme === 'string' && Object.hasOwn(THEMES, r.theme) ? r.theme : d.theme,
+    theme: (typeof r.theme === 'string' && themeId(r.theme)) || d.theme,
     alwaysAllow: Array.isArray(r.alwaysAllow) ? [...new Set(r.alwaysAllow.filter((o): o is string => typeof o === 'string' && /^https?:\/\/[^/\s]+$/.test(o)))].slice(0, 200) : [],
     chosen: typeof r.chosen === 'boolean' ? r.chosen : d.chosen,
   };

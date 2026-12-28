@@ -1,9 +1,9 @@
   /* Shared by the try, skill and privacy pages. The colors, type, header and footer are the home page's (apps/site/styles.css). */
-  @font-face { font-family: "Figtree"; src: url("%ASSETS%figtree-latin-wght-normal.woff2") format("woff2"); font-weight: 300 900; font-style: normal; font-display: swap; }
-  :root { color-scheme: light; --ink: #14161F; --ink-2: #2B2F3A; --ink-3: #3A3F4C; --muted: #555B6B; --paper: #F3F4F6; --card: #fff; --line: #E3E5EA; --line-2: #C9CCD6; --g1: #FFB54A; --g2: #FF7A59; --g3: #C2356F; }
+  @font-face { font-family: "DM Sans"; src: url("%ASSETS%dm-sans-latin-wght-normal.woff2") format("woff2"); font-weight: 300 900; font-style: normal; font-display: swap; }
+  :root { color-scheme: light; --ink: #191916; --ink-2: #35352F; --ink-3: #3A3F4C; --muted: #606A79; --paper: #FCFBF7; --card: #fff; --line: #E3E5EA; --line-2: #C9CCD6; --g1: #3157EC; --g2: #3157EC; --g3: #2846C6; }
   *, *::before, *::after { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   .wrap { width: 100%; max-width: 1320px; margin-inline: auto; padding-inline: 20px; }
   .skip { position: absolute; left: 12px; top: 8px; z-index: 5; padding: 10px 16px; border-radius: 10px; background: var(--ink); color: #fff; transform: translateY(-200%); }
   .skip:focus-visible { transform: none; }

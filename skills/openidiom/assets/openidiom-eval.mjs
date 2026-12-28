@@ -37511,8 +37511,8 @@ var init_client = __esm({
           _BaseAnthropic_openTelemetry.set(this, void 0);
           this._genAIProviderName = "anthropic";
           this._supportsMessageThreads = false;
-          const given = { apiKey, authToken, ...opts };
-          const passed = CREDENTIAL_OPTIONS.filter((name) => given[name] != null);
+          const given2 = { apiKey, authToken, ...opts };
+          const passed = CREDENTIAL_OPTIONS.filter((name) => given2[name] != null);
           if (passed.length > 1) {
             const list3 = (names) => names.map((name) => `\`${name}\``).join(", ");
             throw new TypeError(`Pass at most one of ${list3(CREDENTIAL_OPTIONS)}. Received ${list3(passed)}.`);
@@ -37522,7 +37522,7 @@ var init_client = __esm({
             apiKey: apiKey === void 0 ? readEnv("ANTHROPIC_API_KEY") : void 0,
             authToken: authToken === void 0 ? readEnv("ANTHROPIC_AUTH_TOKEN") : void 0
           };
-          const credential = passedName != null ? { type: passedName, value: given[passedName] } : env?.apiKey != null ? { type: "apiKey", value: env.apiKey } : env?.authToken != null ? { type: "authToken", value: env.authToken } : { type: "defaultChain" };
+          const credential = passedName != null ? { type: passedName, value: given2[passedName] } : env?.apiKey != null ? { type: "apiKey", value: env.apiKey } : env?.authToken != null ? { type: "authToken", value: env.authToken } : { type: "defaultChain" };
           const options = {
             apiKey: credential.type === "apiKey" ? credential.value : null,
             authToken: credential.type === "authToken" ? credential.value : null,
@@ -38525,6 +38525,8 @@ var init_types2 = __esm({
       code;
       status;
       allowance;
+      /** The message is the server's own sentence, written for the person. */
+      fromServer;
       constructor(code2, message2, extra) {
         super(message2);
         this.name = "ProviderError";
@@ -38959,8 +38961,8 @@ function parseFixture(raw, path3) {
       for (const item of section.passages) {
         n++;
         const text2 = typeof item === "string" ? item : isRecord(item) && typeof item.text === "string" ? item.text : "";
-        const given = isRecord(item) && typeof item.id === "string" && item.id.trim() ? item.id.trim().toUpperCase() : "";
-        const pid = given || `${prefix}${n}`;
+        const given2 = isRecord(item) && typeof item.id === "string" && item.id.trim() ? item.id.trim().toUpperCase() : "";
+        const pid = given2 || `${prefix}${n}`;
         if (!text2.trim()) throw new SetupError(`Passage ${pid} in the ${where} has no text.`);
         if (passageIds.has(pid)) throw new SetupError(`Passage id ${pid} appears twice in the ${where}.`);
         passageIds.add(pid);
@@ -39297,7 +39299,11 @@ function proxyError(failure, allowance) {
   const named = typeof body.error === "string" ? body.error : "";
   const code2 = failure.status === 429 ? named === "allowance_exhausted" ? "allowance" : "rate_limit" : NAMED[named] === "not_configured" ? "not_configured" : codeForStatus(failure.status);
   const message2 = typeof body.message === "string" && body.message.trim() ? clip(body.message, 240) : TEXT[code2];
-  if (code2 !== "allowance") return new ProviderError(code2, message2, { status: failure.status, allowance });
+  if (code2 !== "allowance") {
+    const err = new ProviderError(code2, message2, { status: failure.status, allowance });
+    err.fromServer = message2 !== TEXT[code2];
+    return err;
+  }
   const reset = typeof body.reset === "string" ? body.reset : allowance?.reset;
   const spent = { remaining: 0, limit: allowance?.limit ?? 0 };
   if (reset) spent.reset = reset;
@@ -39543,6 +39549,87 @@ init_types2();
 // packages/sdk/src/policy.ts
 init_types2();
 
+// packages/sdk/src/instant.ts
+var NUMBER_WORDS = {
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+  eleven: 11,
+  twelve: 12
+};
+var NUMBER = "(\\d{1,2}|" + Object.keys(NUMBER_WORDS).join("|") + ")";
+var UNIT = "(?:section|clause|part|heading)";
+var APPROVE = /^(?:yes|yes please|approve|approved|i approve|approve it|approve that|yes approve|yes approve it|confirm|confirmed|i confirm|yes confirm|go ahead|yes go ahead|do it|yes do it)$/;
+var DECLINE = /^(?:no|no thanks|no thank you|not now|no not now|cancel|cancel it|cancel that|no cancel|no cancel it|do not|dont|no dont|decline|never mind|nevermind|stop)$/;
+var SCROLL_BY = /^(?:(?:scroll|page|go|move) )?(down|up)( a bit| a little| a little bit)?$/;
+var AGAIN = /^(?:again|more|keep going|(a little more|a bit more))$/;
+var TOP = /^(?:(?:go|scroll|back|jump) )?(?:to )?(?:the )?top$/;
+var BOTTOM = /^(?:(?:go|scroll|jump) )?(?:to )?(?:the )?(?:bottom|end)$/;
+var NEXT_SECTION = new RegExp("^(?:(?:go|scroll|jump|skip) to )?(?:the )?next " + UNIT + "$");
+var PREVIOUS_SECTION = new RegExp("^(?:(?:go|scroll|jump) (?:back )?to )?(?:the )?(?:previous|last|prior) " + UNIT + "$");
+var SECTION_N = new RegExp("^(?:(?:go to|jump to|scroll to|show|open) )?(?:the )?" + UNIT + " (?:number )?" + NUMBER + "$");
+var CLEAR = /^(?:clear(?: everything| all| it| highlights| the highlights| the page| ink| the ink)?|erase(?: everything| all)?)$/;
+var STOP = /^(?:stop|stop it|stop talking|quiet|be quiet|hush|cancel)$/;
+var BACK = /^(?:(?:go )?back|(?:go to the |go to |the )?previous page)$/;
+var OPEN_VERB = /^(?:go to|open|show me|show|take me to|switch to|navigate to|bring up|jump to) /;
+var LEADING_POLITE = /^(?:(?:please|can you|could you|would you|will you) )+/;
+var TRAILING_POLITE = /(?: (?:please|for me|thanks|thank you))+$/;
+function norm(s) {
+  return String(s ?? "").toLowerCase().replace(/['\u2018\u2019]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+function findPage(rest, pages) {
+  const wants = /* @__PURE__ */ new Set();
+  for (const a of [rest, rest.replace(/^(?:the|my) /, "")]) {
+    wants.add(a);
+    wants.add(a.replace(/ (?:page|tab|screen)$/, ""));
+  }
+  wants.delete("");
+  for (const page of pages) {
+    const keys = [page.name, page.id, ...page.aliases ?? []].map(norm).filter(Boolean);
+    if (keys.some((k) => wants.has(k))) return page;
+  }
+  return null;
+}
+function matchInstant(raw, ctx) {
+  const full = norm(raw);
+  if (!full || full.length > 80) return null;
+  const q = full.replace(LEADING_POLITE, "").replace(TRAILING_POLITE, "") || full;
+  if (ctx.pending) {
+    if (APPROVE.test(full) || APPROVE.test(q)) return { kind: "decide", approve: true, name: "approve" };
+    if (DECLINE.test(full) || DECLINE.test(q)) return { kind: "decide", approve: false, name: "decline" };
+  }
+  let m = q.match(SCROLL_BY);
+  if (m) {
+    const down = m[1] === "down";
+    const pages = (m[2] ? 0.5 : 1) * (down ? 1 : -1);
+    return { kind: "scroll", cmd: { kind: "by", pages }, name: down ? "scroll down" : "scroll up" };
+  }
+  m = q.match(AGAIN);
+  if (m) return m[1] ? { kind: "again", half: true, name: "again" } : { kind: "again", name: "again" };
+  if (TOP.test(q)) return { kind: "scroll", cmd: { kind: "top" }, name: "top" };
+  if (BOTTOM.test(q)) return { kind: "scroll", cmd: { kind: "bottom" }, name: "bottom" };
+  if (NEXT_SECTION.test(q)) return { kind: "scroll", cmd: { kind: "next-section" }, name: "next section" };
+  if (PREVIOUS_SECTION.test(q)) return { kind: "scroll", cmd: { kind: "previous-section" }, name: "previous section" };
+  m = q.match(SECTION_N);
+  if (m) {
+    const n = NUMBER_WORDS[m[1]] ?? Number(m[1]);
+    if (n >= 1) return { kind: "scroll", cmd: { kind: "section", index: n - 1 }, name: "section " + n };
+  }
+  if (CLEAR.test(q)) return { kind: "clear", name: "clear" };
+  if (STOP.test(q)) return { kind: "stop", name: "stop" };
+  if (BACK.test(q)) return { kind: "back", name: "go back" };
+  const page = findPage(q.replace(OPEN_VERB, ""), ctx.pages ?? []);
+  if (page) return { kind: "open", page: page.id, name: "open " + (page.name.trim().toLowerCase() || page.id) };
+  return null;
+}
+
 // packages/sdk/src/text.ts
 function isSpace(code2) {
   return code2 >= 9 && code2 <= 13 || code2 === 32 || code2 === 160 || code2 === 5760 || code2 >= 8192 && code2 <= 8202 || code2 === 8232 || code2 === 8233 || code2 === 8239 || code2 === 8287 || code2 === 12288;
@@ -39751,7 +39838,7 @@ function idKey(id) {
   if (typeof id !== "string" && typeof id !== "number") return "";
   return String(id).slice(0, 200).trim().toLowerCase();
 }
-var STOP = new Set(
+var STOP2 = new Set(
   "the a an and or of to in is it for on my i me can do does what when how if be are was this that with at by from as have has will about get there any where".split(" ")
 );
 function keywords(q) {
@@ -39759,7 +39846,7 @@ function keywords(q) {
   const out = [];
   const seen = /* @__PURE__ */ new Set();
   for (const word2 of text2.toLowerCase().replace(/[^\p{L}\p{N}\p{Sc} ]/gu, " ").split(/\s+/)) {
-    if (word2.length <= 2 || STOP.has(word2)) continue;
+    if (word2.length <= 2 || STOP2.has(word2)) continue;
     const stem = word2.replace(/(ing|ed|ly|es|s)$/, "");
     const key = stem.length >= 3 ? stem : word2;
     if (!seen.has(key)) {
@@ -40794,15 +40881,24 @@ function readState(policy, id, url) {
   return anyGlob(strings(policy, "may_read"), candidates) ? "read" : "blind";
 }
 var OPENS = /^ (?:go to|open|show me|show|take me to|switch to|bring up) (?:(?:the|my|our) )?/;
-function offLimitsPage(policy, snap, ask) {
+var WHAT_ON = /^ what(?: is)? on (?:(?:the|my|our) )?/;
+var INSIDE = ["in", "inside", "under"].flatMap((w) => [w, `${w} the`, `${w} my`, `${w} our`]);
+function offLimitsPage(policy, snap, ask, mentioned = false) {
   const words3 = (s) => ` ${String(s ?? "").toLowerCase().replace(/['\u2018\u2019]s\b/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
   const said = words3(ask);
   for (const page of Array.isArray(snap?.pages) ? snap.pages : []) {
     if (!isRecord3(page) || typeof page.id !== "string") continue;
     if (readState(policy, page.id, typeof page.url === "string" ? page.url : void 0) !== "never") continue;
-    if ([page.name, page.id].map(words3).some((n) => n.trim() && said.includes(n))) return page;
-    const aliases = (Array.isArray(page.aliases) ? page.aliases : []).map(words3).filter((n) => n.trim());
-    if (aliases.some((n) => said.includes(`${n}page `) || OPENS.test(said) && said.replace(OPENS, " ") === n)) return page;
+    const names = [page.name, page.id].map(words3).filter((n) => n.trim());
+    if (mentioned) {
+      if (names.some((n) => said.includes(n))) return page;
+      continue;
+    }
+    if (matchInstant(ask, { pages: [page], pending: false })?.kind === "open") return page;
+    names.push(...(Array.isArray(page.aliases) ? page.aliases : []).map(words3).filter((n) => n.trim()));
+    const after = (start) => start.test(said) ? said.replace(start, " ") : "";
+    const opened = after(OPENS);
+    if (names.some((n) => ["page", "tab", "screen"].some((w) => said.includes(`${n}${w} `)) || opened === n || opened.startsWith(`${n}and `) || opened.startsWith(`${n}then `) || after(WHAT_ON) === n || INSIDE.some((w) => said.endsWith(` ${w}${n}`)))) return page;
   }
   return null;
 }
@@ -40991,7 +41087,7 @@ function navVerdict(policy, target, fromUrl) {
   const navigation = isRecord3(policy) && isRecord3(policy.navigation) ? policy.navigation : {};
   const sameOrigin = navigation.same_origin !== false;
   if (/^\s*(?:javascript|vbscript):/i.test(raw)) {
-    return { verdict: "block", rule: "nav.never", reason: `Opening ${label2} would run a script, which Open Idiom never does.` };
+    return { verdict: "block", rule: "nav.never", reason: `Opening ${label2} would run a script, which is never allowed.` };
   }
   if (sameOrigin && raw && from) {
     const opaque = !abs || abs.origin === "null" || from.origin === "null";
@@ -41066,121 +41162,6 @@ init_types2();
 
 // packages/sdk/src/views.ts
 init_types2();
-var MAX_ROWS = 40;
-var MAX_COLUMNS = 8;
-var MAX_CELL = 200;
-var MAX_TITLE = 120;
-var VIEW_NAMES = {
-  table: "Table",
-  timeline: "Timeline",
-  steps: "Steps",
-  checklist: "Checklist",
-  numbers: "Key numbers",
-  bars: "Comparison",
-  cards: "Cards"
-};
-function own(obj, key) {
-  return typeof obj === "object" && obj !== null && Object.prototype.hasOwnProperty.call(obj, key) ? obj[key] : void 0;
-}
-function text(obj, ...keys) {
-  for (const key of keys) {
-    const value = clip2(own(obj, key), MAX_CELL);
-    if (value) return value;
-  }
-  return "";
-}
-function barValue(value) {
-  if (typeof value === "number") return Number.isFinite(value) ? value + 0 : null;
-  const s = clip2(value, 60).replace(/[^0-9.-]/g, "");
-  if (!/\d/.test(s)) return null;
-  const n = Number(s);
-  return Number.isFinite(n) ? n + 0 : null;
-}
-function normalizeView(action, snapshot) {
-  if (typeof action !== "object" || action === null || Array.isArray(action)) return null;
-  const ids = /* @__PURE__ */ new Map();
-  const passages = typeof snapshot === "object" && snapshot !== null && Array.isArray(snapshot.passages) ? snapshot.passages : [];
-  for (const p of passages) {
-    if (typeof p === "object" && p !== null && typeof p.id === "string") {
-      const key = passageKey(p.id);
-      if (key && !ids.has(key)) ids.set(key, p.id);
-    }
-  }
-  let dropped = 0;
-  const cite = (value) => {
-    if (value === void 0 || value === null || value === "") return void 0;
-    const id = ids.get(passageKey(value));
-    if (!id) dropped++;
-    return id;
-  };
-  const rawKind = own(action, "kind");
-  let kind = typeof rawKind === "string" ? rawKind.trim().toLowerCase() : "";
-  if (!VIEW_KINDS.includes(kind)) kind = Array.isArray(own(action, "rows")) ? "table" : "cards";
-  const title = clip2(own(action, "title"), MAX_TITLE) || VIEW_NAMES[kind];
-  if (kind === "table") {
-    const columnsIn = own(action, "columns");
-    const columns = (Array.isArray(columnsIn) ? columnsIn : []).slice(0, MAX_COLUMNS).map((c) => clip2(c, MAX_CELL));
-    const rowsIn = own(action, "rows");
-    const rows = [];
-    for (const row of (Array.isArray(rowsIn) ? rowsIn : []).slice(0, MAX_ROWS)) {
-      let cellsIn = [];
-      if (Array.isArray(row)) cellsIn = row;
-      else if (Array.isArray(own(row, "cells"))) cellsIn = own(row, "cells");
-      else if (columns.length && typeof row === "object" && row !== null) cellsIn = columns.map((c) => own(row, c));
-      const cells = cellsIn.slice(0, MAX_COLUMNS).map((c) => clip2(c, MAX_CELL));
-      if (!cells.some(Boolean)) continue;
-      const chunk = Array.isArray(row) ? void 0 : cite(own(row, "chunk"));
-      rows.push(chunk ? { cells, chunk } : { cells });
-    }
-    if (!rows.length) return null;
-    const view = { kind, title };
-    if (columns.some(Boolean)) view.columns = columns;
-    view.rows = rows;
-    return { view, dropped };
-  }
-  const itemsIn = own(action, "items");
-  const items = [];
-  for (const raw of (Array.isArray(itemsIn) ? itemsIn : []).slice(0, MAX_ROWS)) {
-    const it = typeof raw === "object" && raw !== null && !Array.isArray(raw) ? raw : { text: raw };
-    const item = {};
-    const put = (key, value) => {
-      if (value !== "") item[key] = value;
-    };
-    if (kind === "timeline") {
-      const what = text(it, "what", "text", "title", "detail");
-      if (!what) continue;
-      put("when", text(it, "when", "date"));
-      put("what", what);
-    } else if (kind === "steps" || kind === "cards") {
-      const head = text(it, "title", "label", "text");
-      const detail = text(it, "detail", "note", "what", "description");
-      if (!head && !detail) continue;
-      put("title", head);
-      put("detail", detail);
-    } else if (kind === "checklist") {
-      const line3 = text(it, "text", "title", "what", "label");
-      if (!line3) continue;
-      put("text", line3);
-    } else if (kind === "numbers") {
-      const value = text(it, "value");
-      if (!value) continue;
-      put("label", text(it, "label", "title"));
-      put("value", value);
-      put("note", text(it, "note", "detail"));
-    } else {
-      const value = barValue(own(it, "value"));
-      if (value === null) continue;
-      put("label", text(it, "label", "title"));
-      item.value = value;
-      put("display", text(it, "display") || clip2(own(it, "value"), MAX_CELL) || String(value));
-    }
-    const chunk = cite(own(it, "chunk"));
-    if (chunk) item.chunk = chunk;
-    items.push(item);
-  }
-  if (!items.length) return null;
-  return { view: { kind, title, items }, dropped };
-}
 
 // packages/sdk/src/slates.ts
 init_types2();
@@ -41195,16 +41176,24 @@ var SLATE_KIND_NAMES = {
   list: "List"
 };
 var isRecord4 = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
-var own2 = (o, k) => isRecord4(o) && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : void 0;
+var own = (o, k) => isRecord4(o) && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : void 0;
 var list = (v) => Array.isArray(v) ? v : [];
 var word = (v, max) => typeof v === "string" || typeof v === "number" ? clip2(cleanSay(String(v).slice(0, max * 4)), max) : "";
 var MONTH = "(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?";
 var DATE = `(?:${MONTH} \\d{1,2}(?:st|nd|rd|th)?(?:,? \\d{4})?(?!\\d)|\\d{1,2} ${MONTH}(?:,? \\d{4})?(?!\\d)|\\d{4}-\\d{2}-\\d{2}(?!\\d))`;
 var MONEY = "[$\\u20ac\\u00a3\\u00a5\\u20b9] ?\\d[\\d,]*(?:\\.\\d+)?(?: ?[KMB](?![A-Za-z]))?";
-var NUMBER = "\\d[\\d,]*(?:\\.\\d+)?%?";
+var NUMBER2 = "\\d[\\d,]*(?:\\.\\d+)?%?";
 var DATE_ONLY = new RegExp(`^${DATE}$`, "i");
 var MONEY_ONLY = new RegExp(`^${MONEY}$`, "i");
-var NUMBER_ONLY = new RegExp(`^${NUMBER}$`);
+var NUMBER_ONLY = new RegExp(`^${NUMBER2}$`);
+function parseAmount(text2) {
+  const s = String(text2 ?? "").trim();
+  if (!MONEY_ONLY.test(s) && !NUMBER_ONLY.test(s)) return null;
+  const scale = /([KMB])$/i.exec(s)?.[1]?.toUpperCase();
+  const value = Number(s.replace(/[^\d.]/g, "")) * (scale === "K" ? 1e3 : scale === "M" ? 1e6 : scale === "B" ? 1e9 : 1);
+  if (!Number.isFinite(value)) return null;
+  return { value, symbol: s.endsWith("%") ? "%" : /^[^\d]/.test(s) ? s[0] : "", rounded: !!scale };
+}
 var alnum = (ch) => ch !== void 0 && /[\p{L}\p{N}]/u.test(ch);
 function findWhole(text2, cell2) {
   const q = normMap(cell2).norm.trim();
@@ -41225,7 +41214,7 @@ function wordAround(cell2, at, length) {
   return before + cell2.slice(at, at + length) + after;
 }
 function figuresHold(text2, cell2) {
-  for (const m of cell2.matchAll(new RegExp(`${MONEY}|${NUMBER}`, "gi"))) {
+  for (const m of cell2.matchAll(new RegExp(`${MONEY}|${NUMBER2}`, "gi"))) {
     const figure = m[0].trim();
     if (findWhole(text2, figure)) continue;
     const word2 = wordAround(cell2, m.index, figure.length);
@@ -41235,10 +41224,10 @@ function figuresHold(text2, cell2) {
   for (const m of cell2.matchAll(months)) if (!new RegExp(`\\b${m[0].slice(0, 3)}`, "i").test(text2)) return false;
   return true;
 }
-var FIGURES = new RegExp(`${DATE}|${MONEY}|${NUMBER}`, "gi");
+var FIGURES = new RegExp(`${DATE}|${MONEY}|${NUMBER2}`, "gi");
 function passagesOf(snapshot) {
   const out = /* @__PURE__ */ new Map();
-  for (const p of list(own2(snapshot, "passages"))) {
+  for (const p of list(own(snapshot, "passages"))) {
     if (!isRecord4(p) || typeof p.id !== "string" || typeof p.text !== "string") continue;
     const key = passageKey(p.id);
     if (key && !out.has(key)) out.set(key, p);
@@ -41247,8 +41236,8 @@ function passagesOf(snapshot) {
 }
 function sourcesOf(raw, passages) {
   const out = [];
-  const given = [own2(raw, "chunk"), own2(raw, "chunks"), own2(raw, "more")].flatMap((v) => typeof v === "string" ? v.split(/[,;\s]+/) : list(v));
-  for (const id of given) {
+  const given2 = [own(raw, "chunk"), own(raw, "chunks"), own(raw, "more")].flatMap((v) => typeof v === "string" ? v.split(/[,;\s]+/) : list(v));
+  for (const id of given2) {
     const p = passages.get(passageKey(id));
     if (p && !out.includes(p) && out.length < SLATE_CAPS.sources) out.push(p);
   }
@@ -41284,9 +41273,9 @@ function checkRows(rawRows, columns, passages, loss) {
       loss.rows++;
       continue;
     }
-    const given = list(own2(raw, "cells"));
+    const given2 = list(own(raw, "cells"));
     const cells = columns.map((name, i) => {
-      const cell2 = checkCell(word(given.length ? given[i] : own2(raw, name), SLATE_CAPS.cell), sources);
+      const cell2 = checkCell(word(given2.length ? given2[i] : own(raw, name), SLATE_CAPS.cell), sources);
       if (cell2 === null) loss.figures++;
       return cell2 ?? "";
     });
@@ -41302,17 +41291,17 @@ function heading(value, fallback) {
 }
 function checkBlock(raw, passages, loss) {
   if (!isRecord4(raw)) return null;
-  const kindIn = word(own2(raw, "kind"), 20).toLowerCase();
+  const kindIn = word(own(raw, "kind"), 20).toLowerCase();
   const kind = SLATE_KINDS.includes(kindIn) ? kindIn : "table";
   const columns = [];
-  for (const c of list(own2(raw, "columns")).slice(0, SLATE_CAPS.columns)) {
+  for (const c of list(own(raw, "columns")).slice(0, SLATE_CAPS.columns)) {
     const name = word(c, 40) || `Column ${columns.length + 1}`;
     columns.push(columns.some((x) => x.toLowerCase() === name.toLowerCase()) ? `${name} ${columns.length + 1}` : name);
   }
   if (!columns.length) return null;
-  const rows = checkRows(own2(raw, "rows"), columns, passages, loss);
+  const rows = checkRows(own(raw, "rows"), columns, passages, loss);
   if (!rows.length) return null;
-  return { kind, title: heading(own2(raw, "title"), SLATE_KIND_NAMES[kind]), columns, rows, ...layoutOf(raw, columns) };
+  return { kind, title: heading(own(raw, "title"), SLATE_KIND_NAMES[kind]), columns, rows, ...layoutOf(raw, columns) };
 }
 function layoutOf(raw, columns) {
   const column = (value) => {
@@ -41321,29 +41310,29 @@ function layoutOf(raw, columns) {
   };
   const out = {};
   for (const key of ["sort", "group", "total"]) {
-    const value = own2(raw, key);
+    const value = own(raw, key);
     const name = column(value);
     if (name) out[key] = name;
     else if (value === false || value === null || value === "") out[key] = "";
   }
-  for (const key of ["desc", "across", "half"]) if (typeof own2(raw, key) === "boolean") out[key] = own2(raw, key);
+  for (const key of ["desc", "across", "half"]) if (typeof own(raw, key) === "boolean") out[key] = own(raw, key);
   return out;
 }
 function checkColumn(raw, block2, passages, loss) {
-  const wanted = word(own2(raw, "name"), 40);
+  const wanted = word(own(raw, "name"), 40);
   if (!wanted) return null;
   const name = block2.columns.find((c) => c.toLowerCase() === wanted.toLowerCase()) ?? wanted;
   if (!block2.columns.includes(name) && block2.columns.length >= SLATE_CAPS.columns) return null;
   const rows = new Set(block2.chunks.map(passageKey));
   const cells = [];
-  for (const c of list(own2(raw, "cells")).slice(0, SLATE_CAPS.rows)) {
-    const row = passages.get(passageKey(own2(c, "row")));
+  for (const c of list(own(raw, "cells")).slice(0, SLATE_CAPS.rows)) {
+    const row = passages.get(passageKey(own(c, "row")));
     if (!row || !rows.has(passageKey(row.id))) {
       loss.rows++;
       continue;
     }
     const named = sourcesOf(c, passages);
-    const text2 = checkCell(word(own2(c, "text"), SLATE_CAPS.cell), [...named, row]);
+    const text2 = checkCell(word(own(c, "text"), SLATE_CAPS.cell), [...named, row]);
     if (text2 === null) loss.figures++;
     if (!text2) continue;
     const from = named.find((p) => figuresHold(p.text, text2)) ?? row;
@@ -41353,52 +41342,52 @@ function checkColumn(raw, block2, passages, loss) {
 }
 function checkChange(raw, open, passages, loss) {
   if (!isRecord4(raw)) return null;
-  if (own2(raw, "add") !== void 0) {
-    const add = checkBlock(own2(raw, "add"), passages, loss);
+  if (own(raw, "add") !== void 0) {
+    const add = checkBlock(own(raw, "add"), passages, loss);
     return add ? { add } : null;
   }
-  const block2 = open.blocks.find((b) => idKey(b.id) === idKey(own2(raw, "block")));
+  const block2 = open.blocks.find((b) => idKey(b.id) === idKey(own(raw, "block")));
   if (!block2) return null;
   const out = { block: block2.id };
-  if (own2(raw, "remove") === true) return { ...out, remove: true };
-  const kind = word(own2(raw, "kind"), 20).toLowerCase();
+  if (own(raw, "remove") === true) return { ...out, remove: true };
+  const kind = word(own(raw, "kind"), 20).toLowerCase();
   if (SLATE_KINDS.includes(kind)) out.kind = kind;
-  const title = heading(own2(raw, "title"), "");
+  const title = heading(own(raw, "title"), "");
   if (title) out.title = title;
   let columns = block2.columns;
-  if (Array.isArray(own2(raw, "rows"))) {
-    const data = checkBlock({ ...raw, columns: Array.isArray(own2(raw, "columns")) ? own2(raw, "columns") : columns }, passages, loss);
+  if (Array.isArray(own(raw, "rows"))) {
+    const data = checkBlock({ ...raw, columns: Array.isArray(own(raw, "columns")) ? own(raw, "columns") : columns }, passages, loss);
     if (data) {
       out.columns = data.columns;
       out.rows = data.rows;
       columns = data.columns;
     }
   }
-  const column = checkColumn(own2(raw, "column"), { ...block2, columns }, passages, loss);
+  const column = checkColumn(own(raw, "column"), { ...block2, columns }, passages, loss);
   if (column) {
     out.column = column;
     if (!columns.includes(column.name)) columns = [...columns, column.name];
   }
-  const append = checkRows(own2(raw, "append"), block2.columns, passages, loss);
+  const append = checkRows(own(raw, "append"), block2.columns, passages, loss);
   if (append.length) out.append = append;
   Object.assign(out, layoutOf(raw, columns));
   for (const key of ["hide", "show"]) {
-    const names = list(own2(raw, key)).map((c) => columns.find((x) => x.toLowerCase() === word(c, 40).toLowerCase())).filter((c) => !!c);
+    const names = list(own(raw, key)).map((c) => columns.find((x) => x.toLowerCase() === word(c, 40).toLowerCase())).filter((c) => !!c);
     if (names.length) out[key] = names;
   }
-  if (Array.isArray(own2(raw, "only"))) {
-    const only = list(own2(raw, "only")).map((c) => passages.get(passageKey(c))?.id).filter((c) => !!c);
+  if (Array.isArray(own(raw, "only"))) {
+    const only = list(own(raw, "only")).map((c) => passages.get(passageKey(c))?.id).filter((c) => !!c);
     if (only.length) out.only = only;
-  } else if (own2(raw, "only") === "all") out.only = "all";
-  const move = own2(raw, "move");
+  } else if (own(raw, "only") === "all") out.only = "all";
+  const move = own(raw, "move");
   if (move === "first" || move === "last" || move === "up" || move === "down") out.move = move;
   return Object.keys(out).length > 1 ? out : null;
 }
 function checkReply(raw, notes, passages, loss) {
-  const note = notes.find((x) => x.n === Number(own2(raw, "note")));
-  const text2 = word(own2(raw, "text"), SLATE_CAPS.reply);
+  const note = notes.find((x) => x.n === Number(own(raw, "note")));
+  const text2 = word(own(raw, "text"), SLATE_CAPS.reply);
   if (!note || !text2) return null;
-  const named = passages.get(passageKey(own2(raw, "chunk")));
+  const named = passages.get(passageKey(own(raw, "chunk")));
   const beside = note.passage ? passages.get(passageKey(note.passage)) : void 0;
   const from = [named, beside].find((p) => p && figuresHold(p.text, text2));
   if (!from && !figuresHold("", text2)) {
@@ -41411,14 +41400,14 @@ function checkSlate(raw, snapshot) {
   if (!isRecord4(raw)) return null;
   const passages = passagesOf(snapshot);
   const loss = { rows: 0, figures: 0 };
-  const blocks = list(own2(raw, "blocks")).slice(0, SLATE_CAPS.blocks).map((b) => checkBlock(b, passages, loss)).filter((b) => !!b);
-  if (blocks.length) return { action: { do: "slate", title: heading(own2(raw, "title"), "New slate"), blocks }, ...loss };
+  const blocks = list(own(raw, "blocks")).slice(0, SLATE_CAPS.blocks).map((b) => checkBlock(b, passages, loss)).filter((b) => !!b);
+  if (blocks.length) return { action: { do: "slate", title: heading(own(raw, "title"), "New slate"), blocks }, ...loss };
   const open = snapshot.slates?.open;
   if (!open) return null;
-  const change = list(own2(raw, "change")).slice(0, SLATE_CAPS.changes).map((c) => checkChange(c, open, passages, loss)).filter((c) => !!c);
-  const title = heading(own2(raw, "title"), "");
+  const change = list(own(raw, "change")).slice(0, SLATE_CAPS.changes).map((c) => checkChange(c, open, passages, loss)).filter((c) => !!c);
+  const title = heading(own(raw, "title"), "");
   const replies = [];
-  for (const r of list(own2(raw, "replies")).slice(0, SLATE_CAPS.send)) {
+  for (const r of list(own(raw, "replies")).slice(0, SLATE_CAPS.send)) {
     const reply = checkReply(r, snapshot.slates?.notes ?? [], passages, loss);
     if (reply && !replies.some((x) => x.note === reply.note)) replies.push(reply);
   }
@@ -41428,6 +41417,244 @@ function checkSlate(raw, snapshot) {
   if (change.length) action.change = change;
   if (replies.length) action.replies = replies;
   return { action, ...loss };
+}
+
+// packages/sdk/src/views.ts
+var MAX_ROWS = 40;
+var MAX_COLUMNS = 8;
+var MAX_CELL = 200;
+var MAX_TITLE = 120;
+var ORDINAL = /^(?:step \d{1,2}\b[.:)]?|\d{1,2}[.)](?!\d))\s*/i;
+var VIEW_NAMES = {
+  table: "Table",
+  timeline: "Timeline",
+  steps: "Steps",
+  checklist: "Checklist",
+  numbers: "Key numbers",
+  bars: "Comparison",
+  cards: "Cards"
+};
+function own2(obj, key) {
+  return typeof obj === "object" && obj !== null && Object.prototype.hasOwnProperty.call(obj, key) ? obj[key] : void 0;
+}
+function text(obj, ...keys) {
+  for (const key of keys) {
+    const value = clip2(own2(obj, key), MAX_CELL);
+    if (value) return value;
+  }
+  return "";
+}
+function barValue(value) {
+  if (typeof value === "number") return Number.isFinite(value) ? value + 0 : null;
+  const s = clip2(value, 60).replace(/[^0-9.-]/g, "");
+  if (!/\d/.test(s)) return null;
+  const n = Number(s);
+  return Number.isFinite(n) ? n + 0 : null;
+}
+function holds(source, value) {
+  const passage = String(source.text ?? "");
+  if (figuresHold(passage, value)) return true;
+  const amount2 = parseAmount(value)?.value;
+  return amount2 !== void 0 && (passage.match(/[$\u20ac\u00a3\u00a5\u20b9]? ?\d[\d,]*(?:\.\d+)?(?: ?[KMB](?![A-Za-z]))?/g) ?? []).some((m) => parseAmount(m.trim())?.value === amount2);
+}
+function normalizeView(action, snapshot) {
+  if (typeof action !== "object" || action === null || Array.isArray(action)) return null;
+  const known = /* @__PURE__ */ new Map();
+  const passages = typeof snapshot === "object" && snapshot !== null && Array.isArray(snapshot.passages) ? snapshot.passages : [];
+  for (const p of passages) {
+    if (typeof p === "object" && p !== null && typeof p.id === "string") {
+      const key = passageKey(p.id);
+      if (key && !known.has(key)) known.set(key, p);
+    }
+  }
+  let dropped = 0;
+  let leftOut = 0;
+  const lose = () => {
+    dropped++;
+    leftOut++;
+  };
+  const out = (view) => ({ view: leftOut ? { ...view, leftOut } : view, dropped });
+  const rawKind = own2(action, "kind");
+  let kind = typeof rawKind === "string" ? rawKind.trim().toLowerCase() : "";
+  if (!VIEW_KINDS.includes(kind)) kind = Array.isArray(own2(action, "rows")) ? "table" : "cards";
+  const title = clip2(own2(action, "title"), MAX_TITLE) || VIEW_NAMES[kind];
+  if (kind === "table") {
+    const columnsIn = own2(action, "columns");
+    const columns = (Array.isArray(columnsIn) ? columnsIn : []).slice(0, MAX_COLUMNS).map((c) => clip2(c, MAX_CELL));
+    const rowsIn = own2(action, "rows");
+    const rows = [];
+    for (const row of (Array.isArray(rowsIn) ? rowsIn : []).slice(0, MAX_ROWS)) {
+      let cellsIn = [];
+      if (Array.isArray(row)) cellsIn = row;
+      else if (Array.isArray(own2(row, "cells"))) cellsIn = own2(row, "cells");
+      else if (columns.length && typeof row === "object" && row !== null) cellsIn = columns.map((c) => own2(row, c));
+      const cells = cellsIn.slice(0, MAX_COLUMNS).map((c) => clip2(c, MAX_CELL));
+      if (!cells.some(Boolean)) continue;
+      const source = Array.isArray(row) ? void 0 : known.get(passageKey(own2(row, "chunk")));
+      if (!source) {
+        lose();
+        continue;
+      }
+      const held = cells.map((c) => holds(source, c) ? c : "");
+      dropped += held.filter((c, i) => c !== cells[i]).length;
+      if (held.some(Boolean)) rows.push({ cells: held, chunk: source.id });
+      else leftOut++;
+    }
+    if (!rows.length) return null;
+    const view = { kind, title };
+    if (columns.some(Boolean)) view.columns = columns;
+    view.rows = rows;
+    return out(view);
+  }
+  const itemsIn = own2(action, "items");
+  const items = [];
+  for (const raw of (Array.isArray(itemsIn) ? itemsIn : []).slice(0, MAX_ROWS)) {
+    const it = typeof raw === "object" && raw !== null && !Array.isArray(raw) ? raw : { text: raw };
+    const source = known.get(passageKey(own2(it, "chunk")));
+    const item = {};
+    let lost = 0;
+    const fit = (...keys) => {
+      const value = text(it, ...keys);
+      if (!source || holds(source, value.replace(ORDINAL, ""))) return value;
+      lost++;
+      return "";
+    };
+    const put = (key, value) => {
+      if (value !== "") item[key] = value;
+    };
+    let empty;
+    if (kind === "timeline") {
+      put("when", fit("when", "date"));
+      put("what", fit("what", "text", "title", "detail"));
+      empty = !item.what;
+    } else if (kind === "steps" || kind === "cards") {
+      put("title", fit("title", "label", "text"));
+      put("detail", fit("detail", "note", "what", "description"));
+      empty = !item.title && !item.detail;
+    } else if (kind === "checklist") {
+      put("text", fit("text", "title", "what", "label"));
+      empty = !item.text;
+    } else if (kind === "numbers") {
+      put("label", fit("label", "title"));
+      put("value", fit("value"));
+      put("note", fit("note", "detail"));
+      empty = !item.value;
+    } else {
+      let value = barValue(own2(it, "value"));
+      const display = fit("display") || (value === null ? "" : fit("value") || clip2(own2(it, "value"), MAX_CELL) || String(value));
+      put("label", fit("label", "title"));
+      if (value !== null && source && !holds(source, String(value))) value = holds(source, display) ? parseAmount(display)?.value ?? null : null;
+      if (value === null && barValue(own2(it, "value")) !== null) lost++;
+      if (value !== null) {
+        item.value = value;
+        put("display", display);
+      }
+      empty = value === null;
+    }
+    if (empty && !lost) continue;
+    if (!source || empty) {
+      lose();
+      continue;
+    }
+    dropped += lost;
+    item.chunk = source.id;
+    items.push(item);
+  }
+  if (!items.length) return null;
+  return out({ kind, title, items });
+}
+
+// packages/sdk/src/numbers.ts
+var SCALES = {
+  k: 1e3,
+  thousand: 1e3,
+  lakh: 1e5,
+  lakhs: 1e5,
+  m: 1e6,
+  mn: 1e6,
+  million: 1e6,
+  crore: 1e7,
+  crores: 1e7,
+  b: 1e9,
+  bn: 1e9,
+  billion: 1e9
+};
+var FIGURE = /(\d+(?:[.,'\u2019\u00a0\u202f]\d+)*)(?:[ \u00a0]?(thousand|lakhs?|million|crores?|billion|mn|bn|[kmb])(?![\p{L}\p{N}]))?(\s?%)?/giu;
+var COUNTED = 12;
+var ROUNDED = 0.05;
+function readings(digits) {
+  const out = [];
+  const add = (text2) => {
+    const value = Number(text2);
+    if (!Number.isFinite(value)) return;
+    const [whole2 = "", part] = text2.split(".");
+    const step = part !== void 0 ? 10 ** -part.length : 10 ** (/^\d*?(0*)$/.exec(whole2)?.[1].length ?? 0);
+    if (!out.some((r) => r.value === value)) out.push({ value, step });
+  };
+  if (!/[^\d]/.test(digits)) add(digits);
+  else {
+    const last = digits.replace(/\d/g, "").slice(-1);
+    const cut = digits.lastIndexOf(last);
+    const tail = digits.slice(cut + 1);
+    const groups = digits.split(/[^\d]/);
+    if (groups.slice(1).every((g) => g.length === 3 || g.length === 2) && tail.length === 3) add(groups.join(""));
+    if (last === "." || last === ",") add(`${digits.slice(0, cut).replace(/[^\d]/g, "")}.${tail}`);
+    if (!out.length) add(groups.join(""));
+  }
+  return out;
+}
+function figures(text2) {
+  const out = [];
+  for (const m of text2.matchAll(FIGURE)) {
+    const scale = m[2] ? SCALES[m[2].toLowerCase()] ?? 1 : 1;
+    out.push({
+      words: m[0].trim(),
+      values: readings(m[1]).map((r) => ({ value: r.value * scale, step: r.step * scale })),
+      scaled: scale > 1,
+      percent: !!m[3],
+      plain: !m[2] && !m[3] && /^\d+$/.test(m[1])
+    });
+  }
+  return out;
+}
+function given(snap, ask) {
+  const out = [ask, snap.app, snap.title, snap.selection?.text, snap.point?.text];
+  for (const p of snap.pages ?? []) out.push(p.id, p.name, p.about);
+  for (const p of snap.passages ?? []) out.push(p.heading, p.text);
+  for (const c of snap.controls ?? []) out.push(c.label, c.about, c.value, c.notReady, ...c.options ?? []);
+  if (snap.slates) out.push(JSON.stringify(snap.slates));
+  return out.filter((t) => typeof t === "string" && t !== "");
+}
+var isYear = (f, value) => f.plain && f.words.length === 4 && value >= 1900 && value <= 2100;
+function daysNearNow() {
+  return [-1, 0, 1].map((n) => new Date(Date.now() + n * 864e5).getDate());
+}
+function unbackedNumbers(line3, snap, ask = "", wrote = []) {
+  const said = figures(line3);
+  if (!said.length) return [];
+  const known = new Set(daysNearNow());
+  const shortYears = /* @__PURE__ */ new Set();
+  for (const text2 of [...given(snap, ask), ...wrote]) {
+    for (const f of figures(text2)) {
+      for (const { value } of f.values) {
+        known.add(value);
+        if (value > 0 && value < 1) known.add(Number((value * 100).toFixed(6)));
+      }
+      if (f.scaled) for (const { value } of readings(/^[\d.,'\u2019\u00a0\u202f]*\d/.exec(f.words)?.[0] ?? "")) known.add(value);
+    }
+    for (const m of text2.matchAll(/(?<![\d.,])\d{1,3}(?: \d{3})+(?![\d.,]?\d)/g)) known.add(Number(m[0].replace(/ /g, "")));
+    for (const m of text2.matchAll(/\b\d{1,2}([/.-])\d{1,2}\1(\d{2})\b/g)) shortYears.add(2e3 + Number(m[2]));
+  }
+  const thisYear = (/* @__PURE__ */ new Date()).getFullYear();
+  const all = [...known];
+  const backed = (f) => f.values.some(({ value, step }) => {
+    if (known.has(value)) return true;
+    if (isYear(f, value)) return Math.abs(value - thisYear) <= 1 || shortYears.has(value);
+    if (f.plain && value <= COUNTED) return true;
+    return all.some((v) => Math.abs(v - value) <= step / 2 && Math.abs(v - value) <= value * ROUNDED);
+  });
+  const spaced = new Set([...line3.matchAll(/(?<![\d.,])\d{1,3}(?: \d{3})+(?![\d.,]?\d)/g)].filter((m) => known.has(Number(m[0].replace(/ /g, "")))).flatMap((m) => m[0].split(" ")));
+  return said.filter((f) => !spaced.has(f.words) && !backed(f)).map((f) => f.words);
 }
 
 // packages/sdk/src/gate.ts
@@ -41470,7 +41697,7 @@ function textOf(value, max) {
   if (typeof value === "number" && Number.isFinite(value)) return String(value);
   return "";
 }
-function findPage(snapshot, id) {
+function findPage2(snapshot, id) {
   if (!id) return null;
   for (const p of list2(own3(snapshot, "pages"))) {
     if (isRecord5(p) && typeof p.id === "string" && idKey(p.id) === id) return p;
@@ -41500,7 +41727,7 @@ function implied(ctx, pageId) {
   if (typeof pageId !== "string" || !pageId.trim()) return {};
   const key = idKey(pageId);
   if (key === currentPage(ctx)) return {};
-  const page = findPage(ctx.snapshot, key) ?? { id: pageId, name: pageId };
+  const page = findPage2(ctx.snapshot, key) ?? { id: pageId, name: pageId };
   const url = own3(ctx.snapshot, "url");
   const nav = navVerdict(ctx.policy, page, typeof url === "string" ? url : void 0);
   if (nav.verdict === "block") return { stop: nav.reason };
@@ -41571,7 +41798,7 @@ function cleaned(verb, raw) {
   }
 }
 function checkGo(action, ctx) {
-  const page = findPage(ctx.snapshot, action.page);
+  const page = findPage2(ctx.snapshot, action.page);
   if (!page) return block("id.page", action.page ? `There is no page '${label(action.page)}'.` : "The go line names no page.", action);
   const go = { do: "go", page: page.id };
   const url = own3(ctx.snapshot, "url");
@@ -41590,10 +41817,10 @@ function notReadyLine(value) {
   return /[.!?]$/.test(line3) ? line3 : `${line3}.`;
 }
 var WITHHELD_REASONS = {
-  "policy.never": "The policy never lets Open Idiom do that here.",
-  "policy.off_limits": "That control is off limits to Open Idiom.",
-  "policy.read": "That control is on a page Open Idiom may not read.",
-  "policy.verb": "The policy does not let Open Idiom use controls here."
+  "policy.never": "The policy never allows that here.",
+  "policy.off_limits": "That control is off limits.",
+  "policy.read": "That control is on a page that may not be read.",
+  "policy.verb": "The policy does not allow using controls here."
 };
 function withheldRule(ctx, named) {
   for (const w of list2(own3(ctx, "withheld"))) {
@@ -41610,7 +41837,7 @@ function checkControl(pre, raw, ctx) {
   const control = findControl(ctx.snapshot, pre.control);
   if (!control) {
     const rule = pre.control ? withheldRule(ctx, pre.control) : null;
-    if (rule) return block(rule, WITHHELD_REASONS[rule] ?? "The policy keeps that control from Open Idiom.", pre);
+    if (rule) return block(rule, WITHHELD_REASONS[rule] ?? "The policy withholds that control.", pre);
     return block("id.control", pre.control ? `There is no control '${label(pre.control)}'.` : "The line names no control.", pre);
   }
   const id = control.id;
@@ -41636,7 +41863,7 @@ function checkControl(pre, raw, ctx) {
     }
   }
   const verdict = controlVerdict(ctx.policy, control);
-  if (verdict.verdict === "block") return block("policy.never", `The policy never lets Open Idiom use '${label(id)}'.`, action);
+  if (verdict.verdict === "block") return block("policy.never", `The policy never allows '${label(id)}'.`, action);
   const notReady = notReadyLine(control.notReady);
   if (notReady !== void 0) {
     const extra = notReady ? { line: notReady } : {};
@@ -41661,6 +41888,9 @@ function checkControl(pre, raw, ctx) {
 }
 function wordsHere(at, id) {
   return isRecord5(at) && passageKey(at.passage) === passageKey(id) && typeof at.text === "string" ? at.text : void 0;
+}
+function countFill(counters, decision) {
+  if (decision.action?.do === "fill") (counters.wrote ??= []).push(String(decision.action.value));
 }
 function countMark(counters, decision) {
   const action = decision.action;
@@ -41726,26 +41956,30 @@ function checkSay(raw, ctx) {
   }
   const action = { do: "say", text: said };
   if (!said) return block("say.empty", "Nothing was left to say after cleaning.", action);
+  const made = unbackedNumbers(said, ctx.snapshot, ctx.ask, ctx.counters.wrote);
+  if (made.length) return block("say.figure", `${made.slice(0, 3).join(", ")} is not in the text the model was given.`, action);
   const words3 = countWords(said);
   const n = `${words3} word${words3 === 1 ? "" : "s"}`;
   return allow("say.ok", trimmed ? `Say line cut to ${n}.` : `Say line of ${n}.`, action, { trimmed });
 }
 function checkView(raw, ctx) {
   const result = normalizeView(raw, ctx.snapshot);
-  if (!result) return block("view.empty", "The view has nothing to show.", cleaned("view", raw));
+  if (!result) return block("view.empty", "The view has nothing to show that a passage backs.", cleaned("view", raw));
   const view = result.view;
-  const action = JSON.parse(JSON.stringify({ do: "view", ...view }));
+  const action = JSON.parse(JSON.stringify({ do: "view", ...view, leftOut: void 0 }));
   const size = view.rows ? `${view.rows.length} rows` : `${view.items?.length ?? 0} items`;
-  const lost = result.dropped ? ` ${result.dropped} citation${result.dropped === 1 ? "" : "s"} to unknown passages dropped.` : "";
+  const { leftOut = 0 } = view;
+  const figures2 = result.dropped - leftOut;
+  const lost = (leftOut ? ` ${leftOut} with no source left out.` : "") + (figures2 ? ` ${figures2} cell${figures2 === 1 ? "" : "s"} left empty: the figure is not in its passage.` : "");
   return allow("view.ok", `View built: ${view.kind}, ${size}.${lost}`, action, { view, dropped: result.dropped });
 }
 function checkSlateLine(raw, ctx) {
   if (!ctx.snapshot.slates) return block("slate.off", "Slates are not switched on in this app.", cleaned("slate", raw));
   const result = checkSlate(raw, ctx.snapshot);
   if (!result) return block("slate.empty", "The slate line has nothing the app can show or change.", cleaned("slate", raw));
-  const { action, rows, figures } = result;
-  const lost = (rows ? ` ${rows} row${rows === 1 ? "" : "s"} with no source left out.` : "") + (figures ? ` ${figures} cell${figures === 1 ? "" : "s"} or answer${figures === 1 ? "" : "s"} left out: the figure is not in its passage.` : "");
-  const dropped = rows + figures;
+  const { action, rows, figures: figures2 } = result;
+  const lost = (rows ? ` ${rows} row${rows === 1 ? "" : "s"} with no source left out.` : "") + (figures2 ? ` ${figures2} cell${figures2 === 1 ? "" : "s"} or answer${figures2 === 1 ? "" : "s"} left out: the figure is not in its passage.` : "");
+  const dropped = rows + figures2;
   const answers = action.replies?.length ?? 0;
   const answered = answers ? ` ${answers} note${answers === 1 ? "" : "s"} answered.` : "";
   if (!action.blocks) return allow("slate.changed", `Slate changed: ${action.change?.length ?? 0} edits.${answered}${lost}`, action, { dropped });
@@ -41757,12 +41991,12 @@ function check(raw, ctx) {
   const doValue = own3(raw, "do");
   const verb = typeof doValue === "string" ? doValue.slice(0, 40).trim().toLowerCase() : "";
   if (verb !== "slate" && !VERBS.includes(verb)) {
-    return block("action.unknown", verb ? `'${label(verb, 24)}' is not an action Open Idiom can take.` : "The line has no do.", null);
+    return block("action.unknown", verb ? `'${label(verb, 24)}' is not a known action.` : "The line has no do.", null);
   }
   const v = verb;
   const pre = cleaned(v, raw);
   const policy = isRecord5(ctx) ? ctx.policy : void 0;
-  if (!isRecord5(policy) || policy.enabled !== true) return block("policy.off", "Open Idiom is turned off by policy.", pre);
+  if (!isRecord5(policy) || policy.enabled !== true) return block("policy.off", "Switched off by policy.", pre);
   if (!list2(policy.verbs).includes(v === "slate" ? "view" : v)) return block("policy.verb", `The policy does not allow ${v}.`, pre);
   if ((v === "fill" || v === "press") && policy.mode !== "act") return block("policy.verb", `Show mode does not allow ${v}.`, pre);
   if (ctx.snapshot?.slates?.notes?.length && !["slate", "say", "finding"].includes(v)) return block("slate.notes", `A note can only change this view, so ${v} is not allowed.`, pre);
@@ -41793,13 +42027,13 @@ function checkAction(raw, ctx) {
 }
 
 // packages/sdk/src/planner.ts
-var NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+var NUMBER_WORDS2 = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 var MAX_TURNS = 5;
 var MAX_PAGES = 60;
 var MAX_CONTROLS = 40;
 var MAX_ASK = 1e3;
 function numberWord(n) {
-  return NUMBER_WORDS[n] ?? String(n);
+  return NUMBER_WORDS2[n] ?? String(n);
 }
 function inert(s) {
   return s.replace(/<(?=\s*\/?\s*(?:page_data|selected_text|pointed_at|note_from)\b)/gi, "&lt;");
@@ -41956,6 +42190,13 @@ function chooseWithinBudget(passages, texts, input, budget, hop) {
   }
   return keep;
 }
+function chooseControls(controls, ask, page, pointed) {
+  if (controls.length <= MAX_CONTROLS) return controls;
+  const words3 = keywords(ask);
+  const rank = (c) => (c.id === pointed ? 1e3 : 0) + 2 * hits([c.id.replace(/[-_]/g, " "), c.label, c.about, ...c.options ?? []].join(" "), words3) + (c.page === page ? 1 : 0);
+  const kept = new Set(controls.map((c, i) => ({ c, i, score: rank(c) })).sort((a, b) => b.score - a.score || a.i - b.i).slice(0, MAX_CONTROLS).map((r) => r.c));
+  return controls.filter((c) => kept.has(c));
+}
 function retryLines(misses, passages, sent) {
   const seen = passages.filter((p) => sent.has(p.id));
   const out = ["You have already answered this and your answer was spoken. The app could not place these highlight lines, so nothing is marked:"];
@@ -42043,7 +42284,7 @@ ${lines.join("\n")}
   if (blind.length) {
     user.push(
       "",
-      'You can see the text of the loaded pages only. If the answer is probably on a page marked "Not loaded", reply with exactly ' + (can("say") ? 'two lines: a go line for that page and one short say line such as {"do":"say","text":"Opening deals."}' : "one line: a go line for that page.") + " You will be asked again once it is open, and you point at the answer then."
+      'You can already see the text of every page that is not marked "Not loaded". When the answer is there, give the whole answer now, also when it is on another page than the one on screen. Never reply with only a go line and a line such as "Opening deals." for a page you can see. Only if the answer is probably on a page marked "Not loaded", reply with exactly ' + (can("say") ? 'two lines: a go line for that page and one short say line such as {"do":"say","text":"Opening deals."}' : "one line: a go line for that page.") + " You will be asked again once it is open, and you point at the answer then."
     );
   }
   if (hop > 0) {
@@ -42052,11 +42293,16 @@ ${lines.join("\n")}
       "You have just been taken to this page to answer this ask. Point at the answer here. If this page does not answer it, say so."
     );
   }
+  let controlsLeftOut = 0;
   if (act) {
-    const controlLines = (snap.controls ?? []).slice(0, MAX_CONTROLS).map((c) => controlLine(c, policy)).filter((l) => l !== null);
+    const usable = (snap.controls ?? []).filter((c) => controlLine(c, policy) !== null);
+    const chosen = chooseControls(usable, input.ask, snap.page, snap.point?.control);
+    controlsLeftOut = usable.length - chosen.length;
+    const controlLines = chosen.map((c) => controlLine(c, policy));
     user.push("");
     if (controlLines.length) user.push("The app has these controls. You may operate these and no others:", ...controlLines);
     else user.push("The app has no controls you may operate.");
+    if (controlsLeftOut) user.push("It has more controls than fit here. You see the ones that match the ask best.");
   }
   const sentIds = /* @__PURE__ */ new Set();
   passages.forEach((p, i) => {
@@ -42114,7 +42360,7 @@ ${lines.join("\n")}
   }
   const turns = (input.history ?? []).slice(-MAX_TURNS);
   if (turns.length) {
-    user.push("", "Earlier in this session:");
+    user.push("", "Earlier in this session. What was said then has not been checked again and may be wrong or out of date, so answer from the page text and never from these lines:");
     for (const turn of turns) {
       user.push(`Person: ${line(turn.ask, 200)}`, `${name} said: ${line(turn.said, 300)}`);
       const pointed2 = (turn.pointed ?? []).slice(0, 6).map((id) => line(id, 24)).filter(Boolean);
@@ -42136,7 +42382,7 @@ ${lines.join("\n")}
   if (input.retry?.length) user.push("", ...retryLines(input.retry, passages, sentIds));
   return {
     prompt: { system: systemPrompt(policy, name, !!snap.slates, !!snap.slates?.notes?.length), user: user.join("\n") },
-    sent: { pages: sentPages, passages: sentPassages, chars: sentChars, truncated }
+    sent: { pages: sentPages, passages: sentPassages, chars: sentChars, truncated, controlsLeftOut }
   };
 }
 var MAX_LINE = 262144;
@@ -42240,7 +42486,11 @@ function offlinePlan(snapshot, ask, opts = {}) {
   const passage = top.passage;
   let best = passage.text.trim();
   let bestScore = -1;
-  for (const s of sentences(passage.text)) {
+  const parts = sentences(passage.text).flatMap((s) => {
+    const cells = s.split(/\s+\|\s+/).filter(Boolean);
+    return cells.length > 1 ? cells.map((c) => findQuotes(passage.text, c).ranges.length === 1 ? c : s) : [s];
+  });
+  for (const s of parts) {
     const score2 = hits(s, words3);
     if (s.length >= 2 && score2 > bestScore) {
       best = s;
@@ -42254,87 +42504,6 @@ function offlinePlan(snapshot, ask, opts = {}) {
   return out;
 }
 
-// packages/sdk/src/instant.ts
-var NUMBER_WORDS2 = {
-  one: 1,
-  two: 2,
-  three: 3,
-  four: 4,
-  five: 5,
-  six: 6,
-  seven: 7,
-  eight: 8,
-  nine: 9,
-  ten: 10,
-  eleven: 11,
-  twelve: 12
-};
-var NUMBER2 = "(\\d{1,2}|" + Object.keys(NUMBER_WORDS2).join("|") + ")";
-var UNIT = "(?:section|clause|part|heading)";
-var APPROVE = /^(?:yes|yes please|approve|approved|i approve|approve it|approve that|yes approve|yes approve it|confirm|confirmed|i confirm|yes confirm|go ahead|yes go ahead|do it|yes do it)$/;
-var DECLINE = /^(?:no|no thanks|no thank you|not now|no not now|cancel|cancel it|cancel that|no cancel|no cancel it|do not|dont|no dont|decline|never mind|nevermind|stop)$/;
-var SCROLL_BY = /^(?:(?:scroll|page|go|move) )?(down|up)( a bit| a little| a little bit)?$/;
-var AGAIN = /^(?:again|more|keep going|(a little more|a bit more))$/;
-var TOP = /^(?:(?:go|scroll|back|jump) )?(?:to )?(?:the )?top$/;
-var BOTTOM = /^(?:(?:go|scroll|jump) )?(?:to )?(?:the )?(?:bottom|end)$/;
-var NEXT_SECTION = new RegExp("^(?:(?:go|scroll|jump|skip) to )?(?:the )?next " + UNIT + "$");
-var PREVIOUS_SECTION = new RegExp("^(?:(?:go|scroll|jump) (?:back )?to )?(?:the )?(?:previous|last|prior) " + UNIT + "$");
-var SECTION_N = new RegExp("^(?:(?:go to|jump to|scroll to|show|open) )?(?:the )?" + UNIT + " (?:number )?" + NUMBER2 + "$");
-var CLEAR = /^(?:clear(?: everything| all| it| highlights| the highlights| the page| ink| the ink)?|erase(?: everything| all)?)$/;
-var STOP2 = /^(?:stop|stop it|stop talking|quiet|be quiet|hush|cancel)$/;
-var BACK = /^(?:(?:go )?back|(?:go to the |go to |the )?previous page)$/;
-var OPEN_VERB = /^(?:go to|open|show me|show|take me to|switch to|navigate to|bring up|jump to) /;
-var LEADING_POLITE = /^(?:(?:please|can you|could you|would you|will you) )+/;
-var TRAILING_POLITE = /(?: (?:please|for me|thanks|thank you))+$/;
-function norm(s) {
-  return String(s ?? "").toLowerCase().replace(/['\u2018\u2019]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-}
-function findPage2(rest, pages) {
-  const wants = /* @__PURE__ */ new Set();
-  for (const a of [rest, rest.replace(/^(?:the|my) /, "")]) {
-    wants.add(a);
-    wants.add(a.replace(/ (?:page|tab|screen)$/, ""));
-  }
-  wants.delete("");
-  for (const page of pages) {
-    const keys = [page.name, page.id, ...page.aliases ?? []].map(norm).filter(Boolean);
-    if (keys.some((k) => wants.has(k))) return page;
-  }
-  return null;
-}
-function matchInstant(raw, ctx) {
-  const full = norm(raw);
-  if (!full || full.length > 80) return null;
-  const q = full.replace(LEADING_POLITE, "").replace(TRAILING_POLITE, "") || full;
-  if (ctx.pending) {
-    if (APPROVE.test(full) || APPROVE.test(q)) return { kind: "decide", approve: true, name: "approve" };
-    if (DECLINE.test(full) || DECLINE.test(q)) return { kind: "decide", approve: false, name: "decline" };
-  }
-  let m = q.match(SCROLL_BY);
-  if (m) {
-    const down = m[1] === "down";
-    const pages = (m[2] ? 0.5 : 1) * (down ? 1 : -1);
-    return { kind: "scroll", cmd: { kind: "by", pages }, name: down ? "scroll down" : "scroll up" };
-  }
-  m = q.match(AGAIN);
-  if (m) return m[1] ? { kind: "again", half: true, name: "again" } : { kind: "again", name: "again" };
-  if (TOP.test(q)) return { kind: "scroll", cmd: { kind: "top" }, name: "top" };
-  if (BOTTOM.test(q)) return { kind: "scroll", cmd: { kind: "bottom" }, name: "bottom" };
-  if (NEXT_SECTION.test(q)) return { kind: "scroll", cmd: { kind: "next-section" }, name: "next section" };
-  if (PREVIOUS_SECTION.test(q)) return { kind: "scroll", cmd: { kind: "previous-section" }, name: "previous section" };
-  m = q.match(SECTION_N);
-  if (m) {
-    const n = NUMBER_WORDS2[m[1]] ?? Number(m[1]);
-    if (n >= 1) return { kind: "scroll", cmd: { kind: "section", index: n - 1 }, name: "section " + n };
-  }
-  if (CLEAR.test(q)) return { kind: "clear", name: "clear" };
-  if (STOP2.test(q)) return { kind: "stop", name: "stop" };
-  if (BACK.test(q)) return { kind: "back", name: "go back" };
-  const page = findPage2(q.replace(OPEN_VERB, ""), ctx.pages ?? []);
-  if (page) return { kind: "open", page: page.id, name: "open " + (page.name.trim().toLowerCase() || page.id) };
-  return null;
-}
-
 // packages/sdk/src/trail.ts
 var ZERO = "0".repeat(64);
 var HEX64 = /^[0-9a-f]{64}$/;
@@ -42346,7 +42515,7 @@ async function hashOf(entry) {
   const { hash: _hash, ...rest } = entry;
   return sha256Hex(String(rest.prev) + "\n" + stableStringify(rest));
 }
-async function holds(entry, before) {
+async function holds2(entry, before) {
   if (!entry || typeof entry !== "object") return false;
   if (typeof entry.hash !== "string" || typeof entry.prev !== "string") return false;
   if (!HEX64.test(entry.hash) || !HEX64.test(entry.prev)) return false;
@@ -42365,7 +42534,7 @@ async function holds(entry, before) {
 async function verifyEntries(entries) {
   const count4 = entries.length;
   for (let i = 0; i < count4; i++) {
-    if (!await holds(entries[i], i === 0 ? null : entries[i - 1])) return { ok: false, count: count4, brokenAt: i };
+    if (!await holds2(entries[i], i === 0 ? null : entries[i - 1])) return { ok: false, count: count4, brokenAt: i };
   }
   return { ok: true, count: count4 };
 }
@@ -42515,6 +42684,8 @@ var DEFAULT_LINES = {
   notRestored: "Declined, but I could not put the form back. Check it before you save.",
   changedNote: "This changed since you were asked. Check it again.",
   notReady: "That is not available right now.",
+  notMine: "I can\u2019t press that for you. It is yours to press.",
+  unconfirmed: "I left out an answer, because I could not find its number on the page.",
   offline: "This is the offline matcher. Here is the closest passage.",
   goAsk: "Open that page?"
 };
@@ -42529,14 +42700,21 @@ var REASONS = {
   adapter: "The app did not respond.",
   internal: "Something went wrong."
 };
+function soundsLikeOpening(said) {
+  const text2 = said.join(" ");
+  return !/\d/.test(text2) && countWords(text2) <= 12;
+}
 var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 var MAX_ASK2 = 400;
 var MAX_HISTORY = 20;
 var REVERT_WAIT_MS = 2e3;
+var NO = /\b(?:not|cannot|unable|won.?t|can.?t|\w+n['\u2019]t)\b/i;
+var PRESS_RULES = /* @__PURE__ */ new Set(["id.control", "policy.never", "policy.off_limits", "policy.verb"]);
 var MISS_RULES = /* @__PURE__ */ new Set(["quote.not_found", "quote.ambiguous", "id.passage"]);
 var RETRY_MAX_TOKENS = 400;
 var MAX_FINDINGS = 200;
 var MAX_VIEWS = 100;
+var MAX_CARD_ROWS = 12;
 function clock() {
   const perf = globalThis.performance;
   return perf && typeof perf.now === "function" ? perf.now() : Date.now();
@@ -42566,8 +42744,10 @@ function longDate(d) {
   const at = Number.isNaN(d.getTime()) ? /* @__PURE__ */ new Date() : d;
   return `${MONTHS[at.getMonth()]} ${at.getDate()}, ${at.getFullYear()}`;
 }
-function mergeLines(over) {
+function mergeLines(over, name) {
   const out = { ...DEFAULT_LINES };
+  const start = name.charAt(0).toUpperCase() + name.slice(1);
+  for (const key of ["off", "siteBlocked"]) out[key] = out[key].split("Open Idiom").join(start);
   if (!isRecord6(over)) return out;
   for (const key of Object.keys(DEFAULT_LINES)) {
     const value = over[key];
@@ -42647,6 +42827,16 @@ function confirmLabelFor(info, control, toggleTo) {
   const intent = String(control?.intent ?? "").toLowerCase();
   return VERBS_ON_BUTTONS.find(([re2]) => re2.test(intent))?.[1] ?? "Yes, do it";
 }
+function cardLines(request2) {
+  const rows = Array.isArray(request2.rows) ? request2.rows : [];
+  const cut = (value, max) => {
+    const all = clip2(value, 5e3);
+    return all.length > max ? `${clip2(all, max - 1)}\u2026` : all;
+  };
+  const shown = rows.slice(0, MAX_CARD_ROWS).map((r) => `${cut(r?.label, 60)}: ${cut(r?.value, 200)}`);
+  if (rows.length > shown.length) shown.push(`And ${rows.length - shown.length} more, not shown here`);
+  return [...shown, cut(request2.detail, 300)].filter(Boolean).join("\n");
+}
 var withButton = (line3, label2) => line3.split("{button}").join(label2);
 function personVia(via) {
   return via === "typed" || via === "voice";
@@ -42657,7 +42847,7 @@ function createOpenIdiom(opts) {
   const name = clip2(opts.name, 40) || "Open Idiom";
   const actor = clip2(opts.actor, 120) || "local";
   const now = typeof opts.now === "function" ? opts.now : () => /* @__PURE__ */ new Date();
-  const lines = mergeLines(opts.lines);
+  const lines = mergeLines(opts.lines, name);
   const offlineFallback = opts.offlineFallback !== false;
   const retryOn = opts.retry !== false;
   const maxTokens = typeof opts.maxTokens === "number" && Number.isFinite(opts.maxTokens) && opts.maxTokens > 0 ? Math.floor(opts.maxTokens) : void 0;
@@ -42678,6 +42868,7 @@ function createOpenIdiom(opts) {
   let pending = null;
   const sideFills = /* @__PURE__ */ new Map();
   let reverting = Promise.resolve();
+  let warnedControls = false;
   let lastScroll = null;
   const history = [];
   const findings = [];
@@ -42788,14 +42979,14 @@ function createOpenIdiom(opts) {
     speak(run, run, f.text, "app");
     run.appSpoke = true;
   }
-  function openCard(owner, kind, target, by, info, clickOnly, confirmLabel, fills) {
+  function openCard(owner, kind, target, by, info, clickOnly, confirmLabel, fills, detail = clip2(info.detail, 600)) {
     const card = {
       id: makeId("c-"),
       kind,
       target,
       by,
       title: clip2(info.title, 200) || target,
-      detail: clip2(info.detail, 600),
+      detail,
       note: withButton(clickOnly ? lines.clickOnlyNote : approveNote(), confirmLabel),
       clickOnly,
       confirmLabel
@@ -42815,10 +43006,13 @@ function createOpenIdiom(opts) {
     if (typeof adapter.target !== "function") return;
     void Promise.resolve().then(() => adapter.target(target)).catch(() => void 0);
   }
-  function closeCard() {
-    if (pending?.card.kind === "control") markTarget(null);
+  function closeCard(outcome) {
+    const p = pending;
+    if (!p) return;
+    if (p.card.kind === "control") markTarget(null);
     pending = null;
-    emit("approval", { card: null });
+    emit("approval", { card: null, closed: { id: p.card.id, target: p.card.target, outcome } });
+    if (outcome !== "approved") p.confirm?.settle({ outcome });
   }
   async function valueNow(controlId) {
     if (typeof adapter.capture !== "function" || typeof adapter.restore !== "function") return void 0;
@@ -42877,7 +43071,7 @@ function createOpenIdiom(opts) {
   function dropCard(run) {
     const p = pending;
     if (!p) return;
-    closeCard();
+    closeCard("dropped");
     void write2(p.owner, "approval", { kind: p.card.kind, target: p.card.target, decision: "dropped" }, run);
     void revert(p.owner, p.fills, run?.writes);
   }
@@ -42942,6 +43136,10 @@ function createOpenIdiom(opts) {
       said: [],
       saidWords: 0,
       forced: null,
+      held: "",
+      mentions: null,
+      handedOff: false,
+      refusal: "",
       appSpoke: false,
       askLine: false,
       pointed: [],
@@ -42987,6 +43185,7 @@ function createOpenIdiom(opts) {
     if (run.instant) result.instant = run.instant;
     if (run.label) result.label = run.label;
     if (run.keyword) result.keyword = true;
+    if (run.handedOff) result.handedOff = true;
     if (run.notice) result.notice = run.notice;
     if (run.usage) result.usage = { ...run.usage };
     if (run.allowance) result.allowance = { ...run.allowance };
@@ -43015,6 +43214,7 @@ function createOpenIdiom(opts) {
           views: run.views,
           said_words: run.saidWords,
           ...run.keyword ? { keyword: true } : {},
+          ...run.handedOff ? { handed_off: true } : {},
           usage: run.usage ? { ...run.usage } : null
         },
         run
@@ -43038,11 +43238,51 @@ function createOpenIdiom(opts) {
   function shownSomething(run) {
     return run.verified + run.views + run.went + run.acted + run.asked > 0;
   }
+  function unanswered(run) {
+    return run.verified + run.views + run.acted + run.asked === 0 && (run.went === 0 || run.hops > 0);
+  }
+  function releaseHeld(run) {
+    if (!run.held || run.dead || unanswered(run) || run.views) return;
+    const text2 = run.held;
+    run.held = "";
+    if (!run.forced && !run.appSpoke) speak(run, run, text2, "model");
+  }
+  async function endUnanswered(run, stop2, ask) {
+    if (opts.onUnanswered) {
+      try {
+        run.handedOff = await opts.onUnanswered(ask, { id: run.id, via: run.via, page: run.counters.page, said: run.held }) === true;
+      } catch (err) {
+        adapterError(run, "onUnanswered", err);
+      }
+      if (run.dead) return;
+    }
+    if (!run.handedOff) {
+      if (run.mentions) speak(run, run, `${lines.notFound} ${offLimitsLine(run.mentions)}`, "app");
+      else if (run.refusal) speak(run, run, run.refusal, "app");
+      else if (run.held) speak(run, run, run.held, "model");
+      else speak(run, run, lines.notFound, "app");
+    }
+    conclude(run, stop2);
+  }
+  const offLimitsLine = (page) => lines.offLimits.split("{page}").join(clip2(page.name, 80) || page.id);
   function complete(run, stop2, failed = false) {
     if (run.dead || run.finished) return;
     flushForced(run);
+    if (!failed && run.refusal && !opts.onUnanswered && !run.appSpoke && !NO.test([...run.said, run.held].join(" ")) && !run.acted && !run.asked && !run.views && !run.verified && (stop2 === "end" || stop2 === "max_tokens")) {
+      run.held = "";
+      force(run, run.refusal, null);
+      flushForced(run);
+    }
+    if (!failed && !run.instant && !run.appSpoke && unanswered(run) && (stop2 === "end" || stop2 === "max_tokens" || stop2 === "offline") && (opts.onUnanswered || run.mentions)) {
+      void endUnanswered(run, stop2, run.ask);
+      return;
+    }
+    if (run.held && !run.said.length) speak(run, run, run.held, "model");
     if (!run.instant && !run.said.length && !shownSomething(run)) speak(run, run, lines.notFound, "app");
-    const cant = failed || stop2 === "policy" || stop2 === "error" || stop2 === "refusal" || !run.instant && !shownSomething(run);
+    conclude(run, stop2, failed);
+  }
+  function conclude(run, stop2, failed = false) {
+    const cant = failed || stop2 === "policy" || stop2 === "error" || stop2 === "refusal" || !run.instant && !run.handedOff && !shownSomething(run);
     if (pending) state("ask", { ask: run.id, label: pending.card.title });
     else {
       state(cant ? "cant" : "done", { ask: run.id });
@@ -43054,9 +43294,11 @@ function createOpenIdiom(opts) {
   function failRun(run, code2, err, stop2 = "error") {
     if (run.dead) return;
     const text2 = message(err);
+    const own4 = code2 === "rate_limit" && isProviderError(err) && err.fromServer === true;
     log(run, "error", { code: code2, message: text2 });
-    emit("error", { message: text2, code: code2 });
-    if (code2 === "allowance") speak(run, run, lines.allowanceOut, "app");
+    emit("error", { message: text2, code: code2, ...own4 ? { said: true } : {} });
+    if (own4) speak(run, run, sentence2(clip2(text2, 240)), "app");
+    else if (code2 === "allowance") speak(run, run, lines.allowanceOut, "app");
     else speak(run, run, `${lines.failed} ${REASONS[code2] ?? REASONS.internal}`, "app");
     complete(run, stop2, true);
   }
@@ -43066,7 +43308,7 @@ function createOpenIdiom(opts) {
   async function refreshControls(run, plan) {
     let fresh;
     try {
-      fresh = filterSnapshot(run.policy, await adapter.snapshot()).snapshot.controls ?? [];
+      fresh = filterSnapshot(run.policy, await adapter.snapshot(why(run, "check"))).snapshot.controls ?? [];
     } catch {
       return;
     }
@@ -43118,8 +43360,16 @@ function createOpenIdiom(opts) {
     emit("action", { ask: run.id, ms: Math.round(clock() - run.t0), decision });
     log(run, "action", { do: "_blocked", verdict: "block", rule: decision.rule, reason: decision.reason });
     const line3 = clip2(raw.line, 300);
-    if (line3 && !run.askLine) force(run, line3, null);
+    if (!run.askLine) {
+      if (line3) force(run, sentence2(line3), null);
+      else if (rule === "control.not_ready") force(run, lines.notReady, null);
+      else noteRefusal(run, rule, raw.verb);
+    }
     return decision;
+  }
+  function noteRefusal(run, rule, verb) {
+    if (rule === "say.figure") run.refusal ||= lines.unconfirmed;
+    else if ((verb === "press" || verb === "fill") && PRESS_RULES.has(rule)) run.refusal = lines.notMine;
   }
   function noteMiss(run, rule, chunk, quote) {
     if (typeof rule !== "string" || !MISS_RULES.has(rule) || run.misses.length >= 3) return;
@@ -43140,7 +43390,7 @@ function createOpenIdiom(opts) {
     run.counters.pendingApproval = pending !== null;
     let decision;
     try {
-      decision = checkAction(raw, { snapshot: plan.filtered, policy: run.policy, counters: run.counters, withheld: plan.withheld });
+      decision = checkAction(raw, { snapshot: plan.filtered, policy: run.policy, counters: run.counters, withheld: plan.withheld, ask: run.ask });
     } catch (err) {
       decision = { verdict: "block", rule: "action.unknown", reason: clip2(`The line could not be checked: ${message(err)}`, 240), action: null };
     }
@@ -43152,6 +43402,7 @@ function createOpenIdiom(opts) {
       if (!run.askLine) {
         if (decision.line) force(run, sentence2(decision.line), null);
         else if (decision.rule === "control.not_ready") force(run, lines.notReady, null);
+        else noteRefusal(run, decision.rule, isRecord6(raw) ? raw.do : "");
       }
       return decision;
     }
@@ -43159,8 +43410,10 @@ function createOpenIdiom(opts) {
       record(run, decision, raw, via);
       return decision;
     }
+    countFill(run.counters, decision);
     try {
       await carryOut(run, plan, decision, raw, via);
+      releaseHeld(run);
     } catch (err) {
       adapterError(run, decision.action.do, err);
     }
@@ -43185,14 +43438,19 @@ function createOpenIdiom(opts) {
             run.fills
           );
           run.asked++;
+          decision.card = card.id;
           force(run, lines.goAsk, card.id);
           run.askLine = true;
           return;
         }
-        if (decision.rule === "go.already" || idKey(action.page) === idKey(run.counters.page)) return;
+        if (decision.rule === "go.already" || idKey(action.page) === idKey(run.counters.page)) {
+          if (plan.hop === 0) plan.wentRead = true;
+          return;
+        }
         if (!await navigate(run, action.page, plan)) return;
         const target = findPage3(plan.filtered, action.page);
         if (target && target.loaded === false && readable(run.policy, target)) plan.hopTo = target.id;
+        else plan.wentRead = true;
         return;
       }
       case "highlight":
@@ -43249,6 +43507,10 @@ function createOpenIdiom(opts) {
           return;
         }
         if (run.appSpoke) return;
+        if ((opts.onUnanswered || run.mentions) && unanswered(run)) {
+          run.held ||= action.text;
+          return;
+        }
         speak(run, run, action.text, "model");
         return;
       }
@@ -43366,6 +43628,7 @@ function createOpenIdiom(opts) {
           const card = openCard(run, "control", control?.id ?? action.control, "openidiom", info, decision.clickOnly === true, confirmLabelFor(info, control, toggleTo), run.fills);
           if (pending && toggleTo !== void 0) pending.toggleTo = toggleTo;
           run.asked++;
+          decision.card = card.id;
           force(run, clip2(info.askLine, 300) || lines.approveAsk, card.id);
           run.askLine = true;
           return;
@@ -43396,9 +43659,10 @@ function createOpenIdiom(opts) {
         record(run, decision, raw, via);
     }
   }
+  const why = (owner, reason) => owner.ask ? { ask: owner.ask, reason } : { reason };
   async function readApp(run) {
     try {
-      const snap = await adapter.snapshot();
+      const snap = await adapter.snapshot(why(run, "ask"));
       if (!isRecord6(snap)) throw new Error("The adapter gave no snapshot.");
       return snap;
     } catch (err) {
@@ -43440,9 +43704,9 @@ function createOpenIdiom(opts) {
     return !(filtered.pages ?? []).some((p) => p.loaded === false && p.id !== filtered.page && readable(pol, p));
   }
   async function pickProvider() {
-    const given = opts.provider;
+    const given2 = opts.provider;
     try {
-      const value = typeof given === "function" ? await given() : given;
+      const value = typeof given2 === "function" ? await given2() : given2;
       return isRecord6(value) && typeof value.plan === "function" ? value : null;
     } catch {
       return null;
@@ -43469,7 +43733,7 @@ function createOpenIdiom(opts) {
   async function main2(run) {
     const pol = run.policy;
     if (!pol.enabled) {
-      const reason = invalid.length ? clip2(`The policy did not parse, so Open Idiom is off. ${invalid.join(" ")}`, 240) : "Open Idiom is switched off by policy.";
+      const reason = invalid.length ? clip2(`The policy did not parse, so everything is off. ${invalid.join(" ")}`, 240) : "Switched off by policy.";
       log(run, "policy", { rule: "policy.off", reason });
       speak(run, run, lines.off, "app");
       return complete(run, "policy");
@@ -43505,7 +43769,7 @@ function createOpenIdiom(opts) {
     if (run.kind === "ask") sideFills.clear();
     emit("hush", {});
     try {
-      await adapter.clearMarks("highlights");
+      await adapter.clearMarks("all");
     } catch {
     }
     if (run.dead) return;
@@ -43515,13 +43779,14 @@ function createOpenIdiom(opts) {
     if (named) {
       const page = clip2(named.name, 80) || named.id;
       log(run, "policy", { rule: "policy.never_read", page: named.id, reason: clip2(`${page} is never read, so it was withheld.`, 240) });
-      speak(run, run, lines.offLimits.split("{page}").join(page), "app");
+      speak(run, run, offLimitsLine(named), "app");
       return complete(run, "policy");
     }
     await reverting;
     if (run.dead) return;
     const fresh = hadCard ? await readApp(run) : snap;
     if (!fresh || run.dead) return;
+    run.mentions = offLimitsPage(pol, fresh, run.ask, true);
     await plans(run, fresh);
   }
   async function plans(run, first) {
@@ -43590,9 +43855,14 @@ ${built.prompt.user}`;
           hop,
           ...input.retry ? { retry: true } : {},
           prompt_chars: promptText.length,
-          prompt_hash: hash
+          prompt_hash: hash,
+          ...built.sent.controlsLeftOut ? { controls_left_out: built.sent.controlsLeftOut } : {}
         }))
       );
+      if (built.sent.controlsLeftOut && !warnedControls) {
+        warnedControls = true;
+        console.warn(`${name}: ${built.sent.controlsLeftOut} controls did not fit in the request, which holds ${MAX_CONTROLS}. The ones closest to each ask are sent. Offer fewer at a time, for example only those of the page on screen.`);
+      }
       const plan = { hop, filtered: hop < pol.limits.hops ? filtered : withoutBlind(filtered), hopTo: null, withheld: f.withheldControls, retry: retry !== null };
       let queue = Promise.resolve();
       const feeder = createLineFeeder((obj) => {
@@ -43651,12 +43921,19 @@ ${built.prompt.user}`;
         run.said = [];
         run.saidWords = 0;
         run.forced = null;
+        run.held = "";
         run.pointed = [];
         speak(run, run, lines.refused, "app");
         return complete(run, "refusal", true);
       }
       if (result.stop === "aborted") return complete(run, "aborted");
       if (plan.hopTo && hop < pol.limits.hops && (result.stop === "end" || result.stop === "max_tokens")) {
+        run.hops++;
+        hop++;
+        continue;
+      }
+      const unanswered2 = plan.wentRead && soundsLikeOpening([...run.said, run.held]) && !run.refusal && !result.keyword && !pending && !run.misses.length && !run.counters.highlights && !run.counters.findings && !run.counters.inks && !run.views && !run.acted && !run.askLine;
+      if (unanswered2 && hop < pol.limits.hops && result.stop === "end") {
         run.hops++;
         hop++;
         continue;
@@ -43786,7 +44063,7 @@ ${built.prompt.user}`;
       if (s !== "ask") state("idle", { ask: owner.id });
     };
     const drop = (line3) => {
-      closeCard();
+      closeCard("dropped");
       note("approval", { kind, target, decision: "dropped", how });
       void revert(owner, p.fills, writes);
       say(line3);
@@ -43794,7 +44071,7 @@ ${built.prompt.user}`;
       return false;
     };
     if (!approve) {
-      closeCard();
+      closeCard("declined");
       note("approval", { kind, target, decision: "declined", how });
       emit("hush", {});
       const back = await revert(owner, p.fills, writes);
@@ -43821,8 +44098,33 @@ ${built.prompt.user}`;
     }
     p.busy = true;
     try {
+      if (p.confirm) {
+        const { control: control2, run: work, settle } = p.confirm;
+        if (!policy.enabled) return drop(lines.off);
+        const verdict2 = policy.mode === "act" ? controlVerdict(policy, control2) : null;
+        if (!verdict2 || verdict2.verdict === "block" || verdict2.clickOnly && how === "word") return drop(lines.notReady);
+        closeCard("approved");
+        note("approval", { kind, target, decision: "approved", how });
+        let result;
+        try {
+          result = await work();
+        } catch (error) {
+          note("error", { code: "app", message: clip2(`confirm ${target}: ${message(error)}`, 240) });
+          settle({ outcome: "failed", error });
+          say(lines.failed);
+          rest("cant");
+          return false;
+        }
+        note("ran", { control: target });
+        settle({ outcome: "approved", result });
+        if (run) run.acted++;
+        emit("hush", {});
+        remember({ ask: `(The person approved: ${p.card.title})`, said: "", pointed: [] });
+        rest("done");
+        return true;
+      }
       if (kind === "go") {
-        closeCard();
+        closeCard("approved");
         p.fills.clear();
         note("approval", { kind, target, decision: "approved", how });
         state("going", { ask: owner.id });
@@ -43845,7 +44147,7 @@ ${built.prompt.user}`;
       if (!pol.enabled) return drop(lines.off);
       let control;
       try {
-        control = findControl2(filterSnapshot(pol, await adapter.snapshot()).snapshot, target);
+        control = findControl2(filterSnapshot(pol, await adapter.snapshot(why(owner, "check"))).snapshot, target);
       } catch {
         control = void 0;
       }
@@ -43874,7 +44176,7 @@ ${built.prompt.user}`;
       }
       const toggleTo = control.kind === "toggle" ? p.toggleTo : void 0;
       if (toggleTo !== void 0 ? typeof adapter.setToggle !== "function" : typeof adapter.run !== "function") return drop(lines.notReady);
-      closeCard();
+      closeCard("approved");
       p.fills.clear();
       note("approval", { kind, target, decision: "approved", how });
       let outcome = void 0;
@@ -43916,7 +44218,7 @@ ${built.prompt.user}`;
   }
   async function pressByHand(run, controlId) {
     const pol = run.policy;
-    const filtered = filterSnapshot(pol, await adapter.snapshot()).snapshot;
+    const filtered = filterSnapshot(pol, await adapter.snapshot(why(run, "check"))).snapshot;
     const control = findControl2(filtered, controlId);
     if (!control) return;
     run.counters.page = String(filtered.page ?? "");
@@ -43946,6 +44248,53 @@ ${built.prompt.user}`;
     if (outcome && typeof outcome.say === "string" && outcome.say) speak(null, run, outcome.say, "app");
     if (outcome && outcome.receipt) addFinding(run, clip2(outcome.passage, 24), control.page, outcome.receipt, true);
   }
+  async function confirm(request2) {
+    const blocked = (rule, reason) => ({ outcome: "blocked", rule, reason });
+    const title = clip2(request2?.title, 200);
+    if (!title || typeof request2.run !== "function") return blocked("confirm.empty", "confirm() needs a title and a run function.");
+    const pol = policy;
+    const target = clip2(request2.id, 60) || "confirm";
+    const control = { id: target, page: "", kind: "button", label: title, about: "", risk: request2.clickOnly === true ? "clickOnly" : "asks" };
+    if (request2.intent) control.intent = clip2(request2.intent, 60);
+    const run = newRun("", "app", "side", pol);
+    run.fills = /* @__PURE__ */ new Map();
+    const refuse = async (rule, reason) => {
+      log(run, "action", { do: "confirm", verdict: "block", rule, reason, target });
+      finish(run, "end");
+      await Promise.all(run.writes);
+      return blocked(rule, reason);
+    };
+    if (!pol.enabled) return refuse("policy.off", "Switched off by policy.");
+    if (pol.mode !== "act") return refuse("policy.verb", "Show mode does not allow changes.");
+    const verdict = controlVerdict(pol, control);
+    if (verdict.verdict === "block") return refuse(verdict.rule, `The policy never allows '${target}'.`);
+    if (pending) return refuse("approval.busy", "An approval card is already open, and only one can be open at a time.");
+    if (request2.signal?.aborted) {
+      finish(run, "end");
+      return { outcome: "dropped" };
+    }
+    const detail = cardLines(request2);
+    return new Promise((resolve4) => {
+      const card = openCard(run, "confirm", target, "openidiom", { title, detail, snap: "", noLine: request2.noLine }, verdict.clickOnly, clip2(request2.confirmLabel, 32) || "Approve", run.fills, detail);
+      const away = () => {
+        if (pending?.card.id !== card.id || pending.busy) return;
+        dropCard();
+        state("idle");
+      };
+      pending.confirm = {
+        control,
+        run: () => request2.run(),
+        settle: (result) => {
+          request2.signal?.removeEventListener("abort", away);
+          resolve4(result);
+        }
+      };
+      request2.signal?.addEventListener("abort", away, { once: true });
+      speak(null, run, clip2(request2.askLine, 300) || lines.approveAsk, "app");
+      state("ask", { ask: run.id, label: card.title });
+      finish(run, "end");
+    });
+  }
   async function perform(action, o) {
     const via = clip2(o?.via, 40) || "api";
     const pol = policy;
@@ -43957,7 +44306,7 @@ ${built.prompt.user}`;
       if (!pol.enabled) {
         decision = await handleLine(run, { hop: 0, filtered: empty, hopTo: null }, action, false, via);
       } else {
-        const snap = await adapter.snapshot();
+        const snap = await adapter.snapshot(why(run, "check"));
         const f = filterSnapshot(pol, snap);
         const filtered = f.snapshot;
         run.counters.page = String(filtered.page ?? "");
@@ -43983,8 +44332,8 @@ ${built.prompt.user}`;
   const openidiom = {
     ask(text2, o) {
       const askText = clip2(typeof text2 === "string" ? text2 : "", MAX_ASK2);
-      const given = isRecord6(o) && typeof o.via === "string" ? clip2(o.via, 24) : "";
-      const via = given || "typed";
+      const given2 = isRecord6(o) && typeof o.via === "string" ? clip2(o.via, 24) : "";
+      const via = given2 || "typed";
       const run = newRun(askText, via, "ask", policy, isRecord6(o) && o.handsFree === true, isRecord6(o) && o.byCode === true);
       const result = new Promise((done) => {
         run.resolve = done;
@@ -44003,6 +44352,7 @@ ${built.prompt.user}`;
       return result;
     },
     perform,
+    confirm,
     personPress,
     decide(approve, how, o) {
       return decideNow(approve === true, how === "word" ? "word" : "click", null, isRecord6(o) && o.byCode === true).catch(() => false);

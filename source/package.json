@@ -20,6 +20,7 @@
     "serve": "node scripts/serve.mjs"
   },
   "devDependencies": {
+    "@fontsource-variable/dm-sans": "^6.0.0",
     "@fontsource-variable/figtree": "^5.3.1",
     "@fontsource/caveat": "^5.3.1",
     "@types/chrome": "^0.3.10",

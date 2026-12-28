@@ -1,5 +1,5 @@
 // Builds Northbeam, the sample CRM, into apps/sample-crm/dist:
-//   index.html, app.css (Figtree inlined), app.js (the app), openidiom.js (the SDK's script build).
+//   index.html, app.css (DM Sans inlined), app.js (the app), openidiom.js (the SDK's script build).
 // The folder works when opened straight from disk: nothing is fetched from anywhere else.
 import { build } from 'esbuild';
 import { copyFile, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
@@ -52,8 +52,8 @@ export async function buildSample({ quiet = false } = {}) {
   });
   await copyFile(outputs.script, join(sampleDist, 'openidiom.js'));
   await copyFile(join(app, 'index.html'), join(sampleDist, 'index.html'));
-  const license = await readFile(join(root, 'node_modules/@fontsource-variable/figtree/LICENSE'), 'utf8');
-  await writeFile(join(sampleDist, 'FIGTREE-LICENSE.txt'), license);
+  const license = await readFile(join(root, 'node_modules/@fontsource-variable/dm-sans/LICENSE'), 'utf8');
+  await writeFile(join(sampleDist, 'DM-SANS-LICENSE.txt'), license);
 
   const report = { sdk };
   for (const name of ['index.html', 'app.js', 'app.css', 'openidiom.js']) {

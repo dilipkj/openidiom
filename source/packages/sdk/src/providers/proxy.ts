@@ -69,7 +69,11 @@ function proxyError(failure: Failure, allowance: Allowance | undefined): Provide
   const code: ProviderErrorCode =
     failure.status === 429 ? (named === 'allowance_exhausted' ? 'allowance' : 'rate_limit') : NAMED[named] === 'not_configured' ? 'not_configured' : codeForStatus(failure.status);
   const message = typeof body.message === 'string' && body.message.trim() ? clip(body.message, 240) : TEXT[code];
-  if (code !== 'allowance') return new ProviderError(code, message, { status: failure.status, allowance });
+  if (code !== 'allowance') {
+    const err = new ProviderError(code, message, { status: failure.status, allowance });
+    err.fromServer = message !== TEXT[code];
+    return err;
+  }
   const reset = typeof body.reset === 'string' ? body.reset : allowance?.reset;
   const spent: Allowance = { remaining: 0, limit: allowance?.limit ?? 0 };
   if (reset) spent.reset = reset;

@@ -77,7 +77,7 @@ function draw(view: SharedView, lock: ViewLock, until: string): void {
 
   const pageName = (page: string): string => view.pages[page] ?? page;
   const drawer = createDrawer({ doc, pageName });
-  const theme = { stops: themeStops(''), accent: view.look.pen ?? '#B3295E' };
+  const theme = { stops: themeStops(''), pen: view.look.pen ?? '#C2356F' };
   const layer = createNotes({
     doc,
     win: window,

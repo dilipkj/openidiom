@@ -7,7 +7,8 @@ const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'sev
 /** A view is made over several asks, and each one leans on the ones before. */
 const MAX_TURNS = 5;
 const MAX_PAGES = 60;
-const MAX_CONTROLS = 40;
+/** The most controls one request describes. */
+export const MAX_CONTROLS = 40;
 const MAX_ASK = 1000;
 
 function numberWord(n: number): string {
@@ -221,6 +222,16 @@ function chooseWithinBudget(passages: Passage[], texts: string[], input: PlanInp
   return keep;
 }
 
+/** The controls one request has room for: the ones the ask is about, then those of the page on screen, in the app's order. */
+function chooseControls(controls: ControlInfo[], ask: string, page: string, pointed?: string): ControlInfo[] {
+  if (controls.length <= MAX_CONTROLS) return controls;
+  const words = keywords(ask);
+  const rank = (c: ControlInfo): number =>
+    (c.id === pointed ? 1000 : 0) + 2 * hits([c.id.replace(/[-_]/g, ' '), c.label, c.about, ...(c.options ?? [])].join(' '), words) + (c.page === page ? 1 : 0);
+  const kept = new Set(controls.map((c, i) => ({ c, i, score: rank(c) })).sort((a, b) => b.score - a.score || a.i - b.i).slice(0, MAX_CONTROLS).map((r) => r.c));
+  return controls.filter((c) => kept.has(c));
+}
+
 /** What was wrong with each pointer line that could not be placed, and what the passage really says there. */
 function retryLines(misses: PointerMiss[], passages: Passage[], sent: Set<string>): string[] {
   const seen = passages.filter((p) => sent.has(p.id));
@@ -253,7 +264,7 @@ function retryLines(misses: PointerMiss[], passages: Passage[], sent: Set<string
 export function buildPrompt(
   input: PlanInput,
   opts: { policy: Policy; name?: string },
-): { prompt: PlanPrompt; sent: { pages: string[]; passages: number; chars: number; truncated: boolean } } {
+): { prompt: PlanPrompt; sent: { pages: string[]; passages: number; chars: number; truncated: boolean; controlsLeftOut: number } } {
   const policy = opts.policy;
   const name = line(opts.name, 40).replace(/[<>"]/g, '') || 'Open Idiom';
   const snap: Snapshot = filterSnapshot(policy, input.snapshot).snapshot;
@@ -322,7 +333,9 @@ export function buildPrompt(
   if (blind.length) {
     user.push(
       '',
-      'You can see the text of the loaded pages only. If the answer is probably on a page marked "Not loaded", reply with exactly ' +
+      'You can already see the text of every page that is not marked "Not loaded". When the answer is there, give the whole answer now, ' +
+        'also when it is on another page than the one on screen. Never reply with only a go line and a line such as "Opening deals." for a page you can see. ' +
+        'Only if the answer is probably on a page marked "Not loaded", reply with exactly ' +
         (can('say')
           ? 'two lines: a go line for that page and one short say line such as {"do":"say","text":"Opening deals."}'
           : 'one line: a go line for that page.') +
@@ -336,14 +349,16 @@ export function buildPrompt(
     );
   }
 
+  let controlsLeftOut = 0;
   if (act) {
-    const controlLines = (snap.controls ?? [])
-      .slice(0, MAX_CONTROLS)
-      .map((c) => controlLine(c, policy))
-      .filter((l): l is string => l !== null);
+    const usable = (snap.controls ?? []).filter((c) => controlLine(c, policy) !== null);
+    const chosen = chooseControls(usable, input.ask, snap.page, snap.point?.control);
+    controlsLeftOut = usable.length - chosen.length;
+    const controlLines = chosen.map((c) => controlLine(c, policy)!);
     user.push('');
     if (controlLines.length) user.push('The app has these controls. You may operate these and no others:', ...controlLines);
     else user.push('The app has no controls you may operate.');
+    if (controlsLeftOut) user.push('It has more controls than fit here. You see the ones that match the ask best.');
   }
 
   const sentIds = new Set<string>();
@@ -410,7 +425,7 @@ export function buildPrompt(
 
   const turns = (input.history ?? []).slice(-MAX_TURNS);
   if (turns.length) {
-    user.push('', 'Earlier in this session:');
+    user.push('', 'Earlier in this session. What was said then has not been checked again and may be wrong or out of date, so answer from the page text and never from these lines:');
     for (const turn of turns) {
       user.push(`Person: ${line(turn.ask, 200)}`, `${name} said: ${line(turn.said, 300)}`);
       const pointed = (turn.pointed ?? []).slice(0, 6).map((id) => line(id, 24)).filter(Boolean);
@@ -437,7 +452,7 @@ export function buildPrompt(
 
   return {
     prompt: { system: systemPrompt(policy, name, !!snap.slates, !!snap.slates?.notes?.length), user: user.join('\n') },
-    sent: { pages: sentPages, passages: sentPassages, chars: sentChars, truncated },
+    sent: { pages: sentPages, passages: sentPassages, chars: sentChars, truncated, controlsLeftOut },
   };
 }
 
@@ -564,7 +579,12 @@ export function offlinePlan(snapshot: Snapshot, ask: string, opts: { say?: strin
   const passage = top.passage;
   let best = passage.text.trim();
   let bestScore = -1;
-  for (const s of sentences(passage.text)) {
+  // A table row is one long line, so its cells are taken one by one, unless a cell says the same as another.
+  const parts = sentences(passage.text).flatMap((s) => {
+    const cells = s.split(/\s+\|\s+/).filter(Boolean);
+    return cells.length > 1 ? cells.map((c) => (findQuotes(passage.text, c).ranges.length === 1 ? c : s)) : [s];
+  });
+  for (const s of parts) {
     const score = hits(s, words);
     if (s.length >= 2 && score > bestScore) {
       best = s;

@@ -243,10 +243,10 @@ describe('stored settings', () => {
     expect(s.model.anthropicModel).toBe('claude-haiku-5-5');
     expect(s.speak).toBe(true);
     expect(s.rate).toBe(2);
-    expect(s.theme).toBe('honey');
+    expect(s.theme).toBe('cobalt');
     expect(s.alwaysAllow).toEqual(['https://docs.example.com']);
     expect(s.chosen).toBe(false);
-    expect([s.markStyle, s.notes]).toEqual(['highlight', true]);
+    expect([s.markStyle, s.notes]).toEqual(['highlight-circle', true]);
     expect(normalizeSettings({ markStyle: 'bracket', notes: false })).toMatchObject({ markStyle: 'bracket', notes: false });
     expect(normalizeSettings(null)).toEqual(normalizeSettings({}));
   });

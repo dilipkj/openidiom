@@ -82,7 +82,7 @@ What the `anthropic` provider sends, for anyone reviewing or hand-building it:
 - Takes the structured ask, never a prompt. It **rebuilds the prompt itself** with the SDK's `buildPrompt`, so the endpoint cannot be used as a general model proxy.
 - Calls the model with the server's key. The official SDK reads it from the environment (`new Anthropic()`): `ANTHROPIC_API_KEY` in production, or a profile from `ant auth login` on a developer's machine. The key is never in the repo, a config file or a log.
 - **Re-runs the gate** on every line before passing it on. The page runs its own gate again.
-- Caps each request: ask 400 characters, passage text `limits.prompt_chars`, 60 pages, 30 controls, 700 output tokens, or 2400 when the app has custom views on.
+- Caps each request: ask 400 characters, passage text `limits.prompt_chars`, 60 pages, 40 controls (the ones closest to the ask), 700 output tokens, or 2400 when the app has custom views on.
 - With `OPENIDIOM_SHARES=true` it also keeps the locked copies of custom views that people share by link. That needs no model key.
 - Logs and stores nothing about the content. Counts only.
 

@@ -16,7 +16,7 @@ export interface NotesOptions {
     spots: WeakMap<Element, Spot>;
     theme(): {
         stops: ThemeStops;
-        accent: string;
+        pen: string;
     };
     list(): SlateNote[];
     add(spot: Spot, text: string): void;

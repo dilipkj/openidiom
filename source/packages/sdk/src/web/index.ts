@@ -19,17 +19,22 @@ import type {
 import { createOpenIdiom } from '../runner';
 import { canRead, filterSnapshot, hostAllowed } from '../policy';
 import type { VoiceSource } from '../providers/speech';
+import { createActivityLink } from './activity';
+import type { ActivityConfig } from './activity';
 import { createTrail, localStorageStore, memoryStore } from '../trail';
-import { clip } from '../text';
+import { clip, globMatch } from '../text';
+import { MAX_CONTROLS } from '../planner';
 import { OpenIdiomBar } from './bar';
-import type { OpenIdiomBarFeatures } from './bar';
+import type { ColorScheme, OpenIdiomBarFeatures } from './bar';
+import { discoverControls } from './discover';
 import { OrbFlight } from './orb';
-import { DEFAULT_THEME, THEMES, themeStops } from './tokens';
+import { SANS, SERIF } from './sans';
+import { DEFAULT_THEME, themeId, themeOf, themeStops } from './tokens';
 import { Pointer } from './pointing';
 import type { PointTarget } from './pointing';
 import { createListener, createSpeaker } from './voice';
-import { MARK_STYLES, Marks } from './marks';
-import type { MarkStyle } from './marks';
+import { DEFAULT_INK, DEFAULT_MARK, INKS, MARK_STYLES, Marks } from './marks';
+import type { InkId, MarkStyle } from './marks';
 import { createReplay } from './replay';
 import { createDomAdapter } from './adapter';
 import type { DomAdapter, DomAdapterConfig, DomControl, DomPage } from './adapter';
@@ -57,13 +62,15 @@ export type {
   OpenIdiomBarAbout, OpenIdiomBarFeatures, OpenIdiomBarOptions, OpenIdiomBarEvents, OpenIdiomBarLine, OpenIdiomBarLook, OpenIdiomBarNotice, OpenIdiomBarReplay, OpenIdiomBarReplayEvent, OpenIdiomBarView, OpenIdiomBarViewEvent,
 } from './bar';
 export { OrbEngine, OrbFlight, defineOrbElement } from './orb';
-export { THEMES, INK, PAPER, DEFAULT_THEME, applyTheme, themeStops } from './tokens';
+export { THEMES, INK, PAPER, DEFAULT_THEME, applyTheme, themeId, themeStops } from './tokens';
 export { createListener, createSpeaker } from './voice';
 export type { Listener, Speaker, ListenerOptions, SpeakerOptions } from './voice';
 export { readPage, collectLinks, readSelection } from './dom';
-export { MARK_STYLES, Marks } from './marks';
-export type { MarkStyle } from './marks';
+export { INKS, MARK_STYLES, Marks } from './marks';
+export type { InkId, MarkStyle } from './marks';
+export type { ActivityConfig } from './activity';
 export { createDomAdapter } from './adapter';
+export type { ColorScheme } from './bar';
 export type { DomAdapter, DomAdapterConfig, DomControl, DomPage, ReadPassage, ElementLookup } from './adapter';
 export type { ShareConfig, SharedLink } from './share';
 export type { SlateComponent, SlateDesk, SlatesConfig, SlateStore } from './slates';
@@ -73,7 +80,8 @@ export type { SlateNote } from '../types';
 export { Pointer, targetAt } from './pointing';
 export type { PointTarget, PointerOptions, TargetOptions } from './pointing';
 export { registerWebMCP } from './webmcp';
-export { discoverControls } from './discover';
+export { discoverControls, surveyControls } from './discover';
+export type { ControlGap, ControlSurvey, GapReason } from './discover';
 export type { DiscoverOptions } from './discover';
 export { auto } from './auto';
 export type { AutoConfig } from './auto';
@@ -117,33 +125,52 @@ export interface OpenIdiomConfig {
   provider: OpenIdiomOptions['provider'];
   root?: DomAdapterConfig['root'];
   theme?: string;
+  /** Whether the bar is light or dark. 'auto', the default, follows the computer. An app with its own switch passes it here and calls `setColorScheme` when it changes. */
+  colorScheme?: ColorScheme;
+  /**
+   * Buttons on the page that `controls` does not list. 'ask', the default: the model may name one, and the person is
+   * asked first, on an approval card, every time. 'off': they are never offered. A policy in show mode offers none either.
+   */
+  unlisted?: 'ask' | 'off';
   voice?: OpenIdiomVoiceConfig;
   /**
    * Lets people ask for pages of their own, made from what the app shows and drawn in its look: "put
    * every payment and date in one place". True, or options. Default off. Replaces the small view panel.
    */
+  customViews?: boolean | SlatesConfig;
+  /** The earlier name of `customViews`. It still works. */
   slates?: boolean | SlatesConfig;
+  /** Called when nothing on the pages answered, before anything is said. Return true to take the ask. */
+  onUnanswered?: OpenIdiomOptions['onUnanswered'];
   /** Ask the model once more when its highlights missed and nothing is marked. Default true. */
   retry?: boolean;
   /** Suggested asks per page id. The key "*" covers pages with none of their own, and "slate" an open slate. */
   chips?: Record<string, string[]>;
   /**
-   * How answers are marked on the page: 'highlight' (the default), 'underline', 'circle', 'bracket' or
-   * 'spotlight'. The person can pick another in the settings, unless `features.marks` is false.
+   * How answers are marked on the page: 'highlight-circle' (the default), 'highlight', 'highlight-line',
+   * 'underline', 'circle', 'bracket', 'spotlight' or 'handwriting'. The person can pick another in the
+   * settings, unless `features.marks` is false.
    */
   markStyle?: MarkStyle;
+  /** The pen and highlighter: 'honey' (the default), 'aurora', 'ocean', 'blossom', 'moss' or 'graphite'. */
+  markInk?: InkId;
   /**
    * The first steps, shown once in this browser on the bar itself: ask one thing, see where it is, and
    * learn that nothing changes unasked. Default: shown when the page has a chip to try. False turns it
    * off, and `{ ask }` picks what is tried.
    */
   welcome?: boolean | { ask?: string };
+  /**
+   * Sends what is asked here to your Open Idiom server, for its activity page at /admin. The bar's settings
+   * tell the person. Default: none, and the trail stays in this browser.
+   */
+  activity?: ActivityConfig;
   /** Where the trail is kept. Default: this browser's localStorage, or memory when that is not available. */
   trail?: TrailStore;
   actor?: string;
   role?: string;
   position?: 'center' | 'right';
-  /** Assistant name in the prompt. Default "Open Idiom". */
+  /** What the assistant is called: in the prompt, the bar, its own lines and the trail's reasons. Default "Open Idiom". */
   name?: string;
   lines?: Partial<Lines>;
   placeholder?: string;
@@ -155,7 +182,7 @@ export interface OpenIdiomConfig {
   mount?: HTMLElement;
   /** Prefix of the keys this layer keeps in localStorage. Default "openidiom". */
   storageKey?: string;
-  /** Turn parts of the bar off. Everything is on unless set to false, except the colors: themes: true offers them. */
+  /** Turn parts of the bar off. Everything is on unless set to false. themes: false keeps everyone on the color the app set. */
   features?: OpenIdiomBarFeatures;
   /** The key that talks while it is held, such as "Alt+S" (the default) or "Ctrl+Shift+K". False: the microphone button only. */
   hotkey?: string | false;
@@ -171,11 +198,30 @@ export interface OpenIdiomConfig {
   reserve?: boolean;
 }
 
+const nameKey = (label: unknown): string => String(label ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+/** A found button, with a card that says nobody vouched for it. It asks even where the page marks it as safe. */
+function unlistedControl(c: DomControl): DomControl {
+  return {
+    ...c,
+    risk: c.risk === 'clickOnly' ? 'clickOnly' : 'asks',
+    async describe() {
+      const info = (await c.describe?.()) ?? {};
+      const own = info.detail && !info.detail.startsWith('This control was found') ? `${info.detail} ` : '';
+      return { ...info, detail: `${own}Are you sure? This app has not told me what this button does.` };
+    },
+  };
+}
+
 export interface OpenIdiomHandle extends OpenIdiom {
   readonly bar: OpenIdiomBar;
   readonly adapter: DomAdapter;
-  /** Null unless `slates` is on. */
+  /** Null unless `customViews` is on. */
+  readonly customViews: SlateDesk | null;
+  /** The earlier name of `customViews`. */
   readonly slates: SlateDesk | null;
+  /** For an app with its own light and dark switch. */
+  setColorScheme(scheme: ColorScheme): void;
   destroy(): void;
 }
 
@@ -227,7 +273,10 @@ function trailStore(win: Window, key: string): TrailStore {
   }
 }
 
-const pickTheme = (id: unknown): string => (typeof id === 'string' && Object.hasOwn(THEMES, id) ? id : DEFAULT_THEME);
+const pickTheme = (id: unknown): string => themeId(id) ?? DEFAULT_THEME;
+
+/** An ask for a custom view. The orb says so while it is made. */
+const VIEW_ASK = /\bcustom view\b|^\s*(?:please\s+)?(?:make|build|create|put together)\b.*\b(?:view|page|board|dashboard)\b/i;
 
 function msText(ms: number): string {
   if (!(ms >= 0)) return '';
@@ -269,6 +318,7 @@ function makeRoom(doc: Document, win: Window, scroller: Element | null): () => v
 /** How the ask went, in numbers, for the end of the trail. */
 function summary(r: AskResult, slates: boolean): string {
   if (r.instant) return `Ran "${clip(r.instant, 60)}" in ${msText(r.ms)} without calling a model.`;
+  if (r.handedOff) return 'Nothing here answered, so the app took it';
   const bits: string[] = [];
   // A keyword match is only a place to look, so it never counts as a verified answer.
   if (r.keyword && r.verified) bits.push('Keyword match, not an answer');
@@ -293,15 +343,21 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
   const voice = config.voice ?? {};
   const lang = voice.lang || doc.documentElement.lang || undefined;
 
-  // The app picks the theme. What a person picked counts only where they still have the dots to change it.
-  let theme = pickTheme((config.features?.themes === true ? saved.get(`${key}:theme`) : null) ?? config.theme);
+  // The app sets the first color, and what a person picked wins, but only where they can still change it.
+  let theme = pickTheme((config.features?.themes !== false ? saved.get(`${key}:theme`) : null) ?? config.theme);
   const voicePref = saved.get(`${key}:voice`);
   let speak = voicePref === 'off' ? false : voicePref === 'on' ? true : voice.speak !== false;
   let handsFree = false;
   let resumeAfterSpeech = false;
+  /** How the words now coming in are being said. A yes counts only from a held talk key, whatever the switch says by the time it arrives. */
+  let talk: 'hold' | 'handsfree' = 'hold';
+  /** With hands-free on, the talk key or button is down since then. A tap ends hands-free, a hold talks. */
+  let pressed: { at: number; cutIn: boolean } | null = null;
+  /** The person let go of a hold, and hands-free goes on after it. */
+  let backToFree = false;
   let runnerState: OrbState = 'idle';
   let dead = false;
-  const accent = (): string => THEMES[theme]?.accent ?? THEMES[DEFAULT_THEME]!.accent;
+  const accent = (): string => themeOf(theme).accent;
 
   const deviceSwitch = voice.onDevice === undefined;
   const listener = createListener({ lang, onDevice: voice.onDevice ?? saved.get(`${key}:ondevice`) === 'on' });
@@ -318,19 +374,47 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
   });
   // Like the theme: what the person picked counts only where they can change it back.
   const pickMarks = config.features?.marks !== false;
-  const look = ((): { style: MarkStyle; note: boolean } => {
-    let was: { style?: unknown; note?: unknown } = {};
+  const look = ((): { style: MarkStyle; note: boolean; ink: InkId } => {
+    let was: { style?: unknown; note?: unknown; ink?: unknown } = {};
     try {
       if (pickMarks) was = (JSON.parse(saved.get(`${key}:look`) ?? '{}') ?? {}) as typeof was;
     } catch {
       // Whatever was there, the app's own choice does.
     }
     const known = (v: unknown): MarkStyle | undefined => MARK_STYLES.find((s) => s === v);
-    return { style: known(was.style) ?? known(config.markStyle) ?? 'highlight', note: was.note !== false };
+    const ink = [was.ink, config.markInk].find((v): v is InkId => typeof v === 'string' && Object.hasOwn(INKS, v)) ?? DEFAULT_INK;
+    return { style: known(was.style) ?? known(config.markStyle) ?? DEFAULT_MARK, note: was.note !== false, ink };
   })();
-  const marks = new Marks({ ink: accent(), style: look.style, notes: look.note });
+  const marks = new Marks({ ink: look.ink, style: look.style, notes: look.note });
   const flight = new OrbFlight({ colors: themeStops(theme) });
   const panel = config.showView ? null : createViewPanel(doc, (id, at) => void adapter.reveal(id, at));
+
+  /**
+   * The app's own controls, then the buttons on the page it did not list. Those always ask: nobody has said what
+   * they do. A button that carries the name of a listed control, or a name the policy rules out, is left alone.
+   */
+  function withUnlisted(): DomControl[] {
+    const list = typeof config.controls === 'function' ? config.controls() : config.controls;
+    const own = Array.isArray(list) ? list : [];
+    const policy = runner?.policy;
+    if (!policy || policy.mode !== 'act') return own;
+    const taken = new Set<Element>();
+    const names = new Set<string>();
+    for (const c of own) {
+      names.add(nameKey(c.label));
+      try {
+        const el = typeof c.el === 'function' ? c.el() : typeof c.el === 'string' ? doc.querySelector(c.el) : c.el;
+        if (el) taken.add(el);
+      } catch {
+        // An element that cannot be looked up now is matched by its name.
+      }
+    }
+    const barred = [...policy.never, ...policy.off_limits];
+    const found = discoverControls({ page: here(), root: doc.body, offLimits: policy.off_limits, max: 200 })
+      .filter((c) => c.kind === 'button' && !(c.el instanceof Element && [...taken].some((t) => t === c.el || t.contains(c.el as Element) || (c.el as Element).contains(t))))
+      .filter((c) => !names.has(nameKey(c.label)) && !barred.some((p) => globMatch(p, nameKey(c.label).replace(/ /g, '-'))));
+    return [...own, ...found.slice(0, Math.max(0, MAX_CONTROLS - own.length)).map(unlistedControl)];
+  }
 
   // The runner is made below. Until then nothing reads the page, so these defaults are never used.
   let runner: OpenIdiom | null = null;
@@ -340,13 +424,13 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
     current: config.current,
     go: config.go,
     read: config.read,
-    controls: config.controls,
+    controls: config.unlisted === 'off' ? config.controls : withUnlisted,
     root: config.root,
     scroller: config.scroller,
     back: config.back,
     showView: config.showView ?? ((view) => panel?.show(view)),
     marks,
-    ink: accent,
+    ink: () => INKS[look.ink].stroke,
     offLimits: () => runner?.policy.off_limits ?? [],
     canRead: (page) => (runner ? canRead(runner.policy, page) : false),
     canPoint: (c) => !!runner && filterSnapshot(runner.policy, {
@@ -354,12 +438,13 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
     }).snapshot.controls.length > 0,
   });
 
-  const desk = config.slates
+  const customViews = config.customViews ?? config.slates;
+  const desk = customViews
     ? createDesk({
         doc,
         win,
         key,
-        config: config.slates === true ? {} : config.slates,
+        config: customViews === true ? {} : customViews,
         root: config.root,
         adapter: page,
         current: here,
@@ -369,7 +454,7 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
         status: (text) => bar.status(text),
         app: config.app,
         trail: (data) => void trail.append('', 'share', data),
-        theme: () => ({ stops: themeStops(theme), accent: accent() }),
+        theme: () => ({ stops: themeStops(theme), pen: INKS[look.ink].stroke, mark: INKS[look.ink].fill }),
         compose: () => bar.askForView(),
       })
     : null;
@@ -386,9 +471,11 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
     name: config.name,
     lines: config.lines,
     retry: config.retry,
+    onUnanswered: config.onUnanswered,
   });
   runner = engine;
   void trail.prune(engine.policy.trail.keep_days).catch(() => 0);
+  const activity = config.activity?.url !== undefined ? createActivityLink(win, config.activity) : null;
 
   const features: OpenIdiomBarFeatures = { ...config.features, marks: pickMarks, point: config.features?.point !== false };
   if (!listener.supported) {
@@ -416,6 +503,8 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
   const host = config.mount ?? doc.body.appendChild(doc.createElement('div'));
   const bar = new OpenIdiomBar(host, {
     theme,
+    colorScheme: config.colorScheme,
+    name: config.name,
     placeholder: config.placeholder,
     chips: chipsFor(here()),
     features,
@@ -484,6 +573,7 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
     recent = [];
   }
   bar.setHistory(recent);
+  bar.setSeen(activity !== null);
 
   function remember(r: AskResult): void {
     if (r.instant || !r.ask) return;
@@ -519,6 +609,42 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
     };
   }
 
+  /** A press shorter than this is a tap. */
+  const TAP_MS = 350;
+
+  /** Words of the last session can still come in while the next one starts, so `talk` changes after. */
+  function listen(how: 'hold' | 'handsfree'): void {
+    listener.start(how);
+    talk = how;
+  }
+
+  function listenFree(): void {
+    if (listener.mode === 'handsfree') listener.resume();
+    else listen('handsfree');
+  }
+
+  function setHandsFree(on: boolean): void {
+    handsFree = on;
+    backToFree = false;
+    pressed = null;
+    bar.setToggles({ handsFree: on });
+    if (on) listen('handsfree');
+    else listener.stop();
+  }
+
+  /** Listening came to an end. With hands-free on, it either goes on or the switch goes off: it never says on with the microphone shut. */
+  function freeEnded(): void {
+    if (dead || !handsFree || pressed || listener.mode !== null) return;
+    if (backToFree) {
+      backToFree = false;
+      if (speaker.speaking) resumeAfterSpeech = true;
+      else listenFree();
+      return;
+    }
+    setHandsFree(false);
+    if (!troubled) bar.status('I stopped listening. Turn Hands-free on again, or hold the microphone to talk.');
+  }
+
   /* ---- speaking ---- */
 
   function sayLine(text: string): void {
@@ -535,7 +661,7 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
         line.done();
         if (resumeAfterSpeech && !speaker.speaking) {
           resumeAfterSpeech = false;
-          if (handsFree && !dead) listener.resume();
+          if (handsFree && !dead) listenFree();
         }
       },
     });
@@ -546,7 +672,7 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
     bar.hush();
     if (resumeAfterSpeech) {
       resumeAfterSpeech = false;
-      if (handsFree && !dead) listener.resume();
+      if (handsFree && !dead) listenFree();
     }
   }
 
@@ -622,7 +748,6 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
     theme = pickTheme(id);
     saved.set(`${key}:theme`, theme);
     bar.setTheme(theme);
-    marks.setInk(accent());
     flight.setColors(themeStops(theme));
     pointer.setColors(themeStops(theme));
     panel?.setAccent(accent());
@@ -694,15 +819,17 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
     engine.on('finding', (f) => bar.finding(f)),
     engine.on('trail', (e) => {
       bar.trail(e);
+      activity?.add(e);
       if (e.type === 'instant' && e.data?.name === 'clear') unpoint();
       if (e.type !== 'ask') return;
+      bar.setBuilding(!!desk && VIEW_ASK.test(String(e.data?.text ?? '')));
       win.clearTimeout(tRing);
       // The first ask after something was pointed at is about it. The next one starts clean.
       if (pointedIn) unpoint();
       else if (pointer.now) pointedIn = e.ask;
     }),
     engine.on('status', (s) => bar.status(s.text)),
-    engine.on('error', (e) => bar.status(clip(e.message, 200))),
+    engine.on('error', (e) => { if (!e.said) bar.status(clip(e.message, 200)); }),
     engine.on('done', (r) => {
       if (pointedIn === r.id) {
         means(null);
@@ -746,13 +873,24 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
       pointer.pick();
     }),
     bar.on('mic', (down) => {
-      if (down && speaker.speaking) hush();
-      if (!handsFree) followVoice(down);
+      const cutIn = speaker.speaking;
+      if (down && cutIn) hush();
       if (handsFree) {
-        if (down && listener.mode === 'handsfree' && !listener.listening) listener.resume();
+        if (down) {
+          pressed = { at: Date.now(), cutIn };
+          listen('hold');
+          return;
+        }
+        const tap = !!pressed && !pressed.cutIn && Date.now() - pressed.at < TAP_MS;
+        pressed = null;
+        if (tap) { setHandsFree(false); return; }
+        backToFree = true;
+        if (listener.mode === null) freeEnded();
+        else listener.stop();
         return;
       }
-      if (down) listener.start('hold');
+      followVoice(down);
+      if (down) listen('hold');
       else listener.stop();
     }),
     bar.on('toggle', (t) => {
@@ -766,15 +904,17 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
         listener.setOnDevice(!!t.onDevice);
       }
       if (t.handsFree != null) {
-        handsFree = !!t.handsFree;
-        if (handsFree) listener.start('handsfree');
-        else listener.stop();
+        setHandsFree(!!t.handsFree);
       }
     }),
     bar.on('theme', (id) => setTheme(id)),
     bar.on('look', (l) => {
       if (l.style) marks.setStyle(look.style = l.style);
       if (l.note != null) marks.setNotes(look.note = l.note);
+      if (l.ink) {
+        marks.setInk(look.ink = l.ink);
+        desk?.redress();
+      }
       saved.set(`${key}:look`, JSON.stringify(look));
     }),
     bar.on('view', (v) => {
@@ -796,6 +936,8 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
   /* ---- the microphone ---- */
 
   let deviceFetched = false;
+  /** What went wrong is on screen already. */
+  let troubled = false;
 
   offs.push(
     listener.on('partial', (text) => {
@@ -813,17 +955,21 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
         return;
       }
       bar.heard(text, true);
-      void engine.ask(text, { via: 'voice', handsFree });
+      void engine.ask(text, { via: 'voice', handsFree: talk === 'handsfree' });
     }),
     listener.on('state', (s) => {
       if (s === 'listening') {
+        troubled = false;
         bar.setState('listening');
         emitLocal('state', { state: 'listening' });
       } else if (s === 'idle') {
         bar.setState(runnerState);
         emitLocal('state', { state: runnerState });
+        // After this turn, when it is known whether another session follows at once.
+        queueMicrotask(freeEnded);
       } else if (s === 'denied') {
-        handsFree = false;
+        handsFree = backToFree = false;
+        pressed = null;
         bar.setToggles({ handsFree: false });
         bar.setState(runnerState);
         bar.status('The microphone is blocked for this site. Allow it in the browser to talk, or type instead.');
@@ -844,6 +990,7 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
       }
     }),
     listener.on('trouble', (t) => {
+      troubled = t !== null;
       if (t === 'quiet') bar.status('I can\u2019t hear you. Check that the right microphone is on and not muted.');
       else if (t === 'no-microphone') bar.status('I can\u2019t find a microphone. Plug one in, or type instead.');
       // There is sound after all.
@@ -855,9 +1002,22 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
   // Someone who has asked before needs no introduction, and one that comes back on every visit is a nuisance.
   if (first && config.welcome !== false && !recent.length && !saved.get(`${key}:welcome`) && (saved.lasts || config.welcome)) bar.welcome(first);
 
+  // `openidiom-check` lists what a page still needs. This tells it what the app has settled already.
+  const onMap = (e: Event): void => {
+    const d = (e as CustomEvent<{ offLimits?: string[]; els?: Element[] } | null>).detail;
+    d?.offLimits?.push(...engine.policy.off_limits);
+    const list = typeof config.controls === 'function' ? config.controls() : config.controls ?? [];
+    for (const { el } of list) {
+      const at = typeof el === 'function' ? el() : typeof el === 'string' ? doc.querySelector(el) : el;
+      if (at) d?.els?.push(at);
+    }
+  };
+  doc.addEventListener('openidiom:map', onMap);
+
   function destroy(): void {
     if (dead) return;
     dead = true;
+    doc.removeEventListener('openidiom:map', onMap);
     engine.stop();
     for (const off of offs) off();
     local.clear();
@@ -869,6 +1029,7 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
     replay.destroy();
     win.clearTimeout(tRing);
     pointer.destroy();
+    activity?.destroy();
     bar.destroy();
     if (!config.mount) host.remove();
     giveBack?.();
@@ -882,6 +1043,7 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
   return {
     // Any script on the page can reach this handle, so nothing that comes through it can approve.
     ask: (text, opts) => engine.ask(text, { ...opts, byCode: true }),
+    confirm: (request) => engine.confirm(request),
     perform: (action, opts) => engine.perform(action, opts),
     // A click that Open Idiom's own run() made is not the person pressing the button.
     personPress: (controlId) => (adapter.running(controlId) ? Promise.resolve() : engine.personPress(controlId)),
@@ -926,7 +1088,9 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
     },
     bar,
     adapter,
+    customViews: desk,
     slates: desk,
+    setColorScheme: (scheme: ColorScheme) => bar.setColorScheme(scheme),
     destroy,
   };
 }
@@ -957,15 +1121,15 @@ const PANEL_CSS = `
 :host([hidden]){display:none!important}
 @media (max-width:640px){:host{top:auto!important;left:12px!important;right:12px!important;bottom:calc(84px + env(safe-area-inset-bottom,0px))!important;width:auto!important}}
 *,*::before,*::after{box-sizing:border-box}
-.p{--ink:#14161F;--ink2:#2B2F3A;--mut:#555B6B;--line:#DDE0E6;--pap:#F3F4F6;--acc:#C2356F;display:flex;flex-direction:column;max-height:calc(100vh - 200px);background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 1px 2px rgba(20,22,31,.07),0 22px 48px -22px rgba(20,22,31,.38);font:400 14px/1.45 "Figtree",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;animation:rise .22s cubic-bezier(.2,.8,.2,1)}
+.p{--ink:#191916;--ink2:#35352F;--mut:#606A79;--line:#DFE3E9;--pap:#F0F2F5;--acc:#2846C6;display:flex;flex-direction:column;max-height:calc(100vh - 200px);background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 1px 2px rgba(20,22,31,.07),0 22px 48px -22px rgba(20,22,31,.38);font:400 14px/1.45 ${SANS};overflow:hidden;animation:rise .22s cubic-bezier(.2,.8,.2,1)}
 @media (max-width:640px){.p{max-height:58vh}}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}}
 @media (prefers-reduced-motion:reduce){.p{animation:none}}
 .hd{display:flex;align-items:flex-start;gap:12px;padding:14px 8px 10px 18px;border-bottom:1px solid var(--line)}
 .ht{flex:1;min-width:0}
 .k{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:var(--mut)}
-.k::before{content:"";width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg,#FFB54A,#FF7A59,#C2356F)}
-h2{margin:2px 0 0;font-size:17px;line-height:1.3;font-weight:700;letter-spacing:-.01em;overflow-wrap:anywhere}
+.k::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc)}
+h2{margin:2px 0 0;font:400 22px/1.2 ${SERIF};letter-spacing:-.01em;overflow-wrap:anywhere}
 .ask{margin:2px 0 0;font-size:12.5px;color:var(--mut);overflow-wrap:anywhere}
 .x{appearance:none;flex:none;display:grid;place-items:center;width:44px;height:44px;margin:-6px 0 0;padding:0;border:0;border-radius:12px;background:none;color:var(--mut);font:inherit;font-size:22px;line-height:1;cursor:pointer}
 .x:hover{color:var(--ink);background:var(--pap)}
@@ -992,7 +1156,7 @@ ol,ul{list-style:none;margin:0;padding:0}
 .val{font-size:20px;font-weight:700;letter-spacing:-.02em}
 .bars li{display:grid;grid-template-columns:minmax(80px,32%) 1fr auto;gap:10px;align-items:center;padding:6px 0}
 .track{height:10px;border-radius:5px;background:var(--pap);overflow:hidden}
-.bar{height:100%;border-radius:5px;background:linear-gradient(90deg,#FFB54A,#FF7A59)}
+.bar{height:100%;border-radius:5px;background:var(--acc)}
 .num{font-weight:600;font-variant-numeric:tabular-nums}
 .ft{padding:10px 18px 12px;border-top:1px solid var(--line);font-size:12.5px;color:var(--mut)}
 `;
@@ -1007,7 +1171,7 @@ function make<K extends keyof HTMLElementTagNameMap>(doc: Document, tag: K, cls?
 function createViewPanel(doc: Document, onSource: (passageId: string, page?: string) => void): ViewPanel {
   let host: HTMLElement | null = null;
   let root: ShadowRoot | null = null;
-  let accent = '#C2356F';
+  let accent = themeOf(DEFAULT_THEME).accent;
 
   function ensure(): ShadowRoot {
     if (!host || !host.isConnected || !root) {
@@ -1174,6 +1338,7 @@ function createViewPanel(doc: Document, onSource: (passageId: string, page?: str
       bd.append(make(doc, 'p', '', 'This view could not be drawn.'));
     }
     p.append(hd, bd);
+    if (view.leftOut) p.append(make(doc, 'div', 'ft', `${view.leftOut === 1 ? 'One was' : `${view.leftOut} were`} left out, because nothing on the pages backs ${view.leftOut === 1 ? 'it' : 'them'}.`));
     if ([...(view.rows ?? []), ...(view.items ?? [])].some((x) => !!(x as { chunk?: unknown }).chunk)) {
       p.append(make(doc, 'div', 'ft', 'Each source button shows the passage the row came from.'));
     }

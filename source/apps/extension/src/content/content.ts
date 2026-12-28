@@ -13,7 +13,7 @@ import type { OpenIdiomBarLine } from '../../../../packages/sdk/src/web/bar';
 import { collectLinks, readPage, readSelection } from '../../../../packages/sdk/src/web/dom';
 import { Marks } from '../../../../packages/sdk/src/web/marks';
 import { OrbFlight } from '../../../../packages/sdk/src/web/orb';
-import { DEFAULT_THEME, THEMES, themeStops } from '../../../../packages/sdk/src/web/tokens';
+import { DEFAULT_THEME, themeId, themeStops } from '../../../../packages/sdk/src/web/tokens';
 import type { ContentPrefs, FromContent, NoticeAction, ToContent } from '../shared/messages';
 import { addExtras } from './extras';
 import type { Extras } from './extras';
@@ -38,7 +38,6 @@ function start(): Running {
   let reading: PageReading | null = null;
   let line: { id: string; ui: OpenIdiomBarLine } | null = null;
   let panelShortcut = '';
-  const accent = (): string => THEMES[theme]?.accent ?? THEMES[DEFAULT_THEME]!.accent;
 
   const host = document.createElement('div');
   host.setAttribute('data-openidiom-ui', '');
@@ -50,7 +49,7 @@ function start(): Running {
     // Speech in lives in the side panel. On a page, Space and the microphone stay the page's own.
     features: { mic: false, handsFree: false, voice: true, themes: true, trail: true, marks: true },
   });
-  const marks = new Marks({ ink: accent() });
+  const marks = new Marks();
   const flight = new OrbFlight({ colors: themeStops(theme) });
 
   /* ---- what the person really did ---- */
@@ -147,22 +146,23 @@ function start(): Running {
     bar.on('look', (l) => {
       if (l.style) marks.setStyle(l.style);
       if (l.note !== undefined) marks.setNotes(l.note);
-      void send({ t: 'look', ...(l.style ? { style: l.style } : {}), ...(l.note !== undefined ? { notes: l.note } : {}) });
+      if (l.ink) marks.setInk(l.ink);
+      void send({ t: 'look', ...(l.style ? { style: l.style } : {}), ...(l.note !== undefined ? { notes: l.note } : {}), ...(l.ink ? { ink: l.ink } : {}) });
     }),
     bar.on('open-trail', () => void send({ t: 'panel', tab: 'trail' })),
     bar.on('finding-open', () => void send({ t: 'panel', tab: 'findings' })),
   ];
 
   function applyTheme(id: string): void {
-    theme = Object.hasOwn(THEMES, id) ? id : DEFAULT_THEME;
+    theme = themeId(id) ?? DEFAULT_THEME;
     bar.setTheme(theme);
-    marks.setInk(accent());
     flight.setColors(themeStops(theme));
   }
 
   function applyPrefs(p: ContentPrefs): void {
     if (p.theme !== theme) applyTheme(p.theme);
-    bar.setLook({ style: p.markStyle, note: p.notes });
+    bar.setLook({ style: p.markStyle, note: p.notes, ink: p.ink });
+    marks.setInk(p.ink);
     marks.setStyle(p.markStyle);
     marks.setNotes(p.notes);
     bar.setToggles({ voice: p.voice });

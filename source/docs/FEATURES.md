@@ -39,12 +39,13 @@ Each feature, whether it is on, and where its guide is. All of it is a preview.
 
 | Feature | What the person gets | On by default | Guide |
 |---|---|---|---|
-| Custom views | A page the app never had, made from its own pages and in its own look | `slates: true` | [Custom views](SDK.md#custom-views) |
+| Custom views | A page the app never had, made from its own pages and in its own look | `customViews: true` | [Custom views](SDK.md#custom-views) |
 | Building on it | "add the contact for each one", "only the January ones": the next ask changes the view they have, even after a look at another page | With custom views | [Custom views](SDK.md#custom-views) |
 | One row from several pages | A deal, its contact and its plan, from three pages, in one row. Each value is checked where it came from | With custom views | [What keeps it honest](SDK.md#what-keeps-it-honest) |
 | Saving | Saved views are in the app's menu, and read their values again when opened | With custom views | [Options](SDK.md#options) |
 | Notes | Point at rows, write beside them and send them together. The answers come back beside each note | With custom views | [Notes](SDK.md#notes) |
-| Sharing | A private link to a copy. The other person can write notes, and they come back | `slates: { share }` and a server with sharing on | [Sharing](SDK.md#sharing-a-view), [Server](SERVER.md#shared-views) |
+| Activity page | The developer sees what people asked and what had no answer, behind one password | `activity` in the page and `OPENIDIOM_ADMIN_PASSWORD` on the server | [Run and manage it](MANAGE.md) |
+| Sharing | A private link to a copy. The other person can write notes, and they come back | `customViews: { share }` and a server with sharing on | [Sharing](SDK.md#sharing-a-view), [Server](SERVER.md#shared-views) |
 
 ## Control and proof
 
@@ -56,6 +57,7 @@ Each feature, whether it is on, and where its guide is. All of it is a preview.
 | The trail | Every ask, read, action and approval, hash chained | Yes | [Trail and export](SDK.md#trail-and-export) |
 | Replay | The last ask again, step by step, with no model call | Yes, in the Trail panel | [The bar](SDK.md#the-bar) |
 | The eval kit | 66 asks with pass or fail, and your own | `npx openidiom-eval` | [Testing](../skills/openidiom/references/testing.md) |
+| The list of controls | What Open Idiom can use on a page and what needs a name, with a picture | `npx openidiom-check --map` | [See what it can use](SDK.md#see-what-it-can-use) |
 | The browser check | Opens your app and checks that an answer lands | `npx openidiom-check` | [Checking in a browser](SDK.md#check-your-app) |
 
 ## Ways to add it

@@ -201,7 +201,7 @@ export function cursorOf(stops: ThemeStops): string {
     const a = (i / 10) * Math.PI * 2;
     return `<circle cx='${(23 + 6 * Math.cos(a)).toFixed(1)}' cy='${(23 + 6 * Math.sin(a)).toFixed(1)}' r='1.5' fill='${stops[i % 3]}'/>`;
   }).join('');
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><path d='M3 2l5 15 3-6 6-3z' fill='#14161F' stroke='#fff' stroke-width='1.5' stroke-linejoin='round'/>${dots}</svg>`;
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><path d='M3 2l5 15 3-6 6-3z' fill='#191916' stroke='#fff' stroke-width='1.5' stroke-linejoin='round'/>${dots}</svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 3 2,crosshair`;
 }
 

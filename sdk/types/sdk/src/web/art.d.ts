@@ -1,5 +1,5 @@
 export type ArtKind = 'edit' | 'send' | 'remove' | 'leaves' | 'wait';
-export declare const ART_CSS = "\n.art{position:relative;flex:none;height:108px;margin:-8px -10px 12px;border-radius:18px 18px 12px 12px;background:var(--pap);overflow:hidden}\n.art canvas{display:block;width:100%;height:100%}\n@media (max-width:480px),(max-height:560px){.art{height:72px}}\n";
+export declare const ART_CSS = "\n.art{position:relative;flex:none;height:108px;margin:-8px -10px 12px;border-radius:18px 18px 12px 12px;background:var(--wash);overflow:hidden}\n.art canvas{display:block;width:100%;height:100%}\n@media (max-width:480px),(max-height:560px){.art{height:72px}}\n";
 /** 0 before `a`, 1 after `b`, smooth between. */
 export declare const ease: (a: number, b: number, n: number) => number;
 /** The same number for the same dot every time, 0 to 1. */
@@ -9,31 +9,26 @@ export interface Speck {
     x: number;
     y: number;
     r: number;
-    /** Where it falls in the theme's colors, 0 to 1. */
-    hue: number;
     alpha: number;
     /** 1 is not yet, or no longer, lit. */
     grey?: number;
 }
-/** A dot of an orb, about to be drawn. px, py run from -1 to 1 across it, pz is how near it is. */
+/** A dot of an orb, about to be drawn. px, py run from -1 to 1 across it. */
 export interface OrbDot extends Speck {
     i: number;
     px: number;
     py: number;
-    pz: number;
 }
 export interface Brush {
     /** Half the width of the picture. */
     half: number;
     dot(s: Speck): void;
-    glow(x: number, y: number, r: number, strength: number): void;
     /** The orb, as the bar draws it. `each` may move a dot, dim it, or return false to leave it out. */
     orb(x: number, y: number, r: number, o?: {
         spin?: number;
-        rings?: number;
+        rows?: number;
         grey?: number;
         alpha?: number;
-        glow?: number;
         each?: (d: OrbDot) => boolean | void;
     }): void;
 }

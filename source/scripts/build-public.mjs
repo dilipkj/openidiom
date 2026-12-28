@@ -16,7 +16,7 @@ import { buildView } from './build-view.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(root, 'dist/public');
-const DOCS = ['FEATURES', 'SETUP', 'QUICKSTART', 'SDK', 'PROVIDERS', 'POLICY', 'SERVER', 'SECURITY', 'CONNECTOR', 'ASSISTANTS'];
+const DOCS = ['FEATURES', 'SETUP', 'QUICKSTART', 'SDK', 'PROVIDERS', 'POLICY', 'SERVER', 'MANAGE', 'SECURITY', 'CONNECTOR', 'ASSISTANTS'];
 
 async function files(dir) {
   const all = await readdir(dir, { recursive: true, withFileTypes: true });

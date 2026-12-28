@@ -62,10 +62,10 @@ main {
   color: var(--ok);
 }
 
-/* The say-so card: the one place honey is used at strength, because it waits on the person. */
+/* The say-so card: the one place the accent is used at strength, because it waits on the person. */
 .say-so {
-  border: 1.5px solid var(--honey);
-  box-shadow: 0 0 0 4px var(--honey-soft);
+  border: 1.5px solid var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft);
 }
 
 .say-so .eyebrow {
@@ -73,7 +73,7 @@ main {
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--honey);
+  color: var(--accent);
   margin-bottom: 4px;
 }
 
@@ -146,13 +146,13 @@ main {
 }
 
 .mic[aria-pressed='true'] {
-  border-color: var(--honey);
-  color: var(--honey);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .mic[aria-pressed='true'] .dot {
-  background: var(--honey);
-  box-shadow: 0 0 0 4px var(--honey-soft);
+  background: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft);
 }
 
 .toggle {
@@ -207,7 +207,7 @@ main {
 
 .tabs [role='tab'][aria-selected='true'] {
   color: var(--ink);
-  border-bottom-color: var(--honey);
+  border-bottom-color: var(--accent);
 }
 
 .tabs [role='tab']:hover {
@@ -392,7 +392,7 @@ ol.entries {
   border-radius: 50%;
   margin-right: 8px;
   vertical-align: 2px;
-  background: linear-gradient(135deg, var(--honey-1), var(--honey-2) 55%, var(--honey));
+  background: var(--signal);
 }
 
 .kept-item .from,
@@ -518,5 +518,5 @@ ol.entries {
 .view-body .bar-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--honey-1), var(--honey-2) 60%, var(--honey));
+  background: var(--signal);
 }

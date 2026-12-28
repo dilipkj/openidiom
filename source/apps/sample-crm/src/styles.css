@@ -1,25 +1,25 @@
-/* Northbeam, a fictional CRM. Figtree is bundled into the page: no font is fetched from anywhere. */
+/* Northbeam, a fictional CRM. DM Sans is bundled into the page: no font is fetched from anywhere. */
 @font-face {
-  font-family: 'Figtree';
+  font-family: 'DM Sans';
   font-style: normal;
   font-display: swap;
   font-weight: 300 900;
-  src: url('../../../node_modules/@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2') format('woff2-variations');
+  src: url('../../../node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2') format('woff2-variations');
 }
 
 :root {
   --banner-h: 32px;
-  --ink: #14161f;
-  --ink-2: #2b2f3a;
-  --muted: #555b6b;
+  --ink: #191916;
+  --ink-2: #35352f;
+  --muted: #606a79;
   --faint: #8a8f9c;
-  --line: #dde0e6;
+  --line: #dfe3e9;
   --line-2: #eef0f3;
   --field: #cdd1d9;
-  --paper: #f3f4f6;
+  --paper: #fcfbf7;
   --side: #fafafb;
   --navy: #1f2a44;
-  --accent: #c2356f;
+  --accent: #2846C6;
   --risk-bg: #fff6e9;
   --risk-fg: #8a4b00;
   --radius: 14px;
@@ -41,7 +41,7 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
-  font: 400 14px/1.5 'Figtree', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font: 400 14px/1.5 'DM Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-optical-sizing: auto;
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
@@ -266,7 +266,7 @@ p {
   height: 16px;
   border-radius: 50%;
   flex: none;
-  background: linear-gradient(135deg, #ffb54a, #ff7a59 52%, #c2356f);
+  background: #3157EC;
   /* The orb is made of dots, at any size. */
   -webkit-mask: radial-gradient(circle, #000 0.95px, transparent 1.25px) center / 3.2px 3.2px;
   mask: radial-gradient(circle, #000 0.95px, transparent 1.25px) center / 3.2px 3.2px;
@@ -382,7 +382,7 @@ main:focus {
   right: 10px;
   min-width: 20px;
   text-align: center;
-  font: 600 11px/1 'Figtree', system-ui, sans-serif;
+  font: 600 11px/1 'DM Sans', system-ui, sans-serif;
   color: var(--muted);
   border: 1px solid var(--line);
   border-radius: 5px;
@@ -645,7 +645,7 @@ h1 {
 }
 
 .btn.primary:hover {
-  background: #2b2f3a;
+  background: #35352f;
 }
 
 .btn.secondary {

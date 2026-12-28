@@ -36,7 +36,7 @@ Quote anything YAML could misread: CSS selectors with `[` (`"[data-private]"`, o
 | `mode` | `show` or `act` | `act` | `show`: point, speak, navigate. `act`: may also fill fields and press controls |
 | `verbs` | list | all eight | Verbs the planner may use: go, fill, press, highlight, say, finding, ink, view. Narrower than the mode is fine; wider is ignored |
 | `may_read` | list | `["*"]` | Pages that may be read: page ids, URL globs or `"*"` |
-| `never_read` | list | `[]` | Pages never sent to a model. Wins over `may_read` |
+| `never_read` | list | `[]` | Pages never sent to a model. Wins over `may_read`. An ask for such a page is refused; one that only mentions its name is answered from the others |
 | `off_limits` | list | `input[type=password]`, `[autocomplete^="cc-"]`, `[data-openidiom="off"]`, `[data-private]` | CSS selectors (DOM adapters) and control ids that are never read or touched |
 | `redact` | list | `card`, `ssn`, `secret` | Masked before any text leaves the page: `email`, `phone`, `card`, `ssn`, `secret`, or `/regex/flags` |
 | `needs_say_so` | list | `send`, `delete`, `pay`, `submit`, `share`, `change`, `export` | Control ids or intents that stop at an approval card |

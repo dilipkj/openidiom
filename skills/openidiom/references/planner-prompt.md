@@ -132,7 +132,7 @@ The snapshot is filtered against the policy again inside `buildPrompt`, so withh
 
 - **Small app:** give `read(pageId)` for every page. One plan can then go and point in a single call.
 - **Text budget:** `limits.prompt_chars` (default 24,000) of passage text. Over budget, passages are ranked against the ask with a local score (heading hits 3, text hits 1, the current page a little more, on-screen text up, navigation chrome down), and after a hop the new page's passages come first. The best that fit are sent, and the model is told it sees a subset.
-- **Other caps in the prompt:** 60 pages, 40 controls, 1,000 characters of ask, 40 on-screen ids, 600 characters of selection. The server applies its own stricter caps: 30 controls and 400 characters of ask.
+- **Other caps in the prompt:** 60 pages, 40 controls (the ones closest to the ask, then those of the page on screen), 1,000 characters of ask, 40 on-screen ids, 600 characters of selection. The server applies a stricter cap of 400 characters of ask.
 - **Large app:** read only the pages you can afford, leave the rest not loaded, and let the model hop.
 - **Output:** a plan is a few short lines. Views are the large case. The server caps a plan at 700 output tokens (2400 in an app with custom views on), so a 40 row table can be cut off; a cut line is dropped, not half run. Ask for small views, or raise the cap when you run your own server.
 

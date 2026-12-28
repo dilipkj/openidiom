@@ -25,6 +25,7 @@ const ALL = [
   { group: 'Build', file: 'POLICY.md', slug: 'policy', name: 'Policy file', about: 'Every key, roles, the kill switch' },
   { group: 'Build', file: 'PROVIDERS.md', slug: 'providers', name: 'Providers', about: 'Where the model call goes, and keys' },
   { group: 'Build', file: 'SERVER.md', slug: 'server', name: 'Server', about: 'Settings, free asks, cost, deploying' },
+  { group: 'Build', file: 'MANAGE.md', slug: 'manage', name: 'Run and manage it', about: 'Rules, settings, what people asked' },
   { group: 'Build', file: 'CONNECTOR.md', slug: 'inside-claude', name: 'Inside Claude', about: 'The connector, with no key' },
   { group: 'Trust', file: 'SECURITY.md', slug: 'security', name: 'Security', about: 'What leaves the device, threats' },
   { group: 'Trust', file: 'EVALS.md', slug: 'evals', name: 'Evals', about: 'Measure Open Idiom on your own app' },

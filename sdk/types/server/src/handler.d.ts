@@ -1,5 +1,6 @@
 import type { AllowanceService } from './allowance.js';
 import type { PolicyInput, Provider } from './engine.js';
+import type { Activity } from './activity.js';
 import type { Shares } from './shares.js';
 import type { SpeechEngine } from './speech.js';
 export declare const MAX_BODY_BYTES: number;
@@ -32,6 +33,8 @@ export interface OpenIdiomHandlerOptions {
     speechUsdPerDay?: number;
     /** Links to copies of custom views, made with createShares(). Without it, /v1/shares answers 503 sharing_off. */
     shares?: Shares;
+    /** The activity page at /admin, made with createActivity(). Without it, its paths answer 503 activity_off. */
+    activity?: Activity;
     /** Take the client address from the first x-forwarded-for hop. Only behind a proxy you run. */
     trustProxy?: boolean;
     /** Output token cap for one plan. Default 700, or 2400 for an app with slates on. */

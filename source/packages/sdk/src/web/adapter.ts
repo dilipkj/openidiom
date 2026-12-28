@@ -15,6 +15,7 @@ import type {
   SavedView,
   ScrollCommand,
   Snapshot,
+  SnapshotRequest,
   TextRange,
 } from '../types';
 import { clip, findQuote, idKey, passageKey } from '../text';
@@ -81,8 +82,11 @@ export interface DomAdapterConfig {
   current(): string;
   /** Navigate with the app's own router. */
   go(pageId: string): Maybe<void>;
-  /** Passages of a page that is not on screen. Leave it out and such pages are "not loaded". */
-  read?(pageId: string): Maybe<ReadPassage[] | null | undefined>;
+  /**
+   * Passages of a page that is not on screen. Leave it out and such pages are "not loaded". `request.ask` is what
+   * the person asked, so a long list can hand over only the rows that match. Without it, hand over everything.
+   */
+  read?(pageId: string, request: SnapshotRequest): Maybe<ReadPassage[] | null | undefined>;
   controls?: DomControl[] | (() => DomControl[]);
   /** Where the current page is read. Default: [data-openidiom-read], then main, then the body. */
   root?: ElementLookup;
@@ -637,7 +641,7 @@ export function createDomAdapter(config: DomAdapterConfig): DomAdapter {
     return out;
   }
 
-  async function snapshot(): Promise<Snapshot> {
+  async function snapshot(request: SnapshotRequest = { reason: 'check' }): Promise<Snapshot> {
     const page = current();
     observe(page);
     const pages = pageList();
@@ -676,7 +680,7 @@ export function createDomAdapter(config: DomAdapterConfig): DomAdapter {
         continue;
       }
       try {
-        const got = await config.read(p.id);
+        const got = await config.read(p.id, request);
         if (!Array.isArray(got)) {
           loaded.set(id, false);
           continue;
@@ -763,7 +767,12 @@ export function createDomAdapter(config: DomAdapterConfig): DomAdapter {
 
     // The page changed under the snapshot (a navigation or a re-render). Find the same words on screen.
     if (!quote) return null;
-    for (const m of marked) {
+    // A short quote such as "15" can be in many places, so the passage it was read from comes first.
+    const likeliest = <T extends { id: string; text: string }>(list: T[]): T[] => {
+      const rank = (p: T): number => (p.text !== known?.text ? 2 : p.id === id ? 0 : 1);
+      return [...list].sort((a, b) => rank(a) - rank(b));
+    };
+    for (const m of likeliest(marked)) {
       const at = findQuote(m.text, quote);
       if (at) return rangeOf(doc, m, at.start, at.end);
     }
@@ -771,7 +780,7 @@ export function createDomAdapter(config: DomAdapterConfig): DomAdapter {
       const page = current();
       const fresh = readPage({ root, page, prefix: prefixHere(), offLimits: off });
       reading = { page, reading: fresh };
-      for (const p of fresh.passages) {
+      for (const p of likeliest(fresh.passages)) {
         const at = findQuote(p.text, quote);
         if (at) return fresh.rangeFor(p.id, at);
       }
@@ -1059,6 +1068,8 @@ export function createDomAdapter(config: DomAdapterConfig): DomAdapter {
     const root = rootEl();
     let el: Element | null = readMarked(root, offLimits(), prefixHere()).find((m) => m.id === id)?.el ?? null;
     if (!el && reading && reading.page === current()) el = reading.reading.elementFor(id);
+    // A page that was only read beforehand has no reading of its own yet.
+    if (!el) el = locate(id, { start: 0, end: lastTexts.get(id)?.text.length ?? 0 })?.startContainer.parentElement ?? null;
     if (!el) return false;
     ensureStyle();
     bringIntoView(el);

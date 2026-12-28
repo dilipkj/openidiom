@@ -11,11 +11,11 @@ const PIN = 'M12 21s6.5-5.6 6.5-11a6.5 6.5 0 0 0-13 0c0 5.4 6.5 11 6.5 11zM12 12
 const CROSS = 'M6 6l12 12M18 6 6 18';
 
 const CSS = `
-.sx-mic{display:grid;place-items:center;flex:none;min-width:44px;min-height:44px;color:var(--mut,#555B6B)}
+.sx-mic{display:grid;place-items:center;flex:none;min-width:44px;min-height:44px;color:var(--mut,#606A79)}
 .sx-mic>span{display:grid;place-items:center;width:36px;height:36px;border-radius:50%}
-.sx-mic:hover{color:var(--ink,#14161F)}
-.sx-dock{position:fixed;right:12px;bottom:84px;z-index:2147483000;display:flex;gap:6px;padding:6px;border:1px solid #DDE0E6;border-radius:24px;background:#fff;font:500 13px/1.2 system-ui,sans-serif;color:#14161F}
-.sx-dock button{min-height:36px;padding:0 12px;border:1px solid #DDE0E6;border-radius:18px;background:#fff;color:inherit;font:inherit;cursor:pointer}
+.sx-mic:hover{color:var(--ink,#191916)}
+.sx-dock{position:fixed;right:12px;bottom:84px;z-index:2147483000;display:flex;gap:6px;padding:6px;border:1px solid #DFE3E9;border-radius:24px;background:#fff;font:500 13px/1.2 system-ui,sans-serif;color:#191916}
+.sx-dock button{min-height:36px;padding:0 12px;border:1px solid #DFE3E9;border-radius:18px;background:#fff;color:inherit;font:inherit;cursor:pointer}
 `;
 
 export interface ExtrasHandlers {

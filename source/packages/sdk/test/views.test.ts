@@ -48,11 +48,8 @@ describe('normalizeView: the seven kinds', () => {
   });
 
   it('table: rows as plain lists, and rows read by column name', () => {
-    expect(view({ kind: 'table', rows: [['Acme', '$48,000'], [' Globex ', 22000]] }).view).toEqual({
-      kind: 'table',
-      title: 'Table',
-      rows: [{ cells: ['Acme', '$48,000'] }, { cells: ['Globex', '22000'] }],
-    });
+    // A plain list has nowhere to name its passage.
+    expect(normalizeView({ kind: 'table', rows: [['Acme', '$48,000']] }, SNAP)).toBeNull();
     expect(view({ kind: 'table', columns: ['Deal', 'Amount'], rows: [{ Deal: 'Acme', Amount: '$48,000', chunk: 'D2' }] }).view.rows).toEqual([
       { cells: ['Acme', '$48,000'], chunk: 'D2' },
     ]);
@@ -79,27 +76,29 @@ describe('normalizeView: the seven kinds', () => {
   });
 
   it('steps: title and detail, plain strings become titles', () => {
-    const r = view({ kind: 'steps', items: [{ title: 'Send the quote', detail: 'To Dana Whitfield', chunk: 'D6' }, 'Book a review call'] });
+    const r = view({ kind: 'steps', items: [{ title: 'Send the quote', detail: 'To Dana Whitfield', chunk: 'D6' }, { title: 'Step 2: Book a review call', chunk: 'D6' }, 'Made up'] });
     expect(r.view).toEqual({
       kind: 'steps',
       title: 'Steps',
-      items: [{ title: 'Send the quote', detail: 'To Dana Whitfield', chunk: 'D6' }, { title: 'Book a review call' }],
+      items: [{ title: 'Send the quote', detail: 'To Dana Whitfield', chunk: 'D6' }, { title: 'Step 2: Book a review call', chunk: 'D6' }],
+      leftOut: 1,
     });
   });
 
   it('checklist: one line each, empty items left out', () => {
-    expect(view({ kind: 'checklist', title: 'Before the call', items: [{ text: 'Quote sent' }, 'Review call booked', {}, '', null] }).view).toEqual({
+    expect(view({ kind: 'checklist', title: 'Before the call', items: [{ text: 'Quote sent', chunk: 'D6' }, 'Review call booked', {}, '', null] }).view).toEqual({
       kind: 'checklist',
       title: 'Before the call',
-      items: [{ text: 'Quote sent' }, { text: 'Review call booked' }],
+      items: [{ text: 'Quote sent', chunk: 'D6' }],
+      leftOut: 1,
     });
   });
 
   it('numbers: label, value and note, an item with no value left out', () => {
-    expect(view({ kind: 'numbers', items: [{ label: 'Acme renewal', value: '$48,000', note: '120 seats', chunk: 'D2' }, { label: 'No value' }] }).view).toEqual({
+    expect(view({ kind: 'numbers', items: [{ label: 'Acme renewal', value: '$48,000', note: 'Proposal', chunk: 'D2' }, { label: 'No value' }] }).view).toEqual({
       kind: 'numbers',
       title: 'Key numbers',
-      items: [{ label: 'Acme renewal', value: '$48,000', note: '120 seats', chunk: 'D2' }],
+      items: [{ label: 'Acme renewal', value: '$48,000', note: 'Proposal', chunk: 'D2' }],
     });
   });
 
@@ -110,7 +109,7 @@ describe('normalizeView: the seven kinds', () => {
         title: 'Closed this quarter',
         items: [
           { label: 'Priya Raman', value: 196000, display: '$196K', chunk: 'R4' },
-          { label: 'Jordan Lee', value: '$122K' },
+          { label: 'Jordan Lee', value: '$122K', chunk: 'R4' },
           { label: 'Text only', value: 'a lot' },
           { label: 'Empty', value: '' },
           { label: 'Not finite', value: Infinity },
@@ -122,42 +121,49 @@ describe('normalizeView: the seven kinds', () => {
       title: 'Closed this quarter',
       items: [
         { label: 'Priya Raman', value: 196000, display: '$196K', chunk: 'R4' },
-        { label: 'Jordan Lee', value: 122, display: '$122K' },
-        { label: 'Minus zero', value: 0, display: '0' },
+        { label: 'Jordan Lee', value: 122000, display: '$122K', chunk: 'R4' },
       ],
+      leftOut: 1,
     });
   });
 
   it('cards: title and detail', () => {
-    expect(view({ kind: 'cards', items: [{ title: 'Acme Corp', detail: 'Business plan, 120 seats', chunk: 'D2' }] }).view).toEqual({
+    expect(view({ kind: 'cards', items: [{ title: 'Acme Corp', detail: 'Stage: Proposal', chunk: 'D2' }] }).view).toEqual({
       kind: 'cards',
       title: 'Cards',
-      items: [{ title: 'Acme Corp', detail: 'Business plan, 120 seats', chunk: 'D2' }],
+      items: [{ title: 'Acme Corp', detail: 'Stage: Proposal', chunk: 'D2' }],
     });
   });
 
   it('every kind has a default title', () => {
     for (const kind of VIEW_KINDS) {
-      const r = normalizeView({ kind, rows: [['A']], items: [{ title: 'A', text: 'A', what: 'A', value: '1' }] }, SNAP);
+      const r = normalizeView({ kind, rows: [{ cells: ['A'], chunk: 'D1' }], items: [{ title: 'A', text: 'A', what: 'A', value: '$86,500', chunk: 'D1' }] }, SNAP);
       expect(r?.view.kind).toBe(kind);
       expect(r?.view.title).toBe(VIEW_NAMES[kind]);
     }
   });
 
   it('an unknown kind is read as a table when it has rows, else as cards', () => {
-    expect(view({ kind: 'pie', rows: [['Acme', '48']] }).view.kind).toBe('table');
-    expect(view({ kind: 'pie', items: [{ title: 'Acme' }] }).view.kind).toBe('cards');
-    expect(view({ kind: ' BARS ', items: [{ label: 'A', value: 1 }] }).view.kind).toBe('bars');
+    expect(view({ kind: 'pie', rows: [{ cells: ['Acme'], chunk: 'D2' }] }).view.kind).toBe('table');
+    expect(view({ kind: 'pie', items: [{ title: 'Acme', chunk: 'D2' }] }).view.kind).toBe('cards');
+    expect(view({ kind: ' BARS ', items: [{ label: 'A', value: 48000, chunk: 'D2' }] }).view.kind).toBe('bars');
   });
 });
 
 describe('normalizeView: citations', () => {
-  it('a row or item citing an unknown passage keeps its text, loses the citation, and is counted', () => {
+  it('a row or item with no known passage behind it is left out, and counted', () => {
     const t = view({ kind: 'table', rows: [{ cells: ['Ghost deal', '$1'], chunk: 'Z9' }, { cells: ['Acme', '$48,000'], chunk: 'D2' }] });
-    expect(t).toEqual({ view: { kind: 'table', title: 'Table', rows: [{ cells: ['Ghost deal', '$1'] }, { cells: ['Acme', '$48,000'], chunk: 'D2' }] }, dropped: 1 });
-    const c = view({ kind: 'cards', items: [{ title: 'One', chunk: 'X1' }, { title: 'Two', chunk: 'B2' }, { title: 'Three', chunk: '' }] });
-    expect(c.dropped).toBe(2);
-    expect(c.view.items).toEqual([{ title: 'One' }, { title: 'Two' }, { title: 'Three' }]);
+    expect(t).toEqual({ view: { kind: 'table', title: 'Table', rows: [{ cells: ['Acme', '$48,000'], chunk: 'D2' }], leftOut: 1 }, dropped: 1 });
+    const c = view({ kind: 'cards', items: [{ title: 'One', chunk: 'X1' }, { title: 'Two', chunk: 'B2' }, { title: 'Three', chunk: '' }, { title: 'Acme', chunk: 'D2' }] });
+    expect(c).toMatchObject({ dropped: 3, view: { leftOut: 3, items: [{ title: 'Acme', chunk: 'D2' }] } });
+  });
+
+  it('leaves out a figure that is not in the passage it names', () => {
+    const t = view({ kind: 'table', rows: [{ cells: ['Acme', '$84,000', 'January 15'], chunk: 'D2' }] });
+    expect(t).toEqual({ view: { kind: 'table', title: 'Table', rows: [{ cells: ['Acme', '', 'January 15'], chunk: 'D2' }] }, dropped: 1 });
+    expect(view({ kind: 'cards', items: [{ title: 'Acme', detail: '120 seats', chunk: 'D2' }] })).toEqual({ view: { kind: 'cards', title: 'Cards', items: [{ title: 'Acme', chunk: 'D2' }] }, dropped: 1 });
+    expect(normalizeView({ kind: 'numbers', items: [{ label: 'Acme', value: '$50,000', chunk: 'D2' }] }, SNAP)).toBeNull();
+    expect(normalizeView({ kind: 'bars', items: [{ label: 'Acme', value: 50000, display: '$48,000', chunk: 'D2' }] }, SNAP)?.view.items).toEqual([{ label: 'Acme', value: 48000, display: '$48,000', chunk: 'D2' }]);
   });
 
   it('cites the passage as the snapshot spells it', () => {
@@ -185,19 +191,16 @@ describe('normalizeView: empty views', () => {
   });
 
   it('survives a snapshot with no passages', () => {
-    const r = normalizeView({ kind: 'checklist', items: [{ text: 'One', chunk: 'D1' }] }, { page: 'x', pages: [], passages: [], controls: [] });
-    expect(r).toEqual({ view: { kind: 'checklist', title: 'Checklist', items: [{ text: 'One' }] }, dropped: 1 });
-    expect(normalizeView({ kind: 'checklist', items: ['One'] }, null as unknown as Snapshot)).toEqual({
-      view: { kind: 'checklist', title: 'Checklist', items: [{ text: 'One' }] },
-      dropped: 0,
-    });
+    const one = { kind: 'checklist', items: [{ text: 'One', chunk: 'D1' }] };
+    expect(normalizeView(one, { page: 'x', pages: [], passages: [], controls: [] })).toBeNull();
+    expect(normalizeView(one, null as unknown as Snapshot)).toBeNull();
   });
 });
 
 describe('normalizeView: caps', () => {
   it('keeps 40 rows, 8 columns and 200 characters a cell', () => {
     const columns = Array.from({ length: 9 }, (_, i) => `Column ${i + 1}`);
-    const rows = Array.from({ length: 41 }, (_, i) => Array.from({ length: 9 }, (_, j) => (i === 0 && j === 0 ? 'x'.repeat(250) : `r${i}c${j}`)));
+    const rows = Array.from({ length: 41 }, (_, i) => ({ chunk: 'D1', cells: Array.from({ length: 9 }, (_, j) => (i === 0 && j === 0 ? 'x'.repeat(250) : 'cell')) }));
     const r = view({ kind: 'table', title: 't'.repeat(150), columns, rows });
     expect(r.view.columns).toHaveLength(8);
     expect(r.view.rows).toHaveLength(40);
@@ -207,15 +210,15 @@ describe('normalizeView: caps', () => {
   });
 
   it('keeps 40 items and 200 characters a field', () => {
-    const items = Array.from({ length: 41 }, (_, i) => ({ title: `Item ${i + 1}`, detail: 'd'.repeat(250) }));
+    const items = Array.from({ length: 41 }, (_, i) => ({ title: `${i + 1}. Item`, detail: 'd'.repeat(250), chunk: 'D1' }));
     const r = view({ kind: 'cards', items });
     expect(r.view.items).toHaveLength(40);
     expect(r.view.items?.[0].detail).toBe('d'.repeat(200));
   });
 
   it('keeps text only: objects and lists in a cell become empty, markup stays plain text', () => {
-    const r = view({ kind: 'table', rows: [['<b>bold</b>', { html: '<i>x</i>' }, ['nested'], true, 12.5]] });
-    expect(r.view.rows?.[0].cells).toEqual(['<b>bold</b>', '', '', 'true', '12.5']);
+    const r = view({ kind: 'table', rows: [{ chunk: 'D2', cells: ['<b>bold</b>', { html: '<i>x</i>' }, ['nested'], true, 15] }] });
+    expect(r.view.rows?.[0].cells).toEqual(['<b>bold</b>', '', '', 'true', '15']);
     const json = JSON.parse(JSON.stringify(r.view));
     expect(json).toEqual(r.view);
   });

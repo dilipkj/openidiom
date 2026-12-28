@@ -15,7 +15,11 @@ export interface GateContext {
     policy: Policy;
     counters: RunCounters;
     withheld?: ReadonlyArray<WithheldControl>;
+    /** What the person asked. A number they gave may be said back to them. */
+    ask?: string;
 }
+/** Remembers a filled value, so the spoken line after it may say it. */
+export declare function countFill(counters: RunCounters, decision: Decision): void;
 /** Remembers a placed pointer line, so a later one with the same words lands beside it. */
 export declare function countMark(counters: RunCounters, decision: Decision): void;
 /**

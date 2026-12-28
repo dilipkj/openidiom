@@ -28,7 +28,11 @@ The policy has `enabled: false`, which is the kill switch.
 
 ### Open Idiom says a page is off limits
 
-The page is in the policy's `never_read`. Its text is never gathered or sent.
+The page is in the policy's `never_read`, and the ask was for that page. Its text is never gathered or sent. An ask that only mentions the name is answered from the other pages.
+
+### Open Idiom does not use one of many controls
+
+One request describes up to 40 controls, the ones closest to the ask. The console says when some were left out. See [How many controls](SDK.md#how-many-controls).
 
 ### The answer is on another page and Open Idiom does not go there
 
@@ -43,6 +47,14 @@ The policy has `mode: show`, or `OpenIdiom.auto()` was started with `act: false`
 ### A button is never offered
 
 It is under the policy's `never` or `off_limits`, or it is a password or card field. Such controls are dropped before the model sees anything.
+
+### Open Idiom asks "Are you sure?" about a button I never listed
+
+A button on the page that `controls` leaves out is offered behind an approval card. List it to give it a card of its own, put `data-openidiom="off"` on it to keep it out, or set `unlisted: 'off'`. See [Buttons you did not list](SDK.md#buttons-you-did-not-list).
+
+### Open Idiom says it left out an answer
+
+The model said a number that is in none of the text it was given, so the line was not spoken (`say.figure` in the trail). Often the number is one the model worked out. Put the total on the page, or let the person ask for the rows.
 
 ### A spoken "yes" does not approve the card
 

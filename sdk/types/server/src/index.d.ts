@@ -11,6 +11,8 @@ export type { CounterStore } from './store.js';
 export { CAPS, parsePlanInput } from './input.js';
 export { SHARE_CAPS, createShares, shareFiles, shareMemory } from './shares.js';
 export type { ShareNote, ShareRecord, ShareStore, Shares, SharesOptions } from './shares.js';
+export { activityAsks, activityMemory, createActivity } from './activity.js';
+export type { Activity, ActivityAsk, ActivityOptions, ActivityRow, ActivityStore, AskOutcome } from './activity.js';
 export { elevenLabs } from './speech.js';
 export type { ElevenLabsOptions, SpeechEngine } from './speech.js';
 export { createOpenIdiomConnector, withConnector } from './connector.js';

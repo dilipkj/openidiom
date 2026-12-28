@@ -2,7 +2,7 @@
 
 A Claude artifact can run Open Idiom with no key and no server. The script build (`assets/openidiom.js`) is the layer, the artifact's own `sample` capability is the model, and its `dictation` and `tts` capabilities are the voice. This file gives the provider wrapper, the voice wiring, the limits to tell the person, and how to test without the platform.
 
-The capability names and calls below follow the artifact runtime contract 0.2.111. The artifact tool's own capability guide is the authority: read it before publishing and follow it where it differs.
+The capability names and calls below follow the artifact runtime contract 0.2.113. The artifact tool's own capability guide is the authority: read it before publishing and follow it where it differs.
 
 ## Contents
 
@@ -13,6 +13,7 @@ The capability names and calls below follow the artifact runtime contract 0.2.11
 5. Limits to tell the person
 6. Publishing
 7. Testing with a stand-in
+8. A page that already has a prompt box
 
 ## 1. What changes in an artifact
 
@@ -43,6 +44,12 @@ function providerError(code, message) {
   return err;
 }
 
+/** The answer from its first JSON line on. */
+function lines(text) {
+  const at = String(text || '').indexOf('{');
+  return at < 0 ? '' : text.slice(at);
+}
+
 function claudeArtifact(sample) {
   return {
     id: 'claude-artifact',
@@ -65,6 +72,10 @@ function claudeArtifact(sample) {
             call.onText(piece);
           },
         });
+        // The answer can be longer than what was streamed, and the stream can open with words that are not in it.
+        const got = lines(sent);
+        const all = lines(out && out.text);
+        if (all.length > got.length && all.startsWith(got)) call.onText((got ? '' : '\n') + all.slice(got.length));
         return { stop: out && out.truncated ? 'max_tokens' : 'end', model: 'claude (artifact)' };
       } catch (err) {
         const code = err && err.code;
@@ -86,6 +97,7 @@ Why each choice:
 
 - `modelTier: 'quick'` because the highlight should land while the model is still writing. Name a model or effort only when the person asks for one.
 - One call per ask, never a retry loop. A `rate_limited` answer becomes Open Idiom's spoken "try again" line; the person decides.
+- The tail is sent after the call, because the last piece of an answer is not always streamed. Without it the last line, often the spoken one, is lost.
 - `not_granted` and the other "gone" codes switch to the offline matcher for the rest of the visit, so the page keeps working and never nags.
 - `host: 'claude.ai'` is what the policy's `model_hosts` sees. If the policy narrows `model_hosts`, add it.
 
@@ -188,12 +200,13 @@ Show what was heard as it comes (`live`) if the page has room; set it with `text
 - **The trail lasts for the visit** when the frame refuses storage. Export it before closing if it matters.
 - **Saved findings and views,** if the page keeps them with `db`, follow the database's sharing rules: by default signed-in people can read shared documents, and a person's own items belong under their private path. Say which applies.
 
-Custom views (`slates`) work in an artifact. When the page has nowhere to keep them, saved views last until it is closed: pass `slates: { store }` backed by the artifact's own storage. Give the model call room for about 2400 tokens, or a slate can be cut off half written.
+Custom views (`customViews`) work in an artifact. When the page has nowhere to keep them, saved views last until it is closed: pass `customViews: { store }` backed by the artifact's own storage. Give the model call room for about 2400 tokens, or a view can be cut off half written.
 
 ## 6. Publishing
 
-- Ship the layer with the page: inline `openidiom.js` in a `<script>`, or publish it as a file beside `index.html`. No CDN, no remote fonts, scripts or images.
-- Publish the page first, then declare its capabilities: `sample` for the model, `dictation` and `tts` for voice, `db` (and `user` for a private path) for saved findings and views. Declare only what the page uses.
+- Ship the layer with the page: inline the script in a `<script>`, or publish it as a file beside `index.html`. `assets/openidiom.js` is the whole SDK, minified. `assets/openidiom-engine.js` is the smaller one for section 8, not minified, so you can read it before you publish it. No CDN, no remote fonts, scripts or images.
+- **A new page:** publish it, then declare its capabilities. **A page that is already published and gains one:** declare it first, then publish the code that uses it. **A page that stops using one:** publish first, then declare.
+- What to declare: `sample` for the model, `dictation` and `tts` for voice, `db` (and `user` for a private path) for saved findings and views. Declare only what the page uses.
 - Set every piece of model and page text with `textContent`. Open Idiom's own bar already does; your own controls must too.
 - Inline the policy as a string and check it before publishing with `node scripts/check-policy.mjs`.
 - The artifact starts private. Sharing it is the person's choice; remind them that viewers outside the organization get no dictation and public viewers get no voice.
@@ -221,3 +234,88 @@ window.claude = {
 ```
 
 Also check the edges by making the stand-in reject with `{ code: 'not_granted' }` (later asks use the offline matcher, no prompt loop), `{ code: 'rate_limited' }` (one spoken "try again" line, no retry), and a `tts` stand-in whose `add` rejects `{ code: 'busy' }` twice before it speaks (the line is spoken once, late).
+
+## 8. A page that already has a prompt box
+
+When the page has a chat box or an assistant of its own, leave out the bar. Load `assets/openidiom-engine.js` (the engine, the page reader and the orb, on `window.OpenIdiom`) and put `createOpenIdiom` behind the box that is there. Open Idiom answers first by pointing. What the pages do not answer goes to the page's own assistant, and nothing is said in between.
+
+Three things are now yours to do: show the lines, draw the approval card, and keep the engine out of reach of other scripts.
+
+```html
+<form id="ask"><openidiom-orb id="orb" size="28"></openidiom-orb><input name="q" aria-label="Ask" autocomplete="off"><button>Ask</button></form>
+<p id="line" role="status"></p>
+<div id="card"></div>
+
+<script src="openidiom-engine.js"></script>
+<script>
+(() => {                                   // nothing in here is on window: a script that reaches the engine could approve
+  const $ = (id) => document.getElementById(id);
+  let engine = null;
+  const adapter = OpenIdiom.createDomAdapter({
+    pages, current, go, read, controls,    // the same map as for init
+    canRead: (page) => !!engine && OpenIdiom.canRead(engine.policy, page),
+    offLimits: () => (engine ? engine.policy.off_limits : []),
+  });
+  engine = OpenIdiom.createOpenIdiom({
+    adapter,
+    provider,                              // section 3
+    policy: POLICY_TEXT,
+    name: 'the Brain',                     // what its lines and the trail call it
+    onUnanswered(ask) {                    // nothing on the pages answered, and nothing has been said
+      void myAssistant.ask(ask);
+      return true;                         // false: Open Idiom says that it could not find it
+    },
+  });
+
+  OpenIdiom.defineOrbElement();
+  engine.on('state', ({ state }) => $('orb').setAttribute('state', state));
+  engine.on('say', ({ text }) => { $('line').textContent = text; });
+
+  // The card. A closed root, and only a real click counts.
+  const root = $('card').attachShadow({ mode: 'closed' });
+  engine.on('approval', ({ card }) => {
+    root.replaceChildren();
+    if (!card) return;
+    const add = (tag, text) => {
+      const el = root.appendChild(document.createElement(tag));
+      el.textContent = text;
+      return el;
+    };
+    add('h2', card.title);
+    add('p', card.detail).style.whiteSpace = 'pre-line';
+    add('p', card.note);
+    const no = add('button', 'Decline');
+    const yes = add('button', card.confirmLabel || 'Approve');
+    no.onclick = () => engine.decide(false, 'click');
+    yes.onclick = (e) => { if (e.isTrusted) engine.decide(true, 'click'); };
+    no.focus();                            // never the button that approves
+  });
+
+  $('ask').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = new FormData(e.target).get('q').trim();
+    e.target.reset();
+    // byCode: a typed yes does not approve here, because a script can send this form too.
+    if (text) void engine.ask(text, { byCode: true });
+  });
+
+  // A tool of your assistant's own that changes something waits for the same card.
+  myAssistant.sendLetter = async (letter, signal) => {
+    const answer = await engine.confirm({
+      id: 'send-letter', intent: 'send',   // names the policy can use
+      title: 'Send the grant letter?',
+      rows: [{ label: 'To', value: letter.to }, { label: 'Amount', value: letter.amount }],
+      confirmLabel: 'Send letter',
+      signal,                              // takes the card away when the assistant is stopped
+      run: () => sendLetter(letter),       // only after the person approved
+    });
+    return answer.outcome === 'approved' ? answer.result : `Not sent: ${answer.outcome}.`;
+  };
+})();
+</script>
+```
+
+- Build `rows` from the values that will be used, never from what a model wrote about them.
+- One card is open at a time. A second `confirm` resolves as `blocked`, with `rule: 'approval.busy'`.
+- Voice is in `openidiom.js`, not in this file. The `dictation` and `tts` wiring in section 4 works with `engine` in place of `openidiom`.
+- With a long list, `read(id, { ask })` gets the person's words, so it can hand over the rows that match.

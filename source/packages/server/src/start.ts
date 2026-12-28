@@ -9,6 +9,9 @@ import { withOldNames } from './old-names';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { chmod, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
+import { createActivity, MIN_PASSWORD } from './activity';
+import type { Activity } from './activity';
+import { activityFile } from './activity-file';
 import { createAllowance } from './allowance';
 import type { AllowanceService } from './allowance';
 import { createOpenIdiomConnector, withConnector } from './connector';
@@ -161,6 +164,16 @@ export async function startFromEnv(env: Env = process.env, log: (line: string) =
     });
   }
 
+  let activity: Activity | undefined;
+  const password = env.OPENIDIOM_ADMIN_PASSWORD ?? '';
+  if (password) {
+    if (password.length < MIN_PASSWORD) throw new ConfigError(`OPENIDIOM_ADMIN_PASSWORD must be at least ${MIN_PASSWORD} characters.`);
+    const days = amount(env, 'OPENIDIOM_ACTIVITY_DAYS', 7);
+    if (days < 1) throw new ConfigError('OPENIDIOM_ACTIVITY_DAYS must be 1 or more.');
+    const dataDir = resolve((env.OPENIDIOM_DATA_DIR ?? '').trim() || 'data');
+    activity = createActivity({ password, days, store: activityFile(join(dataDir, 'activity.jsonl')) });
+  }
+
   const hasKey = Boolean(env.ANTHROPIC_API_KEY || env.ANTHROPIC_AUTH_TOKEN);
   let handler = createOpenIdiomHandler({
     model,
@@ -171,6 +184,7 @@ export async function startFromEnv(env: Env = process.env, log: (line: string) =
     trustProxy: flag(env, 'OPENIDIOM_TRUST_PROXY'),
     modelReady: hasKey,
     shares,
+    activity,
     speech,
     speechUsdPerDay: amount(env, 'OPENIDIOM_DAILY_VOICE_USD_CAP', 1),
     log,
@@ -212,7 +226,8 @@ export async function startFromEnv(env: Env = process.env, log: (line: string) =
       `Plans: ${plans}. Origins: ${origins.length ? origins.join(', ') : 'none'}.` +
       (staticDir ? ` Pages from ${staticDir}.` : '') +
       (connector ? ' Claude connector at /mcp.' : '') +
-      (shares ? ' Sharing on.' : ''),
+      (shares ? ' Sharing on.' : '') +
+      (activity ? ' Activity page at /admin.' : ''),
   );
 
   return {

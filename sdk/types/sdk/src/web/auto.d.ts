@@ -7,6 +7,11 @@ export interface AutoConfig extends Partial<Omit<OpenIdiomConfig, 'pages' | 'cur
     act?: boolean;
     /** Selectors of buttons and toggles that may run without a say-so. */
     safe?: string[];
+    /**
+     * Names for controls the page gives no name to, by CSS selector, such as `{ 'input[name="btnSave"]': 'Save' }`.
+     * For an app whose own markup cannot be changed. `npx openidiom-check --map` lists the ones to name.
+     */
+    names?: Record<string, string>;
     /** Controls the app declares itself. They are listed before the ones found, and win over them. */
     controls?: DomControl[] | (() => DomControl[]);
     /** Most same-site links offered to the model as pages. Default 40. */

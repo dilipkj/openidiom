@@ -2,7 +2,7 @@
 
 With Open Idiom, you ask an app by typing, talking or pointing at something. It opens the right page, highlights the answer where it is written and says one short line. Before anything is sent, saved, paid or deleted, it waits for your say-so. You can also ask for a page the app never had, such as "put every payment and date in one place", and keep it.
 
-Open Idiom was called Sayso until December 2026. If you added it before then, see [moving from Sayso](docs/SETUP.md#moving-from-sayso).
+Open Idiom was called Sayso until December 2026, and Slate before that. If you added it before then, see [moving from Sayso](docs/SETUP.md#moving-from-sayso).
 
 [Try the sample app](https://openidiom.com/crm/) · [What Open Idiom is](https://openidiom.com/)
 
@@ -85,7 +85,7 @@ Use a branch or a test copy with made-up data. Steps 1 and 5 work with no key. T
 1. **Find something.** Ask for a fact on another page. Open Idiom should open that page and mark the exact words.
 2. **Point at something.** Press the pointing button, or rest the pointer on a figure while you hold the talk key (Alt+S, or ⌥S on a Mac), and ask "what does this mean?"
 3. **Change something.** Ask it to fill a field and save. It should stop at a card, and nothing should be saved until you approve.
-4. **Ask for a custom view.** "Put every date and amount in one place", then "make these cards". Press Add a note, click a row, write on it and send. These need a model and `slates: true` in the options.
+4. **Ask for a custom view.** "Put every date and amount in one place", then "make these cards". Press Add a note, click a row, write on it and send. These need a model and `customViews: true` in the options.
 5. **Ask for something that is not there.** It should say so and highlight nothing.
 
 See that it lands, in a real browser, with pictures. No key, and nothing to download:

@@ -30,6 +30,10 @@ const SCRIPTED = `
 const PAGES: Record<string, string> = {
   '/auto': PAGE('OpenIdiom.auto({ welcome: false, voice: { speak: false } })'),
   '/app': PAGE(SCRIPTED),
+  '/old': `<!doctype html><title>Old</title><table><tr><td>Vendor:<td><input name="ctl00$x01" value="Acme"></table><img src="/trash.gif" width="16" height="16" onclick="del()"><img src="/print.gif" width="16" height="16" onclick="print()">`,
+  '/named': PAGE(`OpenIdiom.auto({ welcome: false, voice: { speak: false }, names: { '#trash': 'Delete' }, policy: { off_limits: ['#off'] },
+    controls: [{ id: 'p', page: '', kind: 'button', label: 'Print', risk: 'runs', el: '#print' }] })`,
+    `<main><p>${SENTENCE}</p>${['trash', 'print', 'off', 'left'].map((id) => `<img id="${id}" src="/${id}.gif" width="16" height="16" onclick="void 0, ${id}()">`).join('')}</main>`),
   '/bare': '<!doctype html><title>x</title><main><p>Nothing here has an orb on it.</p></main>',
   '/login': '<!doctype html><title>x</title><main><input type="password"></main>',
   // Not a real key: only the shape of one.
@@ -72,7 +76,7 @@ describe('the browser check', () => {
     expect(code).toBe(0);
     expect(report.sizes.map((s) => [s.name, s.ok, s.asks[0]!.marked])).toEqual([['desktop', true, [SENTENCE]], ['phone', true, [SENTENCE]]]);
     expect(report).toMatchObject({ answeredBy: 'Keyword matcher', hosts: [], keys: [], notes: [] });
-    expect((await readdir(join(out, 'a'))).sort()).toEqual(['.gitignore', 'desktop-1.png', 'phone-1.png']);
+    expect((await readdir(join(out, 'a'))).sort()).toEqual(['.gitignore', 'desktop-1.png', 'phone-1.png', 'report.html']);
     expect((await readFile(join(out, 'a/desktop-1.png'))).subarray(1, 4).toString()).toBe('PNG');
   }, 30_000);
 
@@ -106,12 +110,43 @@ describe('the browser check', () => {
   }, 30_000);
 });
 
+describe('the list of controls', () => {
+  it('works before Open Idiom is in the app, and leaves a page to read', async () => {
+    const folder = join(out, 'map');
+    const { code, text } = await run(`${base}/old`, '--map', '--out', folder);
+    expect(code).toBe(0);
+    expect(text).toContain('Open Idiom can use 1 of 3 controls on this page.');
+    expect(text).toContain('1. A button with no name.\n     img[onclick="del()"], called trash.gif in the code');
+    expect(text).toContain('worth a look: Vendor');
+    expect((await readdir(folder)).sort()).toEqual(['.gitignore', 'report.html']);
+    const browser = await chromium.launch();
+    const page = await browser.newPage();
+    await page.goto(`file://${join(folder, 'report.html')}`);
+    await page.locator('input').first().fill('Delete "it"');
+    expect(await page.textContent('#out')).toBe('names: {\n  "img[onclick=\\"del()\\"]": "Delete \\"it\\"",\n},');
+    expect(await page.locator('a.gap').count()).toBe(2);
+    await browser.close();
+  }, 30_000);
+
+  it('leaves out what the app has settled', async () => {
+    const { code, report } = await run(`${base}/named`, '--json', '--no-pictures', '--no-phone');
+    expect(code).toBe(0);
+    expect(report.map).toMatchObject({ usable: 2, total: 3 });
+    expect(report.map!.gaps.map((g) => g.selector)).toEqual(['#left']);
+  }, 30_000);
+
+  it('sends the finder the SDK has now', async () => {
+    const { FILE, finderSource } = (await import(join(ROOT, 'scripts/build-finder.mjs'))) as { FILE: string; finderSource(): Promise<string> };
+    expect(await readFile(FILE, 'utf8') === await finderSource(), 'Run node scripts/build-finder.mjs').toBe(true);
+  });
+});
+
 describe('the command', () => {
   it('reads its flags, and puts each expectation on the ask before it', () => {
     expect(parseArgs(['localhost:3000', '--ask', 'a', '--expect=b', '--ask=c', '--expect-approval', '--timeout', '5'])).toMatchObject({
       url: 'http://localhost:3000', timeoutMs: 5000, asks: [{ ask: 'a', expect: { kind: 'words', text: 'b' } }, { ask: 'c', expect: { kind: 'card' } }],
     });
-    for (const bad of [[], ['a.test', 'b.test'], ['a.test', '--expect', 'x'], ['a.test', '--ask'], ['a.test', '--key', 'x'], ['javascript://x'], ['a.test', '--timeout', '0']]) expect(() => parseArgs(bad), bad.join(' ')).toThrow(SetupError);
+    for (const bad of [[], ['a.test', 'b.test'], ['a.test', '--expect', 'x'], ['a.test', '--ask'], ['a.test', '--key', 'x'], ['javascript://x'], ['a.test', '--timeout', '0'], ['a.test', '--map', '--ask', 'x']]) expect(() => parseArgs(bad), bad.join(' ')).toThrow(SetupError);
   });
   it('knows what it cannot do without', async () => {
     expect(() => findChrome({ CHROME_PATH: '/nowhere/chrome' })).toThrow('CHROME_PATH');

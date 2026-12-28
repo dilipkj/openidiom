@@ -10,9 +10,12 @@ import type {
   Allowance,
   ApprovalCard,
   ApprovalInfo,
+  ApprovalOutcome,
   AskResult,
   AskStop,
   Box,
+  ConfirmRequest,
+  ConfirmResult,
   ControlInfo,
   Decision,
   Finding,
@@ -33,13 +36,14 @@ import type {
   OpenIdiomOptions,
   ScrollCommand,
   Snapshot,
+  SnapshotRequest,
   Trail,
   TrailType,
   Turn,
 } from './types';
 import { DEFAULT_POLICY, canRead, controlVerdict, filterSnapshot, hostAllowed, offLimitsPage, parsePolicy, resolvePolicy, siteAllowed } from './policy';
-import { checkAction, countMark, type WithheldControl } from './gate';
-import { buildPrompt, createLineFeeder, offlinePlan } from './planner';
+import { checkAction, countFill, countMark, type WithheldControl } from './gate';
+import { MAX_CONTROLS, buildPrompt, createLineFeeder, offlinePlan } from './planner';
 import { matchInstant } from './instant';
 import { SLATE_MAX_TOKENS } from './slates';
 import type { InstantCommand } from './instant';
@@ -71,6 +75,8 @@ export const DEFAULT_LINES: Lines = {
   notRestored: 'Declined, but I could not put the form back. Check it before you save.',
   changedNote: 'This changed since you were asked. Check it again.',
   notReady: 'That is not available right now.',
+  notMine: 'I can\u2019t press that for you. It is yours to press.',
+  unconfirmed: 'I left out an answer, because I could not find its number on the page.',
   offline: 'This is the offline matcher. Here is the closest passage.',
   goAsk: 'Open that page?',
 };
@@ -88,16 +94,27 @@ const REASONS: Record<string, string> = {
   internal: 'Something went wrong.',
 };
 
+/** "Opening deals.": a few words and no number. A longer line, or one with a number, is an answer. */
+function soundsLikeOpening(said: string[]): boolean {
+  const text = said.join(' ');
+  return !/\d/.test(text) && countWords(text) <= 12;
+}
+
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 /** Matches the server cap, so an ask that runs here is never refused there. */
 const MAX_ASK = 400;
 const MAX_HISTORY = 20;
 const REVERT_WAIT_MS = 2000;
+/** The model already said that it can't, in its own words. */
+const NO = /\b(?:not|cannot|unable|won.?t|can.?t|\w+n['\u2019]t)\b/i;
+/** The rules that keep a press or a fill from a control the person can still use. */
+const PRESS_RULES = new Set(['id.control', 'policy.never', 'policy.off_limits', 'policy.verb']);
 const MISS_RULES = new Set(['quote.not_found', 'quote.ambiguous', 'id.passage']);
 /** Three short pointer lines. */
 const RETRY_MAX_TOKENS = 400;
 const MAX_FINDINGS = 200;
 const MAX_VIEWS = 100;
+const MAX_CARD_ROWS = 12;
 
 /** Whoever trail entries are written for: an ask, or a press or perform from outside an ask. */
 interface Owner {
@@ -113,6 +130,8 @@ interface PlanCtx {
   hop: number;
   filtered: Snapshot;
   hopTo: string | null;
+  /** This plan went to a page whose text the model already had, or named the page on screen. It should have pointed at the answer there. */
+  wentRead?: boolean;
   /** This plan only puts right the pointer lines that could not be placed, so only pointer lines count. */
   retry?: boolean;
   /** Controls the policy kept from the model, so the gate can name the rule when a line points at one. */
@@ -143,6 +162,8 @@ interface Pending {
   toggleTo?: boolean;
   /** What the ask filled in on the way to this card. Declining puts it back. */
   fills: Fills;
+  /** Set for confirm(): what the app does once approved, and who waits for the answer. */
+  confirm?: { control: ControlInfo; run(): unknown; settle(result: ConfirmResult): void };
 }
 
 interface Run extends Owner {
@@ -166,6 +187,13 @@ interface Run extends Owner {
   saidWords: number;
   /** A line the app must say in place of the model's next say line. card: the approval it asks for. */
   forced: { text: string; card: string | null } | null;
+  /** The model's line, kept back while nothing has been shown yet. */
+  held: string;
+  /** A never_read page the ask mentions without asking for it. */
+  mentions: PageInfo | null;
+  handedOff: boolean;
+  /** Why a line of the model was not carried out, in words for the person. */
+  refusal: string;
   /** The app has spoken for this ask, so later model say lines are dropped. */
   appSpoke: boolean;
   /** An approval ask line is in place; a not-ready reason does not replace it. */
@@ -237,8 +265,10 @@ function plural(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? '' : 's'}`;
 }
 
-function mergeLines(over: Partial<Lines> | undefined): Lines {
+function mergeLines(over: Partial<Lines> | undefined, name: string): Lines {
   const out: Lines = { ...DEFAULT_LINES };
+  const start = name.charAt(0).toUpperCase() + name.slice(1);
+  for (const key of ['off', 'siteBlocked'] as const) out[key] = out[key].split('Open Idiom').join(start);
   if (!isRecord(over)) return out;
   for (const key of Object.keys(DEFAULT_LINES) as (keyof Lines)[]) {
     const value = over[key];
@@ -325,6 +355,18 @@ function confirmLabelFor(info: ApprovalInfo, control: ControlInfo | undefined, t
   return VERBS_ON_BUTTONS.find(([re]) => re.test(intent))?.[1] ?? 'Yes, do it';
 }
 
+/** The card's lines. A list too long to show says so: nobody should approve what they cannot see. */
+function cardLines(request: Pick<ConfirmRequest, 'rows' | 'detail'>): string {
+  const rows = Array.isArray(request.rows) ? request.rows : [];
+  const cut = (value: unknown, max: number): string => {
+    const all = clip(value, 5000);
+    return all.length > max ? `${clip(all, max - 1)}\u2026` : all;
+  };
+  const shown = rows.slice(0, MAX_CARD_ROWS).map((r) => `${cut(r?.label, 60)}: ${cut(r?.value, 200)}`);
+  if (rows.length > shown.length) shown.push(`And ${rows.length - shown.length} more, not shown here`);
+  return [...shown, cut(request.detail, 300)].filter(Boolean).join('\n');
+}
+
 const withButton = (line: string, label: string): string => line.split('{button}').join(label);
 
 /** True when the line is something the person said, not an outside agent. */
@@ -342,7 +384,7 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
   const name = clip(opts.name, 40) || 'Open Idiom';
   const actor = clip(opts.actor, 120) || 'local';
   const now = typeof opts.now === 'function' ? opts.now : () => new Date();
-  const lines = mergeLines(opts.lines);
+  const lines = mergeLines(opts.lines, name);
   const offlineFallback = opts.offlineFallback !== false;
   const retryOn = opts.retry !== false;
   const maxTokens = typeof opts.maxTokens === 'number' && Number.isFinite(opts.maxTokens) && opts.maxTokens > 0 ? Math.floor(opts.maxTokens) : undefined;
@@ -368,6 +410,8 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
   const sideFills: Fills = new Map();
   /** Fills being put back. Whatever reads the app next waits for it. */
   let reverting: Promise<unknown> = Promise.resolve();
+  /** Said once: more controls than one prompt holds. */
+  let warnedControls = false;
   let lastScroll: Extract<ScrollCommand, { kind: 'by' }> | null = null;
   const history: Turn[] = [];
   const findings: Finding[] = [];
@@ -515,14 +559,14 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
   /* Approval cards                                                    */
   /* ---------------------------------------------------------------- */
 
-  function openCard(owner: Owner, kind: ApprovalCard['kind'], target: string, by: ApprovalCard['by'], info: ApprovalInfo, clickOnly: boolean, confirmLabel: string, fills: Fills): ApprovalCard {
+  function openCard(owner: Owner, kind: ApprovalCard['kind'], target: string, by: ApprovalCard['by'], info: ApprovalInfo, clickOnly: boolean, confirmLabel: string, fills: Fills, detail = clip(info.detail, 600)): ApprovalCard {
     const card: ApprovalCard = {
       id: makeId('c-'),
       kind,
       target,
       by,
       title: clip(info.title, 200) || target,
-      detail: clip(info.detail, 600),
+      detail,
       note: withButton(clickOnly ? lines.clickOnlyNote : approveNote(), confirmLabel),
       clickOnly,
       confirmLabel,
@@ -549,10 +593,14 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
     void Promise.resolve().then(() => adapter.target!(target)).catch(() => undefined);
   }
 
-  function closeCard(): void {
-    if (pending?.card.kind === 'control') markTarget(null);
+  function closeCard(outcome: ApprovalOutcome): void {
+    const p = pending;
+    if (!p) return;
+    if (p.card.kind === 'control') markTarget(null);
     pending = null;
-    emit('approval', { card: null });
+    emit('approval', { card: null, closed: { id: p.card.id, target: p.card.target, outcome } });
+    // An approved one settles once it has run.
+    if (outcome !== 'approved') p.confirm?.settle({ outcome });
   }
 
   async function valueNow(controlId: string): Promise<string | boolean | undefined> {
@@ -621,7 +669,7 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
   function dropCard(run?: Run): void {
     const p = pending;
     if (!p) return;
-    closeCard();
+    closeCard('dropped');
     void write(p.owner, 'approval', { kind: p.card.kind, target: p.card.target, decision: 'dropped' }, run);
     void revert(p.owner, p.fills, run?.writes);
   }
@@ -702,6 +750,10 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
       said: [],
       saidWords: 0,
       forced: null,
+      held: '',
+      mentions: null,
+      handedOff: false,
+      refusal: '',
       appSpoke: false,
       askLine: false,
       pointed: [],
@@ -748,6 +800,7 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
     if (run.instant) result.instant = run.instant;
     if (run.label) result.label = run.label;
     if (run.keyword) result.keyword = true;
+    if (run.handedOff) result.handedOff = true;
     if (run.notice) result.notice = run.notice;
     if (run.usage) result.usage = { ...run.usage };
     if (run.allowance) result.allowance = { ...run.allowance };
@@ -778,6 +831,7 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
           views: run.views,
           said_words: run.saidWords,
           ...(run.keyword ? { keyword: true } : {}),
+          ...(run.handedOff ? { handed_off: true } : {}),
           usage: run.usage ? { ...run.usage } : null,
         },
         run,
@@ -807,12 +861,61 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
     return run.verified + run.views + run.went + run.acted + run.asked > 0;
   }
 
+  /** Nothing marked, made or changed. Being taken to a page is an answer only when the ask ended there. */
+  function unanswered(run: Run): boolean {
+    return run.verified + run.views + run.acted + run.asked === 0 && (run.went === 0 || run.hops > 0);
+  }
+
+  /** The kept line is said once something has been shown. One about a view that is now there would come too late. */
+  function releaseHeld(run: Run): void {
+    if (!run.held || run.dead || unanswered(run) || run.views) return;
+    const text = run.held;
+    run.held = '';
+    if (!run.forced && !run.appSpoke) speak(run, run, text, 'model');
+  }
+
+  /** Nothing answered: the app may take the ask, and only then is anything said about it. */
+  async function endUnanswered(run: Run, stop: AskStop, ask: string): Promise<void> {
+    if (opts.onUnanswered) {
+      try {
+        run.handedOff = (await opts.onUnanswered(ask, { id: run.id, via: run.via, page: run.counters.page, said: run.held })) === true;
+      } catch (err) {
+        adapterError(run, 'onUnanswered', err);
+      }
+      if (run.dead) return;
+    }
+    if (!run.handedOff) {
+      if (run.mentions) speak(run, run, `${lines.notFound} ${offLimitsLine(run.mentions)}`, 'app');
+      else if (run.refusal) speak(run, run, run.refusal, 'app');
+      else if (run.held) speak(run, run, run.held, 'model');
+      else speak(run, run, lines.notFound, 'app');
+    }
+    conclude(run, stop);
+  }
+
+  const offLimitsLine = (page: PageInfo): string => lines.offLimits.split('{page}').join(clip(page.name, 80) || page.id);
+
   /** The normal end of an ask: the forced line, "not found" when nothing happened, the last states, history. */
   function complete(run: Run, stop: AskStop, failed = false): void {
     if (run.dead || run.finished) return;
     flushForced(run);
+    // "Done." after a press that was refused is not true, and neither is "not found".
+    if (!failed && run.refusal && !opts.onUnanswered && !run.appSpoke && !NO.test([...run.said, run.held].join(' ')) && !run.acted && !run.asked && !run.views && !run.verified && (stop === 'end' || stop === 'max_tokens')) {
+      run.held = '';
+      force(run, run.refusal, null);
+      flushForced(run);
+    }
+    if (!failed && !run.instant && !run.appSpoke && unanswered(run) && (stop === 'end' || stop === 'max_tokens' || stop === 'offline') && (opts.onUnanswered || run.mentions)) {
+      void endUnanswered(run, stop, run.ask);
+      return;
+    }
+    if (run.held && !run.said.length) speak(run, run, run.held, 'model');
     if (!run.instant && !run.said.length && !shownSomething(run)) speak(run, run, lines.notFound, 'app');
-    const cant = failed || stop === 'policy' || stop === 'error' || stop === 'refusal' || (!run.instant && !shownSomething(run));
+    conclude(run, stop, failed);
+  }
+
+  function conclude(run: Run, stop: AskStop, failed = false): void {
+    const cant = failed || stop === 'policy' || stop === 'error' || stop === 'refusal' || (!run.instant && !run.handedOff && !shownSomething(run));
     if (pending) state('ask', { ask: run.id, label: pending.card.title });
     else {
       state(cant ? 'cant' : 'done', { ask: run.id });
@@ -826,9 +929,12 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
   function failRun(run: Run, code: string, err: unknown, stop: AskStop = 'error'): void {
     if (run.dead) return;
     const text = message(err);
+    // The app's own server said why. Its words are the answer, once, and not beside a guess at the reason.
+    const own = code === 'rate_limit' && isProviderError(err) && err.fromServer === true;
     log(run, 'error', { code, message: text });
-    emit('error', { message: text, code });
-    if (code === 'allowance') speak(run, run, lines.allowanceOut, 'app');
+    emit('error', { message: text, code, ...(own ? { said: true } : {}) });
+    if (own) speak(run, run, sentence(clip(text, 240)), 'app');
+    else if (code === 'allowance') speak(run, run, lines.allowanceOut, 'app');
     else speak(run, run, `${lines.failed} ${REASONS[code] ?? REASONS.internal}`, 'app');
     complete(run, stop, true);
   }
@@ -845,7 +951,7 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
   async function refreshControls(run: Run, plan: PlanCtx): Promise<void> {
     let fresh: ControlInfo[];
     try {
-      fresh = filterSnapshot(run.policy, await adapter.snapshot()).snapshot.controls ?? [];
+      fresh = filterSnapshot(run.policy, await adapter.snapshot(why(run, 'check'))).snapshot.controls ?? [];
     } catch {
       return;
     }
@@ -905,8 +1011,21 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
     emit('action', { ask: run.id, ms: Math.round(clock() - run.t0), decision });
     log(run, 'action', { do: '_blocked', verdict: 'block', rule: decision.rule, reason: decision.reason });
     const line = clip(raw.line, 300);
-    if (line && !run.askLine) force(run, line, null);
+    if (!run.askLine) {
+      if (line) force(run, sentence(line), null);
+      else if (rule === 'control.not_ready') force(run, lines.notReady, null);
+      else noteRefusal(run, rule, raw.verb);
+    }
     return decision;
+  }
+
+  /**
+   * A press the rules do not allow, or an answer with a number nobody can find, never ends in silence. The
+   * reason is said at the end, and only when nothing else answered the ask.
+   */
+  function noteRefusal(run: Run, rule: string, verb: unknown): void {
+    if (rule === 'say.figure') run.refusal ||= lines.unconfirmed;
+    else if ((verb === 'press' || verb === 'fill') && PRESS_RULES.has(rule)) run.refusal = lines.notMine;
   }
 
   /** Keeps a highlight that pointed at nothing, or at more than one thing, so the model can be told. */
@@ -936,7 +1055,7 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
     run.counters.pendingApproval = pending !== null;
     let decision: Decision;
     try {
-      decision = checkAction(raw, { snapshot: plan.filtered, policy: run.policy, counters: run.counters, withheld: plan.withheld });
+      decision = checkAction(raw, { snapshot: plan.filtered, policy: run.policy, counters: run.counters, withheld: plan.withheld, ask: run.ask });
     } catch (err) {
       decision = { verdict: 'block', rule: 'action.unknown', reason: clip(`The line could not be checked: ${message(err)}`, 240), action: null };
     }
@@ -949,6 +1068,7 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
       if (!run.askLine) {
         if (decision.line) force(run, sentence(decision.line), null);
         else if (decision.rule === 'control.not_ready') force(run, lines.notReady, null);
+        else noteRefusal(run, decision.rule, isRecord(raw) ? raw.do : '');
       }
       return decision;
     }
@@ -956,8 +1076,10 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
       record(run, decision, raw, via);
       return decision;
     }
+    countFill(run.counters, decision);
     try {
       await carryOut(run, plan, decision, raw, via);
+      releaseHeld(run);
     } catch (err) {
       adapterError(run, decision.action.do, err);
     }
@@ -983,14 +1105,20 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
             run.fills,
           );
           run.asked++;
+          decision.card = card.id;
           force(run, lines.goAsk, card.id);
           run.askLine = true;
           return;
         }
-        if (decision.rule === 'go.already' || idKey(action.page) === idKey(run.counters.page)) return;
+        if (decision.rule === 'go.already' || idKey(action.page) === idKey(run.counters.page)) {
+          // "Opening results", said on that very page, answers nothing either. Once is enough to ask again.
+          if (plan.hop === 0) plan.wentRead = true;
+          return;
+        }
         if (!(await navigate(run, action.page, plan))) return;
         const target = findPage(plan.filtered, action.page);
         if (target && target.loaded === false && readable(run.policy, target)) plan.hopTo = target.id;
+        else plan.wentRead = true;
         return;
       }
 
@@ -1050,6 +1178,10 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
           return;
         }
         if (run.appSpoke) return;
+        if ((opts.onUnanswered || run.mentions) && unanswered(run)) {
+          run.held ||= action.text;
+          return;
+        }
         speak(run, run, action.text, 'model');
         return;
       }
@@ -1176,6 +1308,7 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
           const card = openCard(run, 'control', control?.id ?? action.control, 'openidiom', info, decision.clickOnly === true, confirmLabelFor(info, control, toggleTo), run.fills);
           if (pending && toggleTo !== undefined) pending.toggleTo = toggleTo;
           run.asked++;
+          decision.card = card.id;
           force(run, clip(info.askLine, 300) || lines.approveAsk, card.id);
           run.askLine = true;
           return;
@@ -1215,9 +1348,12 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
   /* Asking                                                            */
   /* ---------------------------------------------------------------- */
 
+  /** What the adapter is told about a read. A press or a call from outside an ask has no words to go by. */
+  const why = (owner: Owner, reason: SnapshotRequest['reason']): SnapshotRequest => (owner.ask ? { ask: owner.ask, reason } : { reason });
+
   async function readApp(run: Run): Promise<Snapshot | null> {
     try {
-      const snap = await adapter.snapshot();
+      const snap = await adapter.snapshot(why(run, 'ask'));
       if (!isRecord(snap)) throw new Error('The adapter gave no snapshot.');
       return snap as unknown as Snapshot;
     } catch (err) {
@@ -1298,7 +1434,7 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
   async function main(run: Run): Promise<void> {
     const pol = run.policy;
     if (!pol.enabled) {
-      const reason = invalid.length ? clip(`The policy did not parse, so Open Idiom is off. ${invalid.join(' ')}`, 240) : 'Open Idiom is switched off by policy.';
+      const reason = invalid.length ? clip(`The policy did not parse, so everything is off. ${invalid.join(' ')}`, 240) : 'Switched off by policy.';
       log(run, 'policy', { rule: 'policy.off', reason });
       speak(run, run, lines.off, 'app');
       return complete(run, 'policy');
@@ -1339,7 +1475,7 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
     if (run.kind === 'ask') sideFills.clear();
     emit('hush', {});
     try {
-      await adapter.clearMarks('highlights');
+      await adapter.clearMarks('all');
     } catch {
       // Nothing to clear.
     }
@@ -1351,7 +1487,7 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
       // The policy is the answer, so no model is asked and nothing of the page is looked for.
       const page = clip(named.name, 80) || named.id;
       log(run, 'policy', { rule: 'policy.never_read', page: named.id, reason: clip(`${page} is never read, so it was withheld.`, 240) });
-      speak(run, run, lines.offLimits.split('{page}').join(page), 'app');
+      speak(run, run, offLimitsLine(named), 'app');
       return complete(run, 'policy');
     }
     // The form may have been put back since it was read.
@@ -1359,6 +1495,7 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
     if (run.dead) return;
     const fresh = hadCard ? await readApp(run) : snap;
     if (!fresh || run.dead) return;
+    run.mentions = offLimitsPage(pol, fresh, run.ask, true);
     await plans(run, fresh);
   }
 
@@ -1432,8 +1569,13 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
           ...(input.retry ? { retry: true } : {}),
           prompt_chars: promptText.length,
           prompt_hash: hash,
+          ...(built.sent.controlsLeftOut ? { controls_left_out: built.sent.controlsLeftOut } : {}),
         })),
       );
+      if (built.sent.controlsLeftOut && !warnedControls) {
+        warnedControls = true;
+        console.warn(`${name}: ${built.sent.controlsLeftOut} controls did not fit in the request, which holds ${MAX_CONTROLS}. The ones closest to each ask are sent. Offer fewer at a time, for example only those of the page on screen.`);
+      }
 
       // On the last hop the prompt leaves pages it cannot read out of the map, so the gate does too.
       const plan: PlanCtx = { hop, filtered: hop < pol.limits.hops ? filtered : withoutBlind(filtered), hopTo: null, withheld: f.withheldControls, retry: retry !== null };
@@ -1499,6 +1641,7 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
         run.said = [];
         run.saidWords = 0;
         run.forced = null;
+        run.held = '';
         // The marks are gone, so nothing counts as pointed at.
         run.pointed = [];
         speak(run, run, lines.refused, 'app');
@@ -1506,6 +1649,14 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
       }
       if (result.stop === 'aborted') return complete(run, 'aborted');
       if (plan.hopTo && hop < pol.limits.hops && (result.stop === 'end' || result.stop === 'max_tokens')) {
+        run.hops++;
+        hop++;
+        continue;
+      }
+      // The model only said it was opening a page it could already read, so nothing is answered yet. Ask again from there.
+      const unanswered =
+        plan.wentRead && soundsLikeOpening([...run.said, run.held]) && !run.refusal && !result.keyword && !pending && !run.misses.length && !run.counters.highlights && !run.counters.findings && !run.counters.inks && !run.views && !run.acted && !run.askLine;
+      if (unanswered && hop < pol.limits.hops && result.stop === 'end') {
         run.hops++;
         hop++;
         continue;
@@ -1653,7 +1804,7 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
       if (s !== 'ask') state('idle', { ask: owner.id });
     };
     const drop = (line: string): false => {
-      closeCard();
+      closeCard('dropped');
       note('approval', { kind, target, decision: 'dropped', how });
       void revert(owner, p.fills, writes);
       say(line);
@@ -1662,7 +1813,7 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
     };
 
     if (!approve) {
-      closeCard();
+      closeCard('declined');
       note('approval', { kind, target, decision: 'declined', how });
       emit('hush', {});
       const back = await revert(owner, p.fills, writes);
@@ -1691,8 +1842,34 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
 
     p.busy = true;
     try {
+      if (p.confirm) {
+        const { control, run: work, settle } = p.confirm;
+        if (!policy.enabled) return drop(lines.off);
+        const verdict = policy.mode === 'act' ? controlVerdict(policy, control) : null;
+        // The policy may have changed while the card was open.
+        if (!verdict || verdict.verdict === 'block' || (verdict.clickOnly && how === 'word')) return drop(lines.notReady);
+        closeCard('approved');
+        note('approval', { kind, target, decision: 'approved', how });
+        let result: unknown;
+        try {
+          result = await work();
+        } catch (error) {
+          note('error', { code: 'app', message: clip(`confirm ${target}: ${message(error)}`, 240) });
+          settle({ outcome: 'failed', error });
+          say(lines.failed);
+          rest('cant');
+          return false;
+        }
+        note('ran', { control: target });
+        settle({ outcome: 'approved', result });
+        if (run) run.acted++;
+        emit('hush', {});
+        remember({ ask: `(The person approved: ${p.card.title})`, said: '', pointed: [] });
+        rest('done');
+        return true;
+      }
       if (kind === 'go') {
-        closeCard();
+        closeCard('approved');
         p.fills.clear();
         note('approval', { kind, target, decision: 'approved', how });
         state('going', { ask: owner.id });
@@ -1717,7 +1894,7 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
       if (!pol.enabled) return drop(lines.off);
       let control: ControlInfo | undefined;
       try {
-        control = findControl(filterSnapshot(pol, await adapter.snapshot()).snapshot, target);
+        control = findControl(filterSnapshot(pol, await adapter.snapshot(why(owner, 'check'))).snapshot, target);
       } catch {
         control = undefined;
       }
@@ -1749,7 +1926,7 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
       const toggleTo = control.kind === 'toggle' ? p.toggleTo : undefined;
       if (toggleTo !== undefined ? typeof adapter.setToggle !== 'function' : typeof adapter.run !== 'function') return drop(lines.notReady);
 
-      closeCard();
+      closeCard('approved');
       // Approved, so what was filled in is the person's now.
       p.fills.clear();
       note('approval', { kind, target, decision: 'approved', how });
@@ -1795,7 +1972,7 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
 
   async function pressByHand(run: Run, controlId: string): Promise<void> {
     const pol = run.policy;
-    const filtered = filterSnapshot(pol, await adapter.snapshot()).snapshot;
+    const filtered = filterSnapshot(pol, await adapter.snapshot(why(run, 'check'))).snapshot;
     const control = findControl(filtered, controlId);
     if (!control) return;
     run.counters.page = String(filtered.page ?? '');
@@ -1829,6 +2006,55 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
     if (outcome && outcome.receipt) addFinding(run, clip(outcome.passage, 24), control.page, outcome.receipt, true);
   }
 
+  async function confirm<T>(request: ConfirmRequest<T>): Promise<ConfirmResult<T>> {
+    const blocked = (rule: string, reason: string): ConfirmResult<T> => ({ outcome: 'blocked', rule, reason });
+    const title = clip(request?.title, 200);
+    if (!title || typeof request.run !== 'function') return blocked('confirm.empty', 'confirm() needs a title and a run function.');
+    const pol = policy;
+    const target = clip(request.id, 60) || 'confirm';
+    const control: ControlInfo = { id: target, page: '', kind: 'button', label: title, about: '', risk: request.clickOnly === true ? 'clickOnly' : 'asks' };
+    if (request.intent) control.intent = clip(request.intent, 60);
+    const run = newRun('', 'app', 'side', pol);
+    // Nothing the app does itself is taken back with fields that were filled on the page.
+    run.fills = new Map();
+    const refuse = async (rule: string, reason: string): Promise<ConfirmResult<T>> => {
+      log(run, 'action', { do: 'confirm', verdict: 'block', rule, reason, target });
+      finish(run, 'end');
+      await Promise.all(run.writes);
+      return blocked(rule, reason);
+    };
+    if (!pol.enabled) return refuse('policy.off', 'Switched off by policy.');
+    if (pol.mode !== 'act') return refuse('policy.verb', 'Show mode does not allow changes.');
+    const verdict = controlVerdict(pol, control);
+    if (verdict.verdict === 'block') return refuse(verdict.rule, `The policy never allows '${target}'.`);
+    if (pending) return refuse('approval.busy', 'An approval card is already open, and only one can be open at a time.');
+    if (request.signal?.aborted) {
+      finish(run, 'end');
+      return { outcome: 'dropped' };
+    }
+    const detail = cardLines(request);
+    return new Promise((resolve) => {
+      const card = openCard(run, 'confirm', target, 'openidiom', { title, detail, snap: '', noLine: request.noLine }, verdict.clickOnly, clip(request.confirmLabel, 32) || 'Approve', run.fills, detail);
+      const away = (): void => {
+        if (pending?.card.id !== card.id || pending.busy) return;
+        dropCard();
+        state('idle');
+      };
+      pending!.confirm = {
+        control,
+        run: () => request.run(),
+        settle: (result) => {
+          request.signal?.removeEventListener('abort', away);
+          resolve(result as ConfirmResult<T>);
+        },
+      };
+      request.signal?.addEventListener('abort', away, { once: true });
+      speak(null, run, clip(request.askLine, 300) || lines.approveAsk, 'app');
+      state('ask', { ask: run.id, label: card.title });
+      finish(run, 'end');
+    });
+  }
+
   async function perform(action: Action, o?: { via?: string }): Promise<Decision> {
     const via = clip(o?.via, 40) || 'api';
     const pol = policy;
@@ -1841,7 +2067,7 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
         // Nothing is read while Open Idiom is off. The gate still gives its own answer.
         decision = await handleLine(run, { hop: 0, filtered: empty, hopTo: null }, action, false, via);
       } else {
-        const snap = await adapter.snapshot();
+        const snap = await adapter.snapshot(why(run, 'check'));
         const f = filterSnapshot(pol, snap);
         const filtered = f.snapshot;
         run.counters.page = String(filtered.page ?? '');
@@ -1897,6 +2123,7 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
       return result;
     },
     perform,
+    confirm,
     personPress,
     decide(approve, how, o) {
       return decideNow(approve === true, how === 'word' ? 'word' : 'click', null, isRecord(o) && o.byCode === true).catch(() => false);

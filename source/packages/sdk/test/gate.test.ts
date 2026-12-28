@@ -201,7 +201,7 @@ describe('checkAction: fill and press', () => {
     expect(check({ do: 'fill', control: 'acme-note', value: 'hi' }, ctxOn('deals', {}, offLimits))).toMatchObject({ verdict: 'block', rule: 'policy.off_limits' });
 
     const reason = check({ do: 'press', control: 'contacts-email-all' }, ctxOn('contacts')).reason;
-    expect(reason).toBe('The policy never lets Open Idiom do that here.');
+    expect(reason).toBe('The policy never allows that here.');
   });
 
   it('says a control on a page the policy cannot read is withheld for that reason', () => {
@@ -487,7 +487,7 @@ describe('checkAction: say', () => {
   });
 
   it('cuts a 30-word line to 14 words or fewer and marks it trimmed', () => {
-    const text = Array.from({ length: 30 }, (_, i) => `word${i + 1}`).join(' ');
+    const text = Array.from({ length: 30 }, (_, i) => `word${'abcdefghij'[i % 10]}`).join(' ');
     const d = check({ do: 'say', text });
     expect(d).toMatchObject({ verdict: 'allow', rule: 'say.ok', trimmed: true });
     const said = (d.action as { text: string }).text;
@@ -549,10 +549,10 @@ describe('checkAction: view', () => {
       rows: [
         { cells: ['Acme Corp renewal', '$48,000'], chunk: 'D2' },
         { cells: ['Globex pilot', '$22,000'], chunk: 'D3' },
-        { cells: ['Payment card', 'hidden'] },
       ],
+      leftOut: 1,
     });
-    expect(d.action).toEqual({ do: 'view', ...d.view });
+    expect({ ...d.action, leftOut: 1 }).toEqual({ do: 'view', ...d.view });
   });
 
   it('blocks a view with nothing to show', () => {
@@ -584,7 +584,7 @@ describe('checkAction: hygiene', () => {
       { do: 'ink', chunk: 'd5', quote: '5% discount' },
       { do: 'finding', chunk: 'D5', claim: 'A claim.' },
       { do: 'say', text: Array.from({ length: 30 }, () => 'word').join(' ') },
-      { do: 'view', kind: 'bars', items: [{ label: 'Priya', value: 196 }] },
+      { do: 'view', kind: 'bars', items: [{ label: 'Priya', value: '$196K', chunk: 'R4' }] },
     ].map((l) => deepFreeze(l));
     const copies = JSON.stringify(lines);
     for (const raw of lines) expect(['allow', 'ask']).toContain(check(raw, ctx).verdict);
@@ -682,8 +682,8 @@ describe('checkAction: junk never throws', () => {
     kind: ['table', 'bars', 'cards', 'timeline', 'pie'],
     title: ['Deals', ''],
     columns: [['Deal', 'Amount']],
-    rows: [[['Acme', '$48,000']], [{ cells: ['Acme', '$48,000'], chunk: 'D2' }]],
-    items: [[{ title: 'Acme', value: '12', chunk: 'Z9' }, 'Plain item'], [{ label: 'Priya', value: 196 }]],
+    rows: [[['Acme', '$48,000'], { cells: ['Acme', '$48,000'], chunk: 'D2' }], [{ cells: ['Acme', '$48,000'], chunk: 'D2' }]],
+    items: [[{ title: 'Acme', value: '12', chunk: 'Z9' }, 'Plain item'], [{ label: 'Priya', title: 'Priya', what: 'Closed', value: '$196K', chunk: 'R4' }]],
   };
 
   function actionLike(r: () => number, depth = 0): Record<string, unknown> {

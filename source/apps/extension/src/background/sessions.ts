@@ -98,6 +98,7 @@ export async function prefsFor(s: Session): Promise<ContentPrefs> {
   return {
     theme: settings.theme,
     markStyle: settings.markStyle,
+    ink: settings.ink,
     notes: settings.notes,
     voice: settings.speak,
     meter: await currentMeter(),
@@ -365,7 +366,7 @@ async function badge(tabId: number, why: 'off' | 'blocked' | 'unsupported' | nul
   };
   try {
     await chrome.action.setBadgeText({ tabId, text: why ? (why === 'unsupported' ? '' : 'off') : '' });
-    if (why) await chrome.action.setBadgeBackgroundColor({ tabId, color: '#14161F' });
+    if (why) await chrome.action.setBadgeBackgroundColor({ tabId, color: '#191916' });
     await chrome.action.setTitle({ tabId, title: why ? titles[why] : 'Open Idiom: ask about this page' });
   } catch {
     // The tab closed.
@@ -551,7 +552,7 @@ export function fromContent(msg: FromContent, sender: chrome.runtime.MessageSend
         toPanels({ t: 'settings' });
         break;
       case 'look': {
-        const patch = { ...(msg.style ? { markStyle: msg.style } : {}), ...(msg.notes !== undefined ? { notes: msg.notes } : {}) };
+        const patch = { ...(msg.style ? { markStyle: msg.style } : {}), ...(msg.notes !== undefined ? { notes: msg.notes } : {}), ...(msg.ink ? { ink: msg.ink } : {}) };
         await saveSettings(patch);
         current.settings = { ...current.settings, ...patch };
         await broadcastPrefs();

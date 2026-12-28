@@ -67,6 +67,7 @@ Make the fake voice refuse while the fake microphone is open and for a moment af
 - A highlight on another page with no go line moves there first (implied navigation).
 - A wrong quote, an unknown passage and an unknown page are each blocked with their rule id; the rest of the plan still runs.
 - An ask the pages cannot answer gives one spoken line that says so and no highlight.
+- With `onUnanswered`, that ask reaches the app's own assistant and nothing is said before it.
 - "Explain that again" points at the same passage.
 - Each instant command runs with no model call (`provider.requests` does not grow).
 
@@ -79,6 +80,7 @@ Make the fake voice refuse while the fake microphone is open and for a moment af
 - Opening the microphone while a card is open does not approve. Focus lands on Decline, and Escape declines.
 - Editing a value while the card is open changes the snap, so approving asks again.
 - A press whose `ready()` gives a reason is blocked and the reason is spoken.
+- `confirm()`: approve runs it once and gives the result; decline, a new ask and an aborted `signal` run nothing.
 - An unknown control, a bad option, a fill on a button and an unknown verb are all blocked.
 - **Decline puts back every field Open Idiom filled**, and the app's own unsaved mark clears.
 - **A new ask, or stop, puts them back too.**
@@ -87,7 +89,7 @@ Make the fake voice refuse while the fake microphone is open and for a moment af
 - Two presses give one card; a new ask drops the open card.
 - A control under `never` is never offered to the model and is blocked if named.
 
-**Custom views** (with `slates: true`)
+**Custom views** (with `customViews: true`)
 
 - "Put every date in one place" builds a page over the app's content, and every row opens its source.
 - An amount the model made up is left empty, never shown.

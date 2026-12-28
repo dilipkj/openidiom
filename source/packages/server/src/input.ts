@@ -6,7 +6,8 @@
 import { SLATE_CAPS, SLATE_KINDS } from './engine';
 import type { ControlInfo, PageInfo, Passage, PlanInput, PointerMiss, SlateKind, Snapshot, Turn } from './engine';
 
-export const CAPS = { ask: 400, pages: 60, controls: 30, passages: 800, history: 10, hop: 10 } as const;
+/** More controls than one prompt holds may come in: buildPrompt keeps the ones the ask is about. */
+export const CAPS = { ask: 400, pages: 60, controls: 200, passages: 800, history: 10, hop: 10 } as const;
 
 const KINDS: ControlInfo['kind'][] = ['field', 'choice', 'toggle', 'button'];
 const RISKS: ControlInfo['risk'][] = ['runs', 'asks', 'clickOnly'];

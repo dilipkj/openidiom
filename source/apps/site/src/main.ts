@@ -120,7 +120,7 @@ function startBookmark(): void {
   const code =
     `(()=>{var w=window,s=w.__openidiomBookmarklet;if(s&&s.toggle){s.toggle();return}` +
     `var n=function(){delete w.__openidiomBookmarklet;var d=document.createElement('div');d.textContent=${JSON.stringify(notice)};` +
-    `d.setAttribute('role','status');d.style.cssText='position:fixed;z-index:2147483647;right:16px;bottom:16px;max-width:320px;padding:12px 14px;border-radius:12px;background:#14161F;color:#fff;font:14px/1.4 system-ui,sans-serif';` +
+    `d.setAttribute('role','status');d.style.cssText='position:fixed;z-index:2147483647;right:16px;bottom:16px;max-width:320px;padding:12px 14px;border-radius:12px;background:#191916;color:#fff;font:14px/1.4 system-ui,sans-serif';` +
     `document.body.appendChild(d);setTimeout(function(){d.remove()},7000)};` +
     `try{w.__openidiomBookmarklet={config:${JSON.stringify({ server: origin, voice: origin, install, provider: 'Anthropic' })}};var e=document.createElement('script');e.src=${JSON.stringify(origin + '/try/openidiom-bookmarklet.js')};e.onerror=n;document.documentElement.appendChild(e)}catch(x){n()}})()`;
   chip.href = 'javascript:' + encodeURIComponent(code);

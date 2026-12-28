@@ -3,6 +3,7 @@
  * it, and a second browser that only has the link. Nothing leaves this machine.
  */
 import { execFile } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
@@ -64,6 +65,18 @@ async function link(page: Page): Promise<string> {
 const open = (page: Page) => page.evaluate(() => (window as unknown as Win).northbeam.openidiom.slates!.open!);
 
 describe('sharing a custom view by link', () => {
+  it('starts in a page that has no address of its own', async () => {
+    const page = await person('data:text/html,<p>Around it</p>');
+    const [sdk, app] = await Promise.all(['openidiom.js', 'app.js'].map((f) => readFile(join(root, 'apps/sample-crm/dist', f), 'utf8')));
+    await page.evaluate((code) => {
+      const frame = document.createElement('iframe');
+      frame.sandbox.add('allow-scripts');
+      frame.srcdoc = `<body>${code.map((c) => `<script>${c.replace(/<\/script/gi, '<\\/script')}</script>`).join('')}</body>`;
+      document.body.append(frame);
+    }, [sdk!, app!]);
+    await page.frameLocator('iframe').getByRole('heading', { name: /^Good morning/ }).waitFor();
+  });
+
   it('goes round: a link, a friend with notes, answers beside them, and a link that is off', async () => {
     const page = await owner();
     await page.getByRole('button', { name: 'Share', exact: true }).click();

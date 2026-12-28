@@ -82,7 +82,7 @@ describe('buildPrompt', () => {
 
     // A never_read page leaves no trace.
     for (const secret of ['billing', 'Billing', 'Visa', '4242', '5,760', '[B1]']) expect(user + built.prompt.system).not.toContain(secret);
-    expect(built.sent).toEqual({ pages: ['home', 'contacts', 'companies', 'deals', 'reports'], passages: 34, chars: expect.any(Number), truncated: false });
+    expect(built.sent).toEqual({ pages: ['home', 'contacts', 'companies', 'deals', 'reports'], passages: 34, chars: expect.any(Number), truncated: false, controlsLeftOut: 0 });
 
     const system = built.prompt.system;
     expect(system).toContain('{"do":"fill","control":"acme-close-date","value":"January 22, 2027"}');

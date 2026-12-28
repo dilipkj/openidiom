@@ -2,7 +2,7 @@
 
 Open Idiom is an open-source layer that makes any web app voice driven, without a chatbot. A person asks, and Open Idiom goes to the right page, highlights the exact words that answer, says one short line, and stops for the person's approval ("needs your say-so") before anything changes.
 
-Open Idiom was called Sayso until December 2026. If you added it before then, see [moving from Sayso](docs/SETUP.md#moving-from-sayso).
+Open Idiom was called Sayso until December 2026, and Slate before that. If you added it before then, see [moving from Sayso](docs/SETUP.md#moving-from-sayso).
 
 **Status: preview.** This is the source. In [dilipkj/openidiom](https://github.com/dilipkj/openidiom) it sits in the `source` folder, beside what is built from it: the SDK, its guides and the skill. The package is `openidiom` on npm. The extension is in no browser store.
 

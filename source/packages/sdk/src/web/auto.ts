@@ -23,6 +23,11 @@ export interface AutoConfig extends Partial<Omit<OpenIdiomConfig, 'pages' | 'cur
   act?: boolean;
   /** Selectors of buttons and toggles that may run without a say-so. */
   safe?: string[];
+  /**
+   * Names for controls the page gives no name to, by CSS selector, such as `{ 'input[name="btnSave"]': 'Save' }`.
+   * For an app whose own markup cannot be changed. `npx openidiom-check --map` lists the ones to name.
+   */
+  names?: Record<string, string>;
   /** Controls the app declares itself. They are listed before the ones found, and win over them. */
   controls?: DomControl[] | (() => DomControl[]);
   /** Most same-site links offered to the model as pages. Default 40. */
@@ -181,6 +186,7 @@ export function auto(config: AutoConfig = {}): OpenIdiomHandle {
       page: current(),
       offLimits: handle?.policy.off_limits ?? [],
       safe: config.safe,
+      names: config.names,
       max: Math.max(0, (config.maxControls ?? 30) - own.length),
     }).filter((c) => !(c.el instanceof Element && taken.has(c.el)));
     return [...own, ...found];
@@ -188,6 +194,8 @@ export function auto(config: AutoConfig = {}): OpenIdiomHandle {
 
   const made = init({
     ...config,
+    // The list below has them already, unless the app said not to act.
+    unlisted: 'off',
     app: config.app ?? (clip(`${doc.title} (${win.location.hostname})`, 160) || undefined),
     provider: config.provider ?? null,
     pages,
@@ -216,6 +224,11 @@ export function auto(config: AutoConfig = {}): OpenIdiomHandle {
     }, 350);
   }
 
+  const onMap = (e: Event): void => {
+    Object.assign((e as CustomEvent<{ names?: object } | null>).detail?.names ?? {}, config.names);
+  };
+  doc.addEventListener('openidiom:map', onMap);
+
   const destroy = made.destroy.bind(made);
   // Getters on the handle (policy, pending, history ...) must stay live, so the handle itself is
   // returned with its destroy wrapped, never a copy of it.
@@ -224,6 +237,7 @@ export function auto(config: AutoConfig = {}): OpenIdiomHandle {
     value: (): void => {
       win.clearTimeout(resumeTimer);
       win.removeEventListener('pagehide', onPageHide);
+      doc.removeEventListener('openidiom:map', onMap);
       for (const off of offs) off();
       destroy();
     },

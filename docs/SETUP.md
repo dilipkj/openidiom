@@ -78,6 +78,8 @@ npx openidiom-check http://localhost:5173
 
 It opens the app in the Chrome, Edge or Chromium that is already on the machine, at a desktop and a phone size. It clicks the orb, asks about a sentence it finds on the page, and passes only when the words are marked and on screen. It never approves anything, and it downloads nothing. With no build step, use `npx -y -p openidiom openidiom-check <address>`.
 
+The check also lists the controls Open Idiom cannot use. Give each a name with `aria-label` in the markup, or with `names` in `OpenIdiom.auto()` when the markup is not yours. Name only what you can tell from the code or the page, and ask the person about the rest. A wrong name on a button puts the wrong words on its approval card.
+
 Then **open the pictures** it lists in `.openidiom-check/`. Look for an orb that covers one of the app's own buttons, and for a mark on the wrong words. The check cannot tell.
 
 | It says | What to do |
@@ -124,7 +126,7 @@ OpenIdiom.auto({
 2. The passages that hold answers, with `data-openidiom-passage`, and `data-private` on what must never be read.
 3. The controls. `runs` for what can be undone at once, `asks` for what saves or sends, `clickOnly` for money and deletes. When you are not sure, choose the stricter one, and tell the person what you chose.
 4. A policy file: copy `openidiom.policy.yaml`, change what the app needs, and run `npx openidiom-check-policy`.
-5. `slates: true` when people would like to see things from several pages in one place. This needs a model and a `read(id)`.
+5. `customViews: true` when people would like to see things from several pages in one place. This needs a model and a `read(id)`.
 
 Then check the things that matter in this app, with your own asks:
 

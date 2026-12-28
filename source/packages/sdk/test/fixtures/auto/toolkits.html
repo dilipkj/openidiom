@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- Stand-ins with the few calls Open Idiom makes to Ext JS, Dojo and SAP UI5. The real ones were tried by hand. -->
+<title>Three toolkits</title>
+<body>
+<a href="#" role="button" id="x1"><span style="display:inline-block;width:16px;height:16px"></span></a>
+<input id="x2" readonly value="Open">
+<table role="listbox" id="region" widgetid="region" aria-label="Region"><tr><td>North</td></tr></table>
+<div widgetid="due"><input id="due" aria-label="Due date" value="1/15/2027"></div>
+<div id="u1" data-sap-ui="u1" role="combobox" tabindex="0">High</div>
+<button id="u2" data-sap-ui="u2">Send</button>
+<script>
+var log = [];
+const records = [['Open', 'o'], ['Paid', 'p']].map(([text, id]) => ({ get: (k) => (k === 'text' ? text : id) }));
+window.Ext = { ComponentQuery: { query: (q) => q === 'button'
+  ? [{ el: { dom: x1 }, tooltip: { text: 'Delete' } }, {}]
+  : [{ inputEl: { dom: x2 }, fieldLabel: 'Status:', displayField: 'text', valueField: 'id', store: { getRange: () => records },
+      getRawValue: () => x2.value, setValue: (v) => log.push('ext:' + v), fireEvent: (n) => log.push('ext ' + n) }] } };
+window.dojoConfig = {};
+const widgets = {
+  region: { options: [{ label: '<b>North</b>', value: 'n' }, { label: 'South', value: 's' }], getOptions() {}, get: () => 'n', set: (k, v) => log.push('dijit region:' + v) },
+  due: { textbox: due, get: () => due.value, set: (k, v) => log.push('dijit due:' + v) },
+};
+window.dijit = { registry: { byId: (id) => widgets[id] } };
+const items = ['High', 'Low'].map((t) => ({ getText: () => t }));
+const select = { getItems: () => items, getSelectedItem: () => items[0], setSelectedItem: (i) => log.push('ui5:' + i.getText()), fireChange: () => log.push('ui5 change') };
+const labels = { getReferencingLabels: () => ['l1'] };
+window.sap = { ui: { require: (n) => (n.endsWith('LabelEnablement') ? labels : { getElementById: (id) => ({ u1: select, l1: { getText: () => 'Priority' } })[id] }) } };
+let down = false;
+u2.addEventListener('mousedown', () => { down = true; });
+u2.addEventListener('mouseup', () => { if (down) log.push('tap'); });
+</script>
+</body>

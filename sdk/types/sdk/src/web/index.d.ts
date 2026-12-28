@@ -1,8 +1,9 @@
 import type { Lines, PolicyInput, SavedView, OpenIdiom, OpenIdiomOptions, TrailStore } from '../types.js';
 import type { VoiceSource } from '../providers/speech.js';
+import type { ActivityConfig } from './activity.js';
 import { OpenIdiomBar } from './bar.js';
-import type { OpenIdiomBarFeatures } from './bar.js';
-import type { MarkStyle } from './marks.js';
+import type { ColorScheme, OpenIdiomBarFeatures } from './bar.js';
+import type { InkId, MarkStyle } from './marks.js';
 import type { DomAdapter, DomAdapterConfig, DomControl, DomPage } from './adapter.js';
 import type { SlateDesk, SlatesConfig } from './slates.js';
 export * from '../index.js';
@@ -22,13 +23,15 @@ export { hostOf } from '../providers/sse.js';
 export { OpenIdiomBar } from './bar.js';
 export type { OpenIdiomBarAbout, OpenIdiomBarFeatures, OpenIdiomBarOptions, OpenIdiomBarEvents, OpenIdiomBarLine, OpenIdiomBarLook, OpenIdiomBarNotice, OpenIdiomBarReplay, OpenIdiomBarReplayEvent, OpenIdiomBarView, OpenIdiomBarViewEvent, } from './bar.js';
 export { OrbEngine, OrbFlight, defineOrbElement } from './orb.js';
-export { THEMES, INK, PAPER, DEFAULT_THEME, applyTheme, themeStops } from './tokens.js';
+export { THEMES, INK, PAPER, DEFAULT_THEME, applyTheme, themeId, themeStops } from './tokens.js';
 export { createListener, createSpeaker } from './voice.js';
 export type { Listener, Speaker, ListenerOptions, SpeakerOptions } from './voice.js';
 export { readPage, collectLinks, readSelection } from './dom.js';
-export { MARK_STYLES, Marks } from './marks.js';
-export type { MarkStyle } from './marks.js';
+export { INKS, MARK_STYLES, Marks } from './marks.js';
+export type { InkId, MarkStyle } from './marks.js';
+export type { ActivityConfig } from './activity.js';
 export { createDomAdapter } from './adapter.js';
+export type { ColorScheme } from './bar.js';
 export type { DomAdapter, DomAdapterConfig, DomControl, DomPage, ReadPassage, ElementLookup } from './adapter.js';
 export type { ShareConfig, SharedLink } from './share.js';
 export type { SlateComponent, SlateDesk, SlatesConfig, SlateStore } from './slates.js';
@@ -38,7 +41,8 @@ export type { SlateNote } from '../types.js';
 export { Pointer, targetAt } from './pointing.js';
 export type { PointTarget, PointerOptions, TargetOptions } from './pointing.js';
 export { registerWebMCP } from './webmcp.js';
-export { discoverControls } from './discover.js';
+export { discoverControls, surveyControls } from './discover.js';
+export type { ControlGap, ControlSurvey, GapReason } from './discover.js';
 export type { DiscoverOptions } from './discover.js';
 export { auto } from './auto.js';
 export type { AutoConfig } from './auto.js';
@@ -80,21 +84,35 @@ export interface OpenIdiomConfig {
     provider: OpenIdiomOptions['provider'];
     root?: DomAdapterConfig['root'];
     theme?: string;
+    /** Whether the bar is light or dark. 'auto', the default, follows the computer. An app with its own switch passes it here and calls `setColorScheme` when it changes. */
+    colorScheme?: ColorScheme;
+    /**
+     * Buttons on the page that `controls` does not list. 'ask', the default: the model may name one, and the person is
+     * asked first, on an approval card, every time. 'off': they are never offered. A policy in show mode offers none either.
+     */
+    unlisted?: 'ask' | 'off';
     voice?: OpenIdiomVoiceConfig;
     /**
      * Lets people ask for pages of their own, made from what the app shows and drawn in its look: "put
      * every payment and date in one place". True, or options. Default off. Replaces the small view panel.
      */
+    customViews?: boolean | SlatesConfig;
+    /** The earlier name of `customViews`. It still works. */
     slates?: boolean | SlatesConfig;
+    /** Called when nothing on the pages answered, before anything is said. Return true to take the ask. */
+    onUnanswered?: OpenIdiomOptions['onUnanswered'];
     /** Ask the model once more when its highlights missed and nothing is marked. Default true. */
     retry?: boolean;
     /** Suggested asks per page id. The key "*" covers pages with none of their own, and "slate" an open slate. */
     chips?: Record<string, string[]>;
     /**
-     * How answers are marked on the page: 'highlight' (the default), 'underline', 'circle', 'bracket' or
-     * 'spotlight'. The person can pick another in the settings, unless `features.marks` is false.
+     * How answers are marked on the page: 'highlight-circle' (the default), 'highlight', 'highlight-line',
+     * 'underline', 'circle', 'bracket', 'spotlight' or 'handwriting'. The person can pick another in the
+     * settings, unless `features.marks` is false.
      */
     markStyle?: MarkStyle;
+    /** The pen and highlighter: 'honey' (the default), 'aurora', 'ocean', 'blossom', 'moss' or 'graphite'. */
+    markInk?: InkId;
     /**
      * The first steps, shown once in this browser on the bar itself: ask one thing, see where it is, and
      * learn that nothing changes unasked. Default: shown when the page has a chip to try. False turns it
@@ -103,12 +121,17 @@ export interface OpenIdiomConfig {
     welcome?: boolean | {
         ask?: string;
     };
+    /**
+     * Sends what is asked here to your Open Idiom server, for its activity page at /admin. The bar's settings
+     * tell the person. Default: none, and the trail stays in this browser.
+     */
+    activity?: ActivityConfig;
     /** Where the trail is kept. Default: this browser's localStorage, or memory when that is not available. */
     trail?: TrailStore;
     actor?: string;
     role?: string;
     position?: 'center' | 'right';
-    /** Assistant name in the prompt. Default "Open Idiom". */
+    /** What the assistant is called: in the prompt, the bar, its own lines and the trail's reasons. Default "Open Idiom". */
     name?: string;
     lines?: Partial<Lines>;
     placeholder?: string;
@@ -120,7 +143,7 @@ export interface OpenIdiomConfig {
     mount?: HTMLElement;
     /** Prefix of the keys this layer keeps in localStorage. Default "openidiom". */
     storageKey?: string;
-    /** Turn parts of the bar off. Everything is on unless set to false, except the colors: themes: true offers them. */
+    /** Turn parts of the bar off. Everything is on unless set to false. themes: false keeps everyone on the color the app set. */
     features?: OpenIdiomBarFeatures;
     /** The key that talks while it is held, such as "Alt+S" (the default) or "Ctrl+Shift+K". False: the microphone button only. */
     hotkey?: string | false;
@@ -138,8 +161,12 @@ export interface OpenIdiomConfig {
 export interface OpenIdiomHandle extends OpenIdiom {
     readonly bar: OpenIdiomBar;
     readonly adapter: DomAdapter;
-    /** Null unless `slates` is on. */
+    /** Null unless `customViews` is on. */
+    readonly customViews: SlateDesk | null;
+    /** The earlier name of `customViews`. */
     readonly slates: SlateDesk | null;
+    /** For an app with its own light and dark switch. */
+    setColorScheme(scheme: ColorScheme): void;
     destroy(): void;
 }
 export declare function init(config: OpenIdiomConfig): OpenIdiomHandle;

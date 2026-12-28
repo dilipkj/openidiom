@@ -93,7 +93,8 @@ export interface DeskParts {
     trail(data: Record<string, unknown>): void;
     theme(): {
         stops: ThemeStops;
-        accent: string;
+        pen: string;
+        mark: string;
     };
     /** Opens the ask box for a new view. */
     compose?(): void;

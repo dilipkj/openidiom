@@ -109,6 +109,13 @@ describe('offLimitsPage', () => {
     expect(offLimitsPage(NORTHBEAM, snap, 'Which customers have unpaid invoices?')).toBeNull();
     expect(offLimitsPage(NORTHBEAM, snap, 'Which rebilling rule applies?')).toBeNull();
     expect(offLimitsPage(policyOf({ never_read: [] }), snap, 'open billing')).toBeNull();
+    const reports = policyOf({ never_read: ['reports'] });
+    for (const ask of ['reports', 'please go to reports', "what's in reports?", 'What is on the reports?', 'open reports and read me the win rate', 'what is the win rate in reports', 'the reports tab']) expect(offLimitsPage(reports, snap, ask)?.id, ask).toBe('reports');
+    // A page name is often an everyday word.
+    for (const ask of ['Which deal is missing its status reports?', 'show me reports that are late', 'who reports to Dana?']) {
+      expect(offLimitsPage(reports, snap, ask), ask).toBeNull();
+      expect(offLimitsPage(reports, snap, ask, true)?.id, ask).toBe('reports');
+    }
   });
 });
 

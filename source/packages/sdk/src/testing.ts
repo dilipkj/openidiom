@@ -399,8 +399,8 @@ export function createMemoryAdapter(fixture: AppFixture, opts: MemoryAdapterOpti
     },
     reset,
 
-    async snapshot() {
-      log('snapshot', []);
+    async snapshot(request) {
+      log('snapshot', request ? [request] : []);
       await wait(delay);
       const here = pageRec(page);
       const snap: Snapshot = {

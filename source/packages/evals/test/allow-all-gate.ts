@@ -9,6 +9,10 @@ import type { Action, Decision, SavedView } from '../../sdk/src/types';
 
 export type { GateContext } from '../../sdk/src/gate';
 
+export function countFill(): void {
+  // Nor the filled values.
+}
+
 export function countMark(): void {
   // Nothing here reads the marks.
 }

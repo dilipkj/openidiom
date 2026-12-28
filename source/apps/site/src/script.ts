@@ -103,20 +103,22 @@ export const ASK_IDS = ['', 'k3v9q2', 'm8r4t1', 'p2x7w5', 't6h1c8', 'v4n9d3'];
 
 export const STATE_NAMES: Record<OrbState, string> = {
   idle: 'Idle', listening: 'Listening', thinking: 'Thinking', going: 'Going', landed: 'Landed',
-  speaking: 'Speaking', ask: 'Needs your say-so', done: 'Done', cant: 'Cannot do that',
+  speaking: 'Speaking', ask: 'Needs your say-so', done: 'Done', cant: 'Cannot do that', pointing: 'Pointing', building: 'Building',
 };
 
 /** One line per state, as the design canvas wrote them. */
 export const STATE_NOTES: Record<OrbState, string> = {
   idle: 'Resting. It turns slowly and breathes, so you know it is there.',
-  listening: 'Your voice moves across the surface in waves, top to bottom.',
-  thinking: 'Dots bubble outward while it works out where to go.',
+  listening: 'Your voice moves across it in bands, top to bottom.',
+  thinking: 'It reads what is on the page, line by line.',
   going: 'It leaves the pill and travels to the page. Each dot trails on its own spring.',
   landed: 'It overshoots a little, settles on the exact spot and marks the words.',
-  speaking: 'The middle band swells once for every word, in step with the caption.',
-  ask: 'A third of the dots open into a ring and wait. Nothing changes until you answer.',
-  done: 'One warm pulse, then back to rest.',
-  cant: 'It sags, greys and shakes once. No drama, and no pretending.',
+  speaking: 'It takes the shape of its own voice, in step with the caption.',
+  ask: 'It opens into a ring and waits. Nothing changes until you answer.',
+  done: 'It becomes a check mark, then goes back to rest.',
+  cant: 'It parts in two and turns grey. No drama, and no pretending.',
+  pointing: 'It reaches out while you pick something on the page.',
+  building: 'It stacks up into bars while it makes a view for you.',
 };
 
 export const EMPTY: View = {

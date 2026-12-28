@@ -14,6 +14,7 @@ import { createRelay } from './relay';
 import type { Relay, RelayOptions } from './relay';
 import type { ClientInfo, OpenIdiomHandler } from './handler';
 import { readBody } from './input';
+import { VERSION } from 'openidiom';
 
 const MCP_MAX_BYTES = 256 * 1024;
 const MAX_LINES = 40;
@@ -278,7 +279,7 @@ export function createOpenIdiomConnector(opts: ConnectorOptions): Connector {
         return {
           protocolVersion: PROTOCOLS.find((p) => p === wanted) ?? PROTOCOLS[0],
           capabilities: { tools: {}, resources: {}, extensions: { [UI]: { mimeTypes: [HTML] } } },
-          serverInfo: { name: 'openidiom', title: 'Open Idiom', version: opts.version ?? '0.1.1' },
+          serverInfo: { name: 'openidiom', title: 'Open Idiom', version: opts.version ?? VERSION },
           instructions: INSTRUCTIONS,
         };
       }

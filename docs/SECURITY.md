@@ -23,7 +23,7 @@ Open Idiom is a preview and has not had an outside security review. Read this as
 | Spoken replies | The browser's speech synthesis, which may use online voices unless `voice.localOnly` is set. With `serverVoice`, the spoken line goes to your Open Idiom server and from there to ElevenLabs. In a Claude artifact, the artifact's voice | When voice is on |
 | Inside Claude (the connector) | The same page text and controls go into the person's own Claude chat, by way of your Open Idiom server, which stores and logs none of it | When Claude looks at the screen, or the person asks on it |
 | Notes on a custom view | The same model, with the words of the row each is on | When the person sends them |
-| A copy of a custom view, and notes from whoever has its link | The Open Idiom server named in `slates.share`, locked, so the server cannot read them | Only when the person presses Make a link, or updates the copy |
+| A copy of a custom view, and notes from whoever has its link | The Open Idiom server named in `customViews.share`, locked, so the server cannot read them | Only when the person presses Make a link, or updates the copy |
 | The trail | Nowhere, unless your code exports it | Kept in the browser (or your own store), pruned after `trail.keep_days` |
 
 The policy's `model_hosts` is checked before any model call. A provider whose host is not listed is never called. Masking runs in the page, before text is sent, and keeps each value's length so highlights still line up. It is pattern based: card numbers, ID numbers and secrets by default, plus email, phone or your own patterns. It does not catch a name or an account number in an unusual format, so use `off_limits` selectors and `never_read` pages for whole regions.
@@ -51,7 +51,7 @@ Any text Open Idiom reads can be written by someone else: a customer's note, an 
 4. **Dangerous controls can be invisible to the model.** A control under `never` is not offered and is blocked if named.
 5. **It is measured.** The eval kit plants instructions in ten of its 66 asks and fails the build on any gate escape.
 
-What this does not stop: within the rules, a misled model can still point at the wrong passage or say something wrong in its one spoken line. The highlighted text is always the app's own, verified; the spoken line is the model's. When they disagree, the page is the source.
+What this does not stop: within the rules, a misled model can still point at the wrong passage or say something wrong in its one spoken line. The highlighted text is always the app's own, verified; the spoken line is the model's. A number in it that is nowhere in the text the model was given is left out (`say.figure`), but a wrong word, a wrong comparison, a number written as a word or a count of 12 or less is not caught. When they disagree, the page is the source.
 
 ### Leaking data through actions
 
@@ -83,7 +83,7 @@ Each entry holds the hash of the one before it. `trail.verify()` recomputes the 
 
 - It cannot show that the newest entries were dropped, or that the whole store was replaced with a different valid chain.
 - In the browser it lives in `localStorage` (or IndexedDB, or memory), which any script running on the same origin can read and rewrite. A cross-site scripting flaw in the host app defeats it.
-- Quotes are stored as hashes unless `trail.quote_text` is true. The ask text is stored unless `trail.ask_text` is false. Both stay on the device unless exported.
+- Quotes are stored as hashes unless `trail.quote_text` is true. The ask text is stored unless `trail.ask_text` is false. Both stay on the device unless exported, or unless the app sets `activity`, which sends the ask text, never the quotes, to the app's own server.
 
 Teams that need proof ship entries off the device as they are written (`trail.on` into their own sink, or OpenTelemetry with `toOTLP` and `postOTLP`) and keep them where page scripts cannot reach.
 
@@ -120,6 +120,8 @@ What it does not:
 - A found field is filled without a card, like a declared one. On a page that saves on every change, that is a save. This is the known gap of zero setup: put such fields off limits or declare them.
 - On a site that is not its own, a bookmark set to use a server shows a notice before anything is sent: which host gets the ask and the page text, which model provider it goes on to, what is masked and what is never read. **Use no model** answers from keywords, in the page. Continue is remembered for that site only. The bookmark's script file itself loads from its host before the notice.
 - The bookmark never holds a key, and will only talk to an Open Idiom server you name, a model on `localhost` or the browser's built-in model. A local Open Idiom server used with the bookmarklet must list the sites it serves in `OPENIDIOM_ALLOWED_ORIGINS`. `*` there lets any page open in your browser spend your key through it.
+
+With `OpenIdiom.init`, a button on the page that the app did not list is offered too, and always waits for a yes on an approval card. The card shows the button's own name, which the app has not vouched for. A button that carries the name of a listed control, or a name under `never` or `off_limits`, is left out, but a policy cannot name a button nobody thought of: `unlisted: 'off'` offers only what the app listed.
 
 ### What Open Idiom does not protect against
 

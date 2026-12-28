@@ -35,10 +35,11 @@ export declare function redactText(policy: Policy, text: string): {
     counts: Record<string, number>;
 };
 /**
- * The first page that is never read and that the ask names. Null when it names none. A name or an id counts
- * anywhere. An alias is often an everyday word, so it counts only in "open the invoices" or "the invoices page".
+ * The first page that is never read and that the ask is for: "open billing", "what's in billing", "the billing
+ * page". Null when there is none. Page names are often everyday words ("which deal is missing its status
+ * reports?"), so a name in passing does not count, unless `mentioned` asks for those: a name or an id anywhere.
  */
-export declare function offLimitsPage(policy: Policy, snap: Snapshot, ask: string): PageInfo | null;
+export declare function offLimitsPage(policy: Policy, snap: Snapshot, ask: string, mentioned?: boolean): PageInfo | null;
 /** The pages this policy keeps from every model. The person can still open them. */
 export declare function neverReadPages(policy: Policy, snap: Snapshot): PageInfo[];
 /**

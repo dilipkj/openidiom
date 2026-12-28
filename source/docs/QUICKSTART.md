@@ -138,9 +138,9 @@ provider: OpenIdiom.mock((req) => /discount/i.test(req.input.ask)
 
 ## 6. Let people make their own pages
 
-Add `slates: true` and a `read(id)` that gives Open Idiom the text of pages that are not on screen. People can then ask for a custom view, such as "put every payment and date in one place", change it by asking, and save it. This one needs a real model. See [Custom views](SDK.md#custom-views).
+Add `customViews: true` and a `read(id)` that gives Open Idiom the text of pages that are not on screen. People can then ask for a custom view, such as "put every payment and date in one place", change it by asking, and save it. This one needs a real model. See [Custom views](SDK.md#custom-views).
 
-They can also write [notes](SDK.md#notes) beside the rows and send them together. To let them [share a view](SDK.md#sharing-a-view) by private link, run the server with `OPENIDIOM_SHARES=true` and name it: `slates: { share: { endpoint: 'http://127.0.0.1:8787' } }`.
+They can also write [notes](SDK.md#notes) beside the rows and send them together. To let them [share a view](SDK.md#sharing-a-view) by private link, run the server with `OPENIDIOM_SHARES=true` and name it: `customViews: { share: { endpoint: 'http://127.0.0.1:8787' } }`.
 
 ## 7. Set the rules
 
@@ -168,4 +168,5 @@ This runs the kit's 66 sample asks with a stand-in model and no key. To test you
 - [POLICY.md](POLICY.md): every rule and its default.
 - [PROVIDERS.md](PROVIDERS.md): Claude, Gemini, OpenAI-compatible and on-device models.
 - [SERVER.md](SERVER.md): running the server, or mounting it in your app.
+- [MANAGE.md](MANAGE.md): looking after it: the rules, the settings and what people asked.
 - [SECURITY.md](SECURITY.md): what Open Idiom protects against, what it does not, and what leaves the device.

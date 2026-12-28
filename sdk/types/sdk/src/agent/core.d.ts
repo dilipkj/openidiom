@@ -1,9 +1,9 @@
-import type { Provider, OpenIdiom, Snapshot } from '../types.js';
+import type { Provider, OpenIdiom, Snapshot, SnapshotRequest } from '../types.js';
 export type Line = Record<string, unknown>;
 /** The part of the Open Idiom handle an assistant needs. */
 export type LinkedOpenIdiom = Pick<OpenIdiom, 'ask' | 'on' | 'policy' | 'pending' | 'history' | 'trail'> & {
     adapter: {
-        snapshot(): Promise<Snapshot>;
+        snapshot(request?: SnapshotRequest): Promise<Snapshot>;
     };
     bar?: {
         status(text: string): void;

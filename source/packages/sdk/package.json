@@ -1,6 +1,6 @@
 {
   "name": "openidiom",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "description": "Open Idiom SDK: show first, then explain. A voice-driven layer for any web app with a policy gate and an audit trail.",
   "license": "MIT",
   "type": "module",

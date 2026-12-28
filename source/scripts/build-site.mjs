@@ -1,8 +1,12 @@
-// Builds the landing page into apps/site/dist/:
-//   index.html   the page, with the policy, the demo trail and the schema written in at build time
-//   styles.css   minified
-//   site.js      the one script: the demo and the orbs, bundled and minified
-//   assets/      Figtree and its license
+// Builds the site's front pages into apps/site/dist/:
+//   index.html    the Home page (home.html), with its schema and icon written in
+//   home.css      its styles, minified
+//   home.js       its one script (home/main.js), bundled and minified
+//   classic.html  the earlier, longer landing page (index.html here), with the policy, the demo trail
+//                 and the schema written in at build time
+//   styles.css    the earlier page's styles, minified
+//   site.js       the earlier page's script: the demo and the orbs, bundled and minified
+//   assets/       the fonts, each with its license
 // Every URL in the output is relative and nothing is loaded from another host, so dist/ works from
 // file://, under any sub-path and inside a sandboxed frame. Run: node scripts/build-site.mjs
 import { build, transform } from 'esbuild';
@@ -16,13 +20,18 @@ const site = join(root, 'apps/site');
 const dist = join(site, 'dist');
 /** Fonts beside the styles, each with its license. An inline one also goes into the styles as data (see below). */
 const FONTS = [
-  { file: 'figtree-latin-wght-normal.woff2', license: 'figtree-LICENSE.txt', inline: true },
+  { file: 'dm-sans-latin-wght-normal.woff2', license: 'dm-sans-LICENSE.txt', inline: true },
   // Caveat for margin notes, cut to Basic Latin, quotes, dashes and arrows, without contextual alternates:
   // pyftsubset caveat-latin-600-normal.woff2 --unicodes="U+0020-007E,U+00A0,U+2013,U+2014,U+2018,U+2019,
   //   U+201C,U+201D,U+2026,U+2190-2193" --layout-features='kern,liga' --flavor=woff2
   // Only a note uses it, so it stays a file the browser fetches when the first note shows, and the
   // fallbacks in --hand stand in where a frame cannot fetch it.
   { file: 'caveat-latin-600-normal.woff2', license: 'caveat-LICENSE.txt', inline: false },
+];
+/** The Home page's fonts: DM Sans, the brand face, and DM Mono for labels and code. It also uses Caveat, above. */
+const HOME_FONTS = [
+  { file: 'dm-sans-latin-wght-normal.woff2', license: 'dm-sans-LICENSE.txt' },
+  { file: 'dm-mono-latin-500-normal.woff2', license: 'dm-mono-LICENSE.txt' },
 ];
 
 /** Bundles a module for Node and imports it, for the parts of the page that are written at build time. */
@@ -119,11 +128,40 @@ async function main() {
   }
   const left = html.match(/<!-- @[a-z0-9-]+ -->|"@favicon"/);
   if (left) throw new Error(`index.html still has ${left[0]}.`);
-  checkLocal(html);
-  await writeFile(join(dist, 'index.html'), html);
+  checkLocal(html, 'index.html');
+  await writeFile(join(dist, 'classic.html'), html);
+
+  // The Home page: its script, its styles with their fonts, and the page itself.
+  await build({
+    entryPoints: [join(site, 'home/main.js')],
+    outfile: join(dist, 'home.js'),
+    bundle: true,
+    format: 'iife',
+    platform: 'browser',
+    target: 'es2020',
+    minify: true,
+    legalComments: 'none',
+    sourcemap: false,
+    logLevel: 'warning',
+  });
+  const homeCss = await readFile(join(site, 'home.css'), 'utf8');
+  for (const font of HOME_FONTS) {
+    if (!homeCss.includes(`url("assets/${font.file}")`)) throw new Error(`home.css no longer uses ${font.file}`);
+    await copyFile(join(site, 'assets', font.file), join(dist, 'assets', font.file));
+    await copyFile(join(site, 'assets', font.license), join(dist, 'assets', font.license));
+  }
+  const homeMin = await transform(homeCss, { loader: 'css', minify: true, target: ['chrome100', 'safari15', 'firefox100'], legalComments: 'none' });
+  await writeFile(join(dist, 'home.css'), homeMin.code);
+  let home = await readFile(join(site, 'home.html'), 'utf8');
+  for (const mark of ['<!-- @schema -->', '"@favicon"']) {
+    if (!home.includes(mark)) throw new Error(`home.html has no ${mark}.`);
+    home = home.split(mark).join(parts[mark]);
+  }
+  checkLocal(home, 'home.html');
+  await writeFile(join(dist, 'index.html'), home);
 
   const sizes = await Promise.all(
-    ['index.html', 'styles.css', 'site.js', ...FONTS.map((f) => `assets/${f.file}`)].map(async (f) => {
+    ['index.html', 'home.css', 'home.js', 'classic.html', 'styles.css', 'site.js', ...[...FONTS, ...HOME_FONTS].map((f) => `assets/${f.file}`)].map(async (f) => {
       const buf = await readFile(join(dist, f));
       return `${f} ${(buf.length / 1024).toFixed(1)} KB (${(gzipSync(buf).length / 1024).toFixed(1)} KB gzip)`;
     }),
@@ -131,11 +169,12 @@ async function main() {
   console.log(`Built apps/site/dist in ${Date.now() - started} ms\n  ${sizes.join('\n  ')}`);
 }
 
-/** The one outside place the page links to. A link loads nothing until someone presses it. */
-const REPO_LINK = /<a href="https:\/\/github\.com\/dilipkj\/openidiom(?:\/[^"]*)?" target="_blank" rel="noopener">/g;
+/** The outside places the page links to: the repository and the author's contact page. A link loads nothing until someone presses it. */
+const REPO_LINK =
+  /<a href="https:\/\/(?:github\.com\/dilipkj\/openidiom(?:\/[^"]*)?|www\.linkedin\.com\/in\/dilipkj\/)" target="_blank" rel="noopener">/g;
 
-/** Nothing on the page may load from another host: every src and href is relative, a fragment or data. */
-function checkLocal(page) {
+/** Nothing on a page may load from another host: every src and href is relative, a fragment or data. */
+function checkLocal(page, name) {
   const html = page.replace(REPO_LINK, '<a>');
   const bad = [];
   for (const m of html.matchAll(/\s(?:src|href|action|poster|srcset)=("([^"]*)"|'([^']*)')/g)) {
@@ -143,7 +182,7 @@ function checkLocal(page) {
     if (!url || url.startsWith('#') || url.startsWith('data:')) continue;
     if (/^[a-z][a-z0-9+.-]*:/i.test(url) || url.startsWith('//') || url.startsWith('/')) bad.push(url);
   }
-  if (bad.length) throw new Error(`index.html points outside the page: ${bad.join(', ')}`);
+  if (bad.length) throw new Error(`${name} points outside the page: ${bad.join(', ')}`);
 }
 
 await stat(join(site, 'index.html'));

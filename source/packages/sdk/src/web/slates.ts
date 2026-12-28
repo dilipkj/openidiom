@@ -5,7 +5,7 @@
  *
  * The engine part (checking, changing, refreshing) is ../slates.ts and never touches the page.
  */
-import type { Policy, SentNote, Slate, SlateAction, SlateKind, SlateNote, Snapshot } from '../types';
+import type { Policy, SentNote, Slate, SlateAction, SlateKind, SlateNote, Snapshot, SnapshotRequest } from '../types';
 import { filterSnapshot, neverReadPages } from '../policy';
 import { SLATE_CAPS, SLATE_KIND_NAMES, answerNotes, changeSlate, makeSlate, notesToSend, outlineSlate, refreshSlate, reviveSlate, viewBlock, pagesOf } from '../slates';
 import type { SlateBlockView, SlateRefresh, SlateViewRow } from '../slates';
@@ -99,7 +99,7 @@ export interface DeskParts {
   app?: string;
   /** Writes a line in the trail. */
   trail(data: Record<string, unknown>): void;
-  theme(): { stops: ThemeStops; accent: string };
+  theme(): { stops: ThemeStops; pen: string; mark: string };
   /** Opens the ask box for a new view. */
   compose?(): void;
 }
@@ -157,7 +157,14 @@ export function createDesk(parts: DeskParts): Desk {
   const base = parts.adapter;
   const storeKey = `${parts.key}:slates`;
   const store: SlateStore = config.store ?? {
-    load: () => JSON.parse(parts.storage.get(storeKey) ?? '[]') as unknown[],
+    load: () => {
+      try {
+        return JSON.parse(parts.storage.get(storeKey) ?? '[]') as unknown[];
+      } catch {
+        // Nothing can be read from it, so there is nothing to lose.
+        return [];
+      }
+    },
     save: (slates) => parts.storage.set(storeKey, JSON.stringify(slates)),
   };
 
@@ -197,8 +204,25 @@ export function createDesk(parts: DeskParts): Desk {
     drawNav();
     for (const fn of [...listeners]) fn();
   };
+  let loading: Promise<void> | null = null;
+  /** The views kept earlier, put in front of the ones made since. One that failed is tried again the next time. */
+  const loadSaved = (): Promise<void> =>
+    (loading ??= Promise.resolve()
+      .then(() => store.load())
+      .then(
+        (list) => {
+          const have = new Set(saved.map((s) => s.id));
+          saved = [...(Array.isArray(list) ? list : []).map(reviveSlate).filter((s): s is Slate => !!s && !have.has(s.id)), ...saved];
+          if (!dead) tell();
+        },
+        (err: unknown) => {
+          loading = null;
+          throw err;
+        },
+      ));
   const persist = (): void => {
-    void Promise.resolve()
+    // A list without the older views would replace them in the store, so nothing is saved before they are here.
+    void loadSaved()
       .then(() => store.save(saved))
       .catch(() => parts.status('That view could not be saved. It stays open until you leave the page.'));
   };
@@ -220,12 +244,12 @@ export function createDesk(parts: DeskParts): Desk {
   /* ---- reading the page underneath ---- */
 
   /** The page is hidden while a slate is over it, and hidden text is not read. It is shown again only for the read, never on screen. */
-  async function snapshot(): Promise<Snapshot> {
+  async function snapshot(request?: SnapshotRequest): Promise<Snapshot> {
     const el = open ? mount : null;
     if (el) el.style.visibility = mountStyle;
     let reading: Promise<Snapshot>;
     try {
-      reading = base.snapshot();
+      reading = base.snapshot(request);
     } finally {
       if (el) el.style.visibility = 'hidden';
     }
@@ -295,7 +319,7 @@ export function createDesk(parts: DeskParts): Desk {
     const css = win.getComputedStyle(mount);
     const pad = (v: string, min: number): string => `${Math.max(min, parseFloat(v) || 0)}px`;
     const vars: Record<string, string> = {
-      ...lookVars(look), mark: parts.theme().stops[0], pen: parts.theme().accent,
+      ...lookVars(look), mark: parts.theme().mark, pen: parts.theme().pen,
       'pad-t': pad(css.paddingTop, 20), 'pad-r': pad(css.paddingRight, 16), 'pad-l': pad(css.paddingLeft, 16),
       max: css.maxWidth && css.maxWidth !== 'none' ? css.maxWidth : '1240px',
     };
@@ -769,6 +793,8 @@ export function createDesk(parts: DeskParts): Desk {
     tell();
   }
 
+  const rowCount = (blocks: { rows: unknown[] }[]): number => blocks.reduce((n, b) => n + b.rows.length, 0);
+
   async function showSlate(action: SlateAction, ask: string): Promise<void> {
     const snap = await readable();
     if (action.replies && open && sent?.slate === open.id) {
@@ -781,8 +807,18 @@ export function createDesk(parts: DeskParts): Desk {
     if (action.blocks) {
       undo = [];
       news = [];
-      const slate = makeSlate(action, snap, { id: newId(), ask, at: now() });
-      if (!slate.blocks.length) return;
+      const meta = { id: newId(), ask, at: now() };
+      const asked = rowCount(action.blocks);
+      let slate = makeSlate(action, snap, meta);
+      // The page may still be drawing, so its rows are not there to be read yet. They were when the view was checked.
+      for (let i = 0; i < 6 && rowCount(slate.blocks) < asked && !dead; i++) {
+        await new Promise((r) => win.setTimeout(r, 150));
+        const again = makeSlate(action, await readable(), meta);
+        if (rowCount(again.blocks) > rowCount(slate.blocks)) slate = again;
+      }
+      slate.blocks = slate.blocks.filter((b) => b.rows.length);
+      if (dead) return;
+      if (!slate.blocks.length) return parts.status('That view came out empty. Ask for it again.');
       draft = slate;
       put(slate);
     } else {
@@ -1025,12 +1061,12 @@ export function createDesk(parts: DeskParts): Desk {
     if (say) return { name: 'change slate layout', say };
     if (!open && draft && is('(?:go )?back to (?:my|the) (?:slate|view)|(?:open|show)(?: me)? my (?:last )?(?:slate|view)')) {
       const { title } = draft;
-      return (await show(draft.id)) ? { name: 'open slate', say: `Here is ${title}.` } : null;
+      return (await show(draft.id)) ? { name: 'open slate', say: `Here is \u201c${title}\u201d.` } : null;
     }
     const want = is('(?:open|show|go to|pull up)(?: me)?(?: my| the)? (.+?)(?: (?:slate|view))?');
     const hit = want ? saved.find((s) => same(s.title, want[1]!) || same(s.title, `${want[1]!} view`)) : undefined;
     // A page of the app with the same name wins.
-    if (hit && ![...names.values()].some((n) => same(n, hit.title)) && (await show(hit.id))) return { name: 'open slate', say: `Here is ${hit.title}.` };
+    if (hit && ![...names.values()].some((n) => same(n, hit.title)) && (await show(hit.id))) return { name: 'open slate', say: `Here is \u201c${hit.title}\u201d.` };
     return null;
   }
 
@@ -1077,15 +1113,7 @@ export function createDesk(parts: DeskParts): Desk {
     command,
   };
 
-  void Promise.resolve()
-    .then(() => store.load())
-    .then((list) => {
-      if (dead) return;
-      const ids = new Set(saved.map((s) => s.id));
-      saved = [...(Array.isArray(list) ? list : []).map(reviveSlate).filter((s): s is Slate => !!s && !ids.has(s.id)), ...saved];
-      tell();
-    })
-    .catch(() => undefined);
+  void loadSaved().catch(() => undefined);
 
   return {
     adapter,

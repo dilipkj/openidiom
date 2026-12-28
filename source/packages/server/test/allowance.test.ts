@@ -265,11 +265,17 @@ describe('the kill switch', () => {
 });
 
 describe('prices', () => {
-  it('prices Haiku, Sonnet and Opus per million tokens, and anything else like Opus', () => {
-    expect(costMicros('claude-haiku-5-5', { input: 1_000_000, output: 1_000_000 })).toBe(600_000);
+  it('prices Haiku, Sonnet and Opus per million tokens, and anything else like the dearest', () => {
+    expect(costMicros('claude-haiku-5-5', { input: 100_000, output: 100_000 })).toBe(60_000);
+    // A prompt over 100,000 tokens costs five times as much on this model.
+    expect(costMicros('claude-haiku-5-5', { input: 1_000_000, output: 1_000_000 })).toBe(3_000_000);
+    expect(priceOf('claude-sonnet-5-6')).toEqual({ input: 2, output: 10 });
+    expect(priceOf('claude-opus-5-6')).toEqual({ input: 4, output: 20 });
+    // Not a date behind a known name, so another model.
+    expect(priceOf('claude-opus-5-9')).toEqual({ input: 10, output: 50 });
     expect(costMicros('claude-sonnet-5-5', { input: 1_000_000, output: 1_000_000 })).toBe(12_000_000);
     expect(costMicros('claude-opus-5-5', { input: 1_000_000, output: 1_000_000 })).toBe(24_000_000);
-    expect(costMicros('some-other-model', { input: 1000, output: 100 })).toBe(6000);
+    expect(costMicros('some-other-model', { input: 1000, output: 100 })).toBe(15_000);
     expect(priceOf('claude-haiku-5-5-20261201')).toEqual({ input: 0.1, output: 0.5 });
     // A typical ask: 812 tokens in, 37 out on Haiku is 81.2 + 18.5 micro-dollars, rounded up.
     expect(costMicros('claude-haiku-5-5', { input: 812, output: 37 })).toBe(100);

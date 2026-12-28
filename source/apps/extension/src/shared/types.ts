@@ -3,7 +3,7 @@
  * The engine's own types live in packages/sdk/src/types.ts.
  */
 import type { Allowance, Finding, SavedView } from '../../../../packages/sdk/src/types';
-import type { MarkStyle } from '../../../../packages/sdk/src/web/marks';
+import type { InkId, MarkStyle } from '../../../../packages/sdk/src/web/marks';
 
 export type ModelKind = 'allowance' | 'anthropic' | 'openai' | 'gemini' | 'ondevice' | 'none';
 export type KeyProvider = 'anthropic' | 'openai' | 'gemini';
@@ -35,6 +35,8 @@ export interface Settings {
   theme: string;
   /** How an answer is marked on the page. */
   markStyle: MarkStyle;
+  /** The pen and highlighter the marks are drawn with. */
+  ink: InkId;
   /** Margin notes beside the marks. */
   notes: boolean;
   /** Origins (https://example.com) where Open Idiom appears without a click. Each also holds a host permission. */
@@ -56,8 +58,9 @@ export const DEFAULT_SETTINGS: Settings = {
   speak: true,
   voiceName: '',
   rate: 1,
-  theme: 'honey',
-  markStyle: 'highlight',
+  theme: 'cobalt',
+  markStyle: 'highlight-circle',
+  ink: 'honey',
   notes: true,
   alwaysAllow: [],
   chosen: false,

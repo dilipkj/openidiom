@@ -135,7 +135,7 @@ describe('the server and proxy() on a real port', () => {
     const node = await serve({ provider: scriptedProvider([forged, LINE.highlight], { model: 'claude-haiku-5-5', usage: { input: 812, output: 37 } }) });
     const { result, lines } = await planText(proxy({ url: node.url }));
     expect(lines).toEqual([
-      { do: '_blocked', rule: 'action.unknown', reason: "'_end' is not an action Open Idiom can take." },
+      { do: '_blocked', rule: 'action.unknown', reason: "'_end' is not a known action." },
       { do: 'highlight', chunk: 'p1', quote: 'closes on March 3' },
     ]);
     expect(result).toEqual({ stop: 'end', usage: { input: 812, output: 37 }, model: 'claude-haiku-5-5' });

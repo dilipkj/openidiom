@@ -498,10 +498,10 @@ var init_timeout = __esm({
 });
 
 // node_modules/@anthropic-ai/sdk/version.mjs
-var VERSION;
+var VERSION2;
 var init_version = __esm({
   "node_modules/@anthropic-ai/sdk/version.mjs"() {
-    VERSION = "1.22.0";
+    VERSION2 = "1.22.0";
   }
 });
 
@@ -558,7 +558,7 @@ var init_detect_platform = __esm({
       if (detectedPlatform === "deno") {
         return {
           "X-Stainless-Lang": "js",
-          "X-Stainless-Package-Version": VERSION,
+          "X-Stainless-Package-Version": VERSION2,
           "X-Stainless-OS": normalizePlatform(Deno.build.os),
           "X-Stainless-Arch": normalizeArch(Deno.build.arch),
           "X-Stainless-Runtime": "deno",
@@ -568,7 +568,7 @@ var init_detect_platform = __esm({
       if (typeof EdgeRuntime !== "undefined") {
         return {
           "X-Stainless-Lang": "js",
-          "X-Stainless-Package-Version": VERSION,
+          "X-Stainless-Package-Version": VERSION2,
           "X-Stainless-OS": "Unknown",
           "X-Stainless-Arch": `other:${EdgeRuntime}`,
           "X-Stainless-Runtime": "edge",
@@ -578,7 +578,7 @@ var init_detect_platform = __esm({
       if (detectedPlatform === "node") {
         return {
           "X-Stainless-Lang": "js",
-          "X-Stainless-Package-Version": VERSION,
+          "X-Stainless-Package-Version": VERSION2,
           "X-Stainless-OS": normalizePlatform(globalThis.process.platform ?? "unknown"),
           "X-Stainless-Arch": normalizeArch(globalThis.process.arch ?? "unknown"),
           "X-Stainless-Runtime": "node",
@@ -589,7 +589,7 @@ var init_detect_platform = __esm({
       if (browserInfo) {
         return {
           "X-Stainless-Lang": "js",
-          "X-Stainless-Package-Version": VERSION,
+          "X-Stainless-Package-Version": VERSION2,
           "X-Stainless-OS": "Unknown",
           "X-Stainless-Arch": "unknown",
           "X-Stainless-Runtime": `browser:${browserInfo.browser}`,
@@ -598,7 +598,7 @@ var init_detect_platform = __esm({
       }
       return {
         "X-Stainless-Lang": "js",
-        "X-Stainless-Package-Version": VERSION,
+        "X-Stainless-Package-Version": VERSION2,
         "X-Stainless-OS": "Unknown",
         "X-Stainless-Arch": "unknown",
         "X-Stainless-Runtime": "unknown",
@@ -829,10 +829,10 @@ var init_request_options = __esm({
 });
 
 // node_modules/@opentelemetry/api/dist/version.mjs
-var VERSION2;
+var VERSION3;
 var init_version2 = __esm({
   "node_modules/@opentelemetry/api/dist/version.mjs"() {
-    VERSION2 = "1.10.0";
+    VERSION3 = "1.10.0";
   }
 });
 
@@ -885,14 +885,14 @@ var init_semver = __esm({
   "node_modules/@opentelemetry/api/dist/internal/semver.mjs"() {
     init_version2();
     re = /^(\d+)\.(\d+)\.(\d+)(-(.+))?$/;
-    isCompatible = _makeCompatibilityCheck(VERSION2);
+    isCompatible = _makeCompatibilityCheck(VERSION3);
   }
 });
 
 // node_modules/@opentelemetry/api/dist/internal/global-utils.mjs
 function _makeGlobalApi() {
   return Object.defineProperty({}, "version", {
-    value: VERSION2,
+    value: VERSION3,
     enumerable: true,
     writable: false,
     configurable: false
@@ -907,12 +907,12 @@ function registerGlobal(type, instance, diag2, allowOverride = false) {
     return false;
   }
   if (api.version !== "1.10.0") {
-    const err = /* @__PURE__ */ new Error(`@opentelemetry/api: Registration of version v${api.version} for ${type} does not match previously registered API v${VERSION2}`);
+    const err = /* @__PURE__ */ new Error(`@opentelemetry/api: Registration of version v${api.version} for ${type} does not match previously registered API v${VERSION3}`);
     diag2.error(err.stack || err.message);
     return false;
   }
   api[type] = instance;
-  diag2.debug(`@opentelemetry/api: Registered a global for ${type} v${VERSION2}.`);
+  diag2.debug(`@opentelemetry/api: Registered a global for ${type} v${VERSION3}.`);
   return true;
 }
 function getGlobal(type) {
@@ -925,7 +925,7 @@ function getGlobal(type) {
   return api[type];
 }
 function unregisterGlobal(type, diag2) {
-  diag2.debug(`@opentelemetry/api: Unregistering a global for ${type} v${VERSION2}.`);
+  diag2.debug(`@opentelemetry/api: Unregistering a global for ${type} v${VERSION3}.`);
   const api = _global[GLOBAL_OPENTELEMETRY_API_KEY];
   if (api) delete api[type];
 }
@@ -934,7 +934,7 @@ var init_global_utils = __esm({
   "node_modules/@opentelemetry/api/dist/internal/global-utils.mjs"() {
     init_version2();
     init_semver();
-    major = VERSION2.split(".")[0];
+    major = VERSION3.split(".")[0];
     GLOBAL_OPENTELEMETRY_API_KEY = /* @__PURE__ */ Symbol.for(`opentelemetry.js.api.${major}`);
     _global = typeof globalThis === "object" ? globalThis : typeof self === "object" ? self : typeof window === "object" ? window : typeof global === "object" ? global : {};
   }
@@ -3530,13 +3530,13 @@ function setUsageSumAttributes(span, usage, complete) {
   const compactions = iterations.filter((each) => isObj(each) && each["type"] === "compaction");
   if (compactions.length > 0) {
     span.setAttribute(ATTR_ANTHROPIC_USAGE_COMPACTION_INPUT_TOKENS, compactions.reduce((sum, each) => sum + inputTokens(each), 0));
-    span.setAttribute(ATTR_ANTHROPIC_USAGE_COMPACTION_OUTPUT_TOKENS, compactions.reduce((sum, each) => sum + count3(each, "output_tokens"), 0));
+    span.setAttribute(ATTR_ANTHROPIC_USAGE_COMPACTION_OUTPUT_TOKENS, compactions.reduce((sum, each) => sum + count2(each, "output_tokens"), 0));
   }
 }
 function inputTokens(usage) {
-  return INPUT_TOKEN_COUNTS.reduce((sum, name) => sum + count3(usage, name), 0);
+  return INPUT_TOKEN_COUNTS.reduce((sum, name) => sum + count2(usage, name), 0);
 }
-function count3(usage, name) {
+function count2(usage, name) {
   const value = usage[name];
   return typeof value === "number" ? value : 0;
 }
@@ -6644,17 +6644,17 @@ var require_sha256 = __commonJS({
       exports2.HMAC = HMAC;
       function hash(data) {
         var h = new Hash().update(data);
-        var digest2 = h.digest();
+        var digest3 = h.digest();
         h.clean();
-        return digest2;
+        return digest3;
       }
       exports2.hash = hash;
       exports2["default"] = hash;
       function hmac(key, data) {
         var h = new HMAC(key).update(data);
-        var digest2 = h.digest();
+        var digest3 = h.digest();
         h.clean();
-        return digest2;
+        return digest3;
       }
       exports2.hmac = hmac;
       function fillBuffer(buffer2, hmac2, info, counter) {
@@ -9312,10 +9312,10 @@ async function setupSkills(ctx, signal) {
     try {
       const params = { skill_id: skill.skill_id };
       const version = await client.beta.skills.versions.retrieve(skill.version, params, { signal });
-      let dirname = path2.basename(version.name.trim());
-      if (dirname === "" || dirname === "." || dirname === "..")
-        dirname = skill.skill_id;
-      const dest = path2.resolve(skillsRoot, dirname);
+      let dirname2 = path2.basename(version.name.trim());
+      if (dirname2 === "" || dirname2 === "." || dirname2 === "..")
+        dirname2 = skill.skill_id;
+      const dest = path2.resolve(skillsRoot, dirname2);
       if (dest !== skillsRoot && !dest.startsWith(skillsRoot + path2.sep)) {
         log.warn("skill name escapes the skills dir; skipping", {
           component: "agent-tool-context",
@@ -9696,7 +9696,7 @@ async function openRegularFile(relPath, dest) {
   return handle;
 }
 async function hashFile(full) {
-  const digest2 = crypto2.createHash("sha256");
+  const digest3 = crypto2.createHash("sha256");
   const handle = await openRegularFile(path2.basename(full), full);
   const buf = new Uint8Array(1024 * 1024);
   try {
@@ -9704,12 +9704,12 @@ async function hashFile(full) {
       const { bytesRead } = await handle.read(buf, 0, buf.length);
       if (bytesRead === 0)
         break;
-      digest2.update(buf.subarray(0, bytesRead));
+      digest3.update(buf.subarray(0, bytesRead));
     }
   } finally {
     await handle.close();
   }
-  return digest2.digest("hex");
+  return digest3.digest("hex");
 }
 async function filenamesInDir(root, under, base) {
   if (!await requireDir(under, base))
@@ -11511,15 +11511,15 @@ async function runWalkGrep(pattern, root, signal) {
   const { done } = await grepSlots.next(signal ?? void 0);
   if (done)
     throw new ToolError("grep: aborted");
-  const hits = [];
+  const hits2 = [];
   let budget = GREP_OUTPUT_LIMIT;
   const push = (line3) => {
     budget -= line3.length + 1;
     if (budget < 0) {
-      hits.push(`[output truncated at ${GREP_OUTPUT_LIMIT} bytes]`);
+      hits2.push(`[output truncated at ${GREP_OUTPUT_LIMIT} bytes]`);
       return false;
     }
-    hits.push(line3);
+    hits2.push(line3);
     return true;
   };
   const stop2 = new AbortController();
@@ -11536,9 +11536,9 @@ async function runWalkGrep(pattern, root, signal) {
     if (signal?.aborted)
       throw new ToolError("grep: aborted");
     if (stop2.signal.aborted) {
-      if (hits.length === 0)
+      if (hits2.length === 0)
         throw new ToolError(`grep: timed out after ${GREP_TIMEOUT_MS / 1e3}s`);
-      hits.push(`[the search was cut short after ${GREP_TIMEOUT_MS} ms]`);
+      hits2.push(`[the search was cut short after ${GREP_TIMEOUT_MS} ms]`);
     }
   } finally {
     clearTimeout(timer);
@@ -11546,9 +11546,9 @@ async function runWalkGrep(pattern, root, signal) {
     stop2.abort();
     grepSlots.push();
   }
-  if (hits.length === 0)
+  if (hits2.length === 0)
     return "no matches";
-  return hits.join("\n");
+  return hits2.join("\n");
 }
 async function grepFile(file, match, push, signal) {
   const stream2 = fs.createReadStream(file, { encoding: "utf8" });
@@ -36664,7 +36664,7 @@ function oidcFederationProvider(config) {
         headers: {
           "Content-Type": "application/json",
           "anthropic-beta": `${OAUTH_API_BETA_HEADER},${FEDERATION_BETA_HEADER}`,
-          "User-Agent": config.userAgent || `anthropic-sdk-typescript/${VERSION} oidcFederationProvider`
+          "User-Agent": config.userAgent || `anthropic-sdk-typescript/${VERSION2} oidcFederationProvider`
         },
         body: JSON.stringify(body)
       });
@@ -36751,7 +36751,7 @@ function userOAuthProvider(config) {
         headers: {
           "Content-Type": "application/json",
           "anthropic-beta": OAUTH_API_BETA_HEADER,
-          "User-Agent": config.userAgent || `anthropic-sdk-typescript/${VERSION} userOAuthProvider`
+          "User-Agent": config.userAgent || `anthropic-sdk-typescript/${VERSION2} userOAuthProvider`
         },
         body: JSON.stringify(body)
       });
@@ -37182,7 +37182,7 @@ var init_client = __esm({
          * @internal
          */
         _instrumentationScope() {
-          return { version: VERSION };
+          return { version: VERSION2 };
         }
         /**
          * API Client for interfacing with the Anthropic API.
@@ -37208,8 +37208,8 @@ var init_client = __esm({
           _BaseAnthropic_openTelemetry.set(this, void 0);
           this._genAIProviderName = "anthropic";
           this._supportsMessageThreads = false;
-          const given = { apiKey, authToken, ...opts };
-          const passed = CREDENTIAL_OPTIONS.filter((name) => given[name] != null);
+          const given2 = { apiKey, authToken, ...opts };
+          const passed = CREDENTIAL_OPTIONS.filter((name) => given2[name] != null);
           if (passed.length > 1) {
             const list4 = (names) => names.map((name) => `\`${name}\``).join(", ");
             throw new TypeError(`Pass at most one of ${list4(CREDENTIAL_OPTIONS)}. Received ${list4(passed)}.`);
@@ -37219,7 +37219,7 @@ var init_client = __esm({
             apiKey: apiKey === void 0 ? readEnv("ANTHROPIC_API_KEY") : void 0,
             authToken: authToken === void 0 ? readEnv("ANTHROPIC_AUTH_TOKEN") : void 0
           };
-          const credential = passedName != null ? { type: passedName, value: given[passedName] } : env?.apiKey != null ? { type: "apiKey", value: env.apiKey } : env?.authToken != null ? { type: "authToken", value: env.authToken } : { type: "defaultChain" };
+          const credential = passedName != null ? { type: passedName, value: given2[passedName] } : env?.apiKey != null ? { type: "apiKey", value: env.apiKey } : env?.authToken != null ? { type: "authToken", value: env.authToken } : { type: "defaultChain" };
           const options = {
             apiKey: credential.type === "apiKey" ? credential.value : null,
             authToken: credential.type === "authToken" ? credential.value : null,
@@ -37535,7 +37535,7 @@ var init_client = __esm({
           return stringifyQuery(query);
         }
         getUserAgent() {
-          return `Anthropic/JS ${VERSION}`;
+          return `Anthropic/JS ${VERSION2}`;
         }
         makeStatusError(status, error, message, headers, options) {
           const body = error ?? {};
@@ -38220,268 +38220,156 @@ function withOldNames(env) {
 
 // packages/server/src/start.ts
 import { randomBytes, timingSafeEqual } from "node:crypto";
-import { chmod, mkdir, readFile as readFile2, stat as stat2, writeFile } from "node:fs/promises";
+import { chmod as chmod2, mkdir as mkdir2, readFile as readFile3, stat as stat2, writeFile as writeFile2 } from "node:fs/promises";
 import { join as join2, resolve as resolve2 } from "node:path";
 
-// packages/server/src/allowance.ts
-var TOKEN_PREFIX = "openidiom1";
-var INSTALL_ID = /^[A-Za-z0-9_-]{16,64}$/;
-var PRICES = {
-  "claude-haiku-5-5": { input: 0.1, output: 0.5 },
-  "claude-sonnet-5-5": { input: 2, output: 10 },
-  "claude-opus-5-5": { input: 4, output: 20 }
-};
-var OTHER_PRICE = { input: 4, output: 20 };
-function priceOf(model) {
-  const id2 = String(model ?? "").trim().toLowerCase();
-  for (const [known, price] of Object.entries(PRICES)) {
-    if (id2 === known || id2.startsWith(`${known}-`)) return price;
-  }
-  return OTHER_PRICE;
+// packages/server/src/admin-page.ts
+var ADMIN_PAGE = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Idiom activity</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F3F4F6,#111318);--card:light-dark(#fff,#1A1D24);--ink:light-dark(#14161F,#F1F2F5);--mut:light-dark(#555B6B,#A3A9B8);--line:light-dark(#DDE0E6,#2C313C);--acc:light-dark(#2846C6,#95B1FF);--bad:light-dark(#A32018,#FF9C92);--good:light-dark(#17663A,#7FD6A2)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:960px;margin:0 auto;padding:40px 20px 64px}
+h1{margin:0;font-size:28px;line-height:1.2;letter-spacing:-.02em}
+h2{margin:40px 0 12px;font-size:18px}
+p{margin:6px 0 0;color:var(--mut);max-width:62ch}
+form{max-width:380px;margin-top:24px}
+label{display:block;font-weight:600;margin-bottom:6px}
+input{width:100%;height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:inherit;font:inherit}
+button{height:44px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:inherit;font:inherit;font-weight:600;cursor:pointer}
+form button{margin-top:12px;background:var(--ink);border-color:var(--ink);color:var(--bg)}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:28px 0 14px}
+.tabs b{font-variant-numeric:tabular-nums;font-weight:600;opacity:.75;margin-left:4px}
+.list{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;padding:14px 18px;border-top:1px solid var(--line)}
+.list li:first-child{border-top:0}
+.q{font-weight:600;overflow-wrap:anywhere}
+.o{font-weight:600;font-size:14px;white-space:nowrap}
+.o.unanswered,.o.error{color:var(--bad)}
+.o.changed{color:var(--good)}
+.d{grid-column:1/-1;font-size:14px;color:var(--mut);overflow-wrap:anywhere}
+.none{padding:28px 18px;background:var(--card);border:1px solid var(--line);border-radius:14px;margin:0;max-width:none}
+dl{margin:0;display:grid;grid-template-columns:minmax(120px,220px) minmax(0,1fr);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 18px}
+dt,dd{margin:0;padding:10px 0}
+dt{color:var(--mut)}
+dd{overflow-wrap:anywhere}
+.err{color:var(--bad)}
+@media (max-width:520px){main{padding-top:24px}.list li{grid-template-columns:minmax(0,1fr)}.o{white-space:normal}dl{grid-template-columns:minmax(0,1fr)}dt{padding-bottom:0}dd{padding-top:0}}
+</style>
+</head>
+<body>
+<main>
+<div class="top"><div><h1>Open Idiom activity</h1><p id="about">What people asked in your app, and how it ended.</p></div><button id="again" type="button" hidden>Refresh</button></div>
+<form id="gate"><label for="pass">Admin password</label><input id="pass" type="password" autocomplete="current-password" required><button>Open</button></form>
+<p id="note" class="err" role="alert"></p>
+<div id="shown" hidden>
+<div class="tabs" id="tabs"></div>
+<ul class="list" id="list"></ul>
+<p class="none" id="none"></p>
+<h2>Settings in force</h2>
+<dl id="set"></dl>
+<p>These come from the server's settings and its policy file. Change them there and restart. An app can also have rules of its own.</p>
+</div>
+</main>
+<template id="t-tab"><button type="button"><span></span><b></b></button></template>
+<template id="t-row"><li><span class="q"></span><span class="o"></span><span class="d"></span></li></template>
+<template id="t-set"><dt></dt><dd></dd></template>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const copy = (id) => $(id).content.cloneNode(true);
+const NAMES = { answered: 'Answered', changed: 'Approved and done', declined: 'Declined', blocked: 'Blocked by a rule', unanswered: 'No answer', waiting: 'Left waiting', opened: 'Opened a page', handed: 'Passed to your assistant', error: 'Something broke', unfinished: 'Not finished' };
+const TABS = [
+  ['All', () => true, 'Nothing yet. Ask something in your app, then press Refresh.'],
+  ['No answer', (a) => a.outcome === 'unanswered' || a.outcome === 'error', 'Every ask found something.'],
+  ['Approvals', (a) => ['changed', 'declined', 'waiting'].includes(a.outcome), 'No one has been asked to approve anything yet.'],
+  ['Blocked', (a) => a.outcome === 'blocked', 'No rule has stopped an ask.'],
+];
+let pass = '';
+let data = null;
+let tab = 0;
+try { pass = sessionStorage.getItem('openidiom-admin') || ''; } catch {}
+
+function draw() {
+  $('tabs').replaceChildren(...TABS.map(([name, fits], i) => {
+    const b = copy('t-tab').firstElementChild;
+    b.children[0].textContent = name;
+    b.children[1].textContent = data.asks.filter(fits).length;
+    b.setAttribute('aria-pressed', String(i === tab));
+    b.onclick = () => { tab = i; draw(); $('tabs').children[i].focus(); };
+    return b;
+  }));
+  const asks = data.asks.filter(TABS[tab][1]);
+  $('list').hidden = !asks.length;
+  $('none').hidden = asks.length > 0;
+  $('none').textContent = TABS[tab][2];
+  $('list').replaceChildren(...asks.map((a) => {
+    const li = copy('t-row').firstElementChild;
+    const [q, o, d] = li.children;
+    q.textContent = a.text || (a.about ? 'A change in the app' : 'Words not kept');
+    o.textContent = NAMES[a.outcome] || a.outcome;
+    o.classList.add(a.outcome);
+    d.textContent = [new Date(a.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }), a.page && 'on ' + a.page, a.about && 'control: ' + a.about, a.rule && 'rule: ' + a.rule, a.ms != null && (a.ms / 1000).toFixed(1) + ' s'].filter(Boolean).join(' \\u00b7 ');
+    return li;
+  }));
+  $('set').replaceChildren(...Object.entries(data.settings).flatMap(([k, v]) => {
+    const row = copy('t-set');
+    row.children[0].textContent = k;
+    row.children[1].textContent = Array.isArray(v) ? v.join(', ') || 'None' : String(v);
+    return [...row.children];
+  }));
+  $('about').textContent = 'What people asked in your app in the last ' + (data.days === 1 ? 'day' : data.days + ' days') + ', and how it ended. It does not say who asked.';
 }
-function costMicros(model, usage) {
-  const price = priceOf(model);
-  const raw = Math.max(0, usage.input ?? 0) * price.input + Math.max(0, usage.output ?? 0) * price.output;
-  return Math.ceil(Number(raw.toFixed(6)));
-}
-var LINES_PER_ASK = 3;
-var encoder = new TextEncoder();
-function base64url(bytes) {
-  let binary = "";
-  for (const byte of new Uint8Array(bytes)) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-function fromBase64url(text3) {
-  if (!/^[A-Za-z0-9_-]{16,128}$/.test(text3)) return null;
+async function load() {
+  $('note').textContent = '';
   try {
-    const binary = atob(text3.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - text3.length % 4) % 4));
-    return Uint8Array.from(binary, (c) => c.charCodeAt(0));
-  } catch {
-    return null;
+    const res = await fetch('v1/admin', { headers: { authorization: 'Bearer ' + encodeURIComponent(pass) }, cache: 'no-store' });
+    const body = await res.json();
+    if (!res.ok) throw Object.assign(new Error(body.message), { status: res.status });
+    data = body;
+    try { sessionStorage.setItem('openidiom-admin', pass); } catch {}
+    draw();
+  } catch (err) {
+    if (err.status === 401) { pass = ''; data = null; try { sessionStorage.removeItem('openidiom-admin'); } catch {} }
+    $('note').textContent = err.status ? err.message : 'The server could not be reached.';
   }
+  $('gate').hidden = !!data;
+  $('shown').hidden = !data;
+  $('again').hidden = !data;
+  if (!data) $('pass').focus();
 }
-function hmacKey(secret) {
-  return globalThis.crypto.subtle.importKey("raw", secret, { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+$('gate').addEventListener('submit', (e) => { e.preventDefault(); pass = $('pass').value; $('pass').value = ''; void load(); });
+$('again').addEventListener('click', () => void load());
+if (pass) void load();
 }
-function count(value, fallback) {
-  return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : fallback;
-}
-function isInstallToken(token) {
-  return token.startsWith(`${TOKEN_PREFIX}.`);
-}
-function createAllowance(opts) {
-  const secret = typeof opts.secret === "string" ? encoder.encode(opts.secret) : new Uint8Array(opts.secret);
-  if (!secret || secret.byteLength < 16) throw new Error("The allowance secret must be at least 16 bytes.");
-  const now = opts.now ?? (() => /* @__PURE__ */ new Date());
-  const store = opts.store;
-  const perInstall = Math.floor(count(opts.perInstall, 20));
-  const perIp = Math.floor(count(opts.perIp, 60));
-  const usdPerDay = count(opts.usdPerDay, 5);
-  const capMicros = Math.round(usdPerDay * 1e6);
-  const signing = hmacKey(secret);
-  let salt = null;
-  let lastDay = "";
-  const dayOf = (date) => date.toISOString().slice(0, 10);
-  const resetOf = (date) => new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + 1)).toISOString();
-  async function today() {
-    const day = dayOf(now());
-    if (day !== lastDay) {
-      lastDay = day;
-      await store.keepOnly(`${day}:`);
-    }
-    return day;
-  }
-  async function ipKey(day, ip) {
-    if (!salt || salt.day !== day) {
-      salt = { day, key: hmacKey(globalThis.crypto.getRandomValues(new Uint8Array(32))) };
-    }
-    const mac = await globalThis.crypto.subtle.sign("HMAC", await salt.key, encoder.encode(ip || "unknown"));
-    return base64url(mac).slice(0, 22);
-  }
-  const keys = (day, install, ip) => ({
-    install: `${day}:install:${install}`,
-    ip: `${day}:ip:${ip}`,
-    usd: `${day}:usd`
-  });
-  return {
-    enabled: opts.enabled !== false,
-    perInstall,
-    perIp,
-    usdPerDay,
-    async register(install) {
-      if (typeof install !== "string" || !INSTALL_ID.test(install)) return null;
-      const body = `${TOKEN_PREFIX}.${install}`;
-      const mac = await globalThis.crypto.subtle.sign("HMAC", await signing, encoder.encode(body));
-      return `${body}.${base64url(mac)}`;
-    },
-    async verify(token) {
-      if (typeof token !== "string") return null;
-      const parts = token.split(".");
-      if (parts.length !== 3 || parts[0] !== TOKEN_PREFIX || !INSTALL_ID.test(parts[1])) return null;
-      const mac = fromBase64url(parts[2]);
-      if (!mac) return null;
-      const ok = await globalThis.crypto.subtle.verify("HMAC", await signing, mac, encoder.encode(`${parts[0]}.${parts[1]}`));
-      return ok ? parts[1] : null;
-    },
-    async admit(install, ip) {
-      const day = await today();
-      const reset = resetOf(now());
-      const key = keys(day, install, await ipKey(day, ip));
-      const full = (scope) => ({ ok: false, scope, remaining: 0, limit: perInstall, reset });
-      if (await store.get(key.usd) >= capMicros) return full("service");
-      const asks = await store.add(key.install, 1);
-      if (asks > perInstall) {
-        await store.add(key.install, -1);
-        return full("install");
-      }
-      const fromIp = await store.add(key.ip, 1);
-      if (fromIp > perIp) {
-        await store.add(key.ip, -1);
-        await store.add(key.install, -1);
-        return full("ip");
-      }
-      return { ok: true, remaining: Math.max(0, Math.min(perInstall - asks, perIp - fromIp)), limit: perInstall, reset };
-    },
-    async refund(install, ip) {
-      const day = await today();
-      const key = keys(day, install, await ipKey(day, ip));
-      for (const k of [key.install, key.ip]) if (await store.get(k) > 0) await store.add(k, -1);
-    },
-    async peek(install, ip) {
-      const day = await today();
-      const reset = resetOf(now());
-      const key = keys(day, install, await ipKey(day, ip));
-      if (await store.get(key.usd) >= capMicros) return { remaining: 0, limit: perInstall, reset };
-      const asks = await store.get(key.install);
-      const fromIp = await store.get(key.ip);
-      return { remaining: Math.max(0, Math.min(perInstall - asks, perIp - fromIp)), limit: perInstall, reset };
-    },
-    async admitLine(install, ip, usdCap) {
-      const day = await today();
-      if (await store.get(`${day}:voice-usd`) >= Math.round(usdCap * 1e6)) return false;
-      const mine = `${day}:line:${install}`;
-      const network = `${day}:line-ip:${await ipKey(day, ip)}`;
-      if (await store.add(mine, 1) > perInstall * LINES_PER_ASK) {
-        await store.add(mine, -1);
-        return false;
-      }
-      if (await store.add(network, 1) > perIp * LINES_PER_ASK) {
-        await store.add(network, -1);
-        await store.add(mine, -1);
-        return false;
-      }
-      return true;
-    },
-    async chargeLine(micros) {
-      if (micros > 0) await store.add(`${await today()}:voice-usd`, Math.ceil(micros));
-    },
-    async charge(micros) {
-      if (!(micros > 0)) return;
-      await store.add(`${await today()}:usd`, Math.ceil(micros));
-    },
-    reset() {
-      return resetOf(now());
-    }
-  };
-}
+</script>
+</body>
+</html>
+`;
 
-// packages/server/src/relay.ts
-function createRelay(opts = {}) {
-  const max = opts.maxScreens ?? 500;
-  const answerMs = opts.answerMs ?? 4e4;
-  const connectMs = opts.connectMs ?? 5e3;
-  const pingMs = opts.pingMs ?? 2e4;
-  const screens = /* @__PURE__ */ new Map();
-  const arrivals = /* @__PURE__ */ new Map();
-  const calls = /* @__PURE__ */ new Map();
-  const encoder2 = new TextEncoder();
-  function arrival(id2) {
-    const here = screens.get(id2);
-    if (here) return Promise.resolve(here);
-    return new Promise((resolve3) => {
-      const waiting = arrivals.get(id2) ?? /* @__PURE__ */ new Set();
-      arrivals.set(id2, waiting);
-      const finish = () => {
-        clearTimeout(timer);
-        waiting.delete(finish);
-        if (!waiting.size) arrivals.delete(id2);
-        resolve3(screens.get(id2));
-      };
-      const timer = setTimeout(finish, connectMs);
-      waiting.add(finish);
-    });
-  }
-  return {
-    connect(id2, signal) {
-      if (!screens.has(id2) && screens.size >= max) return null;
-      screens.get(id2)?.close();
-      let end = () => void 0;
-      return new ReadableStream({
-        start(controller) {
-          let open = true;
-          const send = (text3) => {
-            if (!open) return;
-            try {
-              controller.enqueue(encoder2.encode(text3));
-            } catch {
-              end();
-            }
-          };
-          const ping = setInterval(() => send(": still here\n\n"), pingMs);
-          const screen = { send, close: () => end() };
-          end = () => {
-            if (!open) return;
-            open = false;
-            clearInterval(ping);
-            signal?.removeEventListener("abort", end);
-            if (screens.get(id2) === screen) screens.delete(id2);
-            try {
-              controller.close();
-            } catch {
-            }
-          };
-          if (signal?.aborted) return end();
-          signal?.addEventListener("abort", end, { once: true });
-          screens.set(id2, screen);
-          send(": open\n\n");
-          for (const arrived of [...arrivals.get(id2) ?? []]) arrived();
-        },
-        cancel() {
-          end();
-        }
-      });
-    },
-    answer(id2, call, text3) {
-      const waiting = calls.get(call);
-      if (!waiting || waiting.screen !== id2) return false;
-      waiting.done({ ok: true, text: text3 });
-      return true;
-    },
-    async deliver(id2, message) {
-      const screen = await arrival(id2);
-      if (!screen) return { ok: false, why: "closed" };
-      const call = crypto.randomUUID();
-      return new Promise((resolve3) => {
-        const done = (a) => {
-          clearTimeout(timer);
-          calls.delete(call);
-          resolve3(a);
-        };
-        const timer = setTimeout(() => done({ ok: false, why: "timeout" }), answerMs);
-        calls.set(call, { screen: id2, done });
-        screen.send(`data: ${JSON.stringify({ call, ...message })}
-
-`);
-      });
-    },
-    get size() {
-      return screens.size;
-    },
-    close() {
-      for (const screen of [...screens.values()]) screen.close();
-      for (const call of [...calls.values()]) call.done({ ok: false, why: "closed" });
-    }
-  };
+// packages/server/src/reply.ts
+function json(status, body, headers) {
+  const out = new Headers(headers);
+  out.set("content-type", "application/json; charset=utf-8");
+  out.set("cache-control", "no-store");
+  return new Response(JSON.stringify(body), { status, headers: out });
+}
+var failure = (status, error, message, headers) => json(status, { error, message }, headers);
+function bearer(req) {
+  const match = /^Bearer\s+(\S+)\s*$/i.exec(req.headers.get("authorization") ?? "");
+  return match ? match[1] : null;
+}
+function isJson(req) {
+  return /^application\/(?:[\w.+-]+\+)?json\b/i.test(req.headers.get("content-type") ?? "");
 }
 
 // packages/sdk/src/text.ts
@@ -38643,7 +38531,7 @@ function locateQuote(text3, quote, hints = {}) {
   if (!ranges.length) return { range: null, miss: "not_found", count: 0 };
   if (ranges.length === 1) return { range: ranges[0], loose };
   const hinted = [
-    ...(hints.near ?? []).map((words2) => words2 ? findQuotes(text3, words2).ranges : []),
+    ...(hints.near ?? []).map((words3) => words3 ? findQuotes(text3, words3).ranges : []),
     hints.marked ?? []
   ];
   for (const at of hinted) {
@@ -38656,20 +38544,20 @@ function locateQuote(text3, quote, hints = {}) {
   return { range: null, miss: "ambiguous", count: ranges.length };
 }
 function closestText(text3, quote) {
-  const words2 = [...(typeof text3 === "string" ? text3 : "").matchAll(/\S+/g)].map((m) => ({ at: m.index, end: m.index + m[0].length, key: looseMap(m[0]).norm }));
+  const words3 = [...(typeof text3 === "string" ? text3 : "").matchAll(/\S+/g)].map((m) => ({ at: m.index, end: m.index + m[0].length, key: looseMap(m[0]).norm }));
   const want = splitWords(quote).slice(0, 40).map((w) => looseMap(w).norm).filter(Boolean);
-  if (!words2.length || !want.length) return null;
-  const size = Math.min(words2.length, Math.max(3, want.length));
+  if (!words3.length || !want.length) return null;
+  const size = Math.min(words3.length, Math.max(3, want.length));
   let best = 0;
   let from = 0;
-  for (let i = 0; i + size <= words2.length; i++) {
+  for (let i = 0; i + size <= words3.length; i++) {
     const left = [...want];
     let score = 0;
     for (let k = i; k < i + size; k++) {
-      const hit = left.indexOf(words2[k].key);
+      const hit = left.indexOf(words3[k].key);
       if (hit < 0) continue;
       left.splice(hit, 1);
-      score += words2[k].key.length > 3 || DIGIT.test(words2[k].key) ? 1 : 0.4;
+      score += words3[k].key.length > 3 || DIGIT.test(words3[k].key) ? 1 : 0.4;
     }
     if (score > best) {
       best = score;
@@ -38677,8 +38565,8 @@ function closestText(text3, quote) {
     }
   }
   if (best < want.length / 3) return null;
-  const a = words2[Math.max(0, from - 2)].at;
-  const b = words2[Math.min(words2.length - 1, from + size + 1)].end;
+  const a = words3[Math.max(0, from - 2)].at;
+  const b = words3[Math.min(words3.length - 1, from + size + 1)].end;
   return clip(text3.slice(a, b), 300);
 }
 function passageKey(id2) {
@@ -38716,11 +38604,11 @@ function startsWord(haystack, word2) {
     from = i + 1;
   }
 }
-function scorePassage(passage2, words2, currentPage2) {
+function scorePassage(passage2, words3, currentPage2) {
   const heading2 = typeof passage2.heading === "string" ? passage2.heading.toLowerCase() : "";
   const text3 = typeof passage2.text === "string" ? passage2.text.toLowerCase() : "";
   let score = 0;
-  for (const word2 of words2) {
+  for (const word2 of words3) {
     if (startsWord(heading2, word2)) score += 3;
     else if (startsWord(text3, word2)) score += 1;
   }
@@ -38729,8 +38617,8 @@ function scorePassage(passage2, words2, currentPage2) {
   return score;
 }
 function rankPassages(passages, ask, currentPage2) {
-  const words2 = keywords(ask);
-  return (Array.isArray(passages) ? passages : []).filter((passage2) => typeof passage2 === "object" && passage2 !== null).map((passage2) => ({ passage: passage2, score: scorePassage(passage2, words2, currentPage2) })).sort((a, b) => b.score - a.score);
+  const words3 = keywords(ask);
+  return (Array.isArray(passages) ? passages : []).filter((passage2) => typeof passage2 === "object" && passage2 !== null).map((passage2) => ({ passage: passage2, score: scorePassage(passage2, words3, currentPage2) })).sort((a, b) => b.score - a.score);
 }
 function splitWords(s) {
   return (typeof s === "string" ? s : "").split(/\s+/).filter(Boolean);
@@ -38764,26 +38652,26 @@ function endsSentence(word2) {
 }
 var JOINS = /* @__PURE__ */ new Set(["on", "in", "at", "for", "with", "from", "by", "to", "through", "during", "and", "as", "over", "under", "per", "via", "which", "who", "where"]);
 var TURNS = /* @__PURE__ */ new Set(["if", "unless", "until", "when", "before", "after", "without", "except", "only", "but", "not", "no", "never", "or", "than", "between"]);
-function phraseStart(words2, limit3) {
+function phraseStart(words3, limit3) {
   const bare = (w) => w.toLowerCase().replace(/[^\p{L}]+/gu, "");
-  if (JOINS.has(bare(words2[limit3])) || /[,;:]$/.test(words2[limit3 - 1])) return 0;
+  if (JOINS.has(bare(words3[limit3])) || /[,;:]$/.test(words3[limit3 - 1])) return 0;
   for (let i = limit3 - 1; i > limit3 / 2; i--) {
-    if (TURNS.has(bare(words2[i]))) return 0;
-    if (JOINS.has(bare(words2[i]))) return JOINS.has(bare(words2[i - 1])) ? i - 1 : i;
-    if (/[,;:]$/.test(words2[i - 1])) return i;
+    if (TURNS.has(bare(words3[i]))) return 0;
+    if (JOINS.has(bare(words3[i]))) return JOINS.has(bare(words3[i - 1])) ? i - 1 : i;
+    if (/[,;:]$/.test(words3[i - 1])) return i;
   }
   return 0;
 }
 function clampWords(s, max) {
-  const words2 = splitWords(s);
+  const words3 = splitWords(s);
   const limit3 = Number.isFinite(max) ? Math.max(0, Math.floor(max)) : 0;
-  if (words2.length <= limit3) return { text: words2.join(" "), trimmed: false };
-  const head = words2.slice(0, limit3);
+  if (words3.length <= limit3) return { text: words3.join(" "), trimmed: false };
+  const head = words3.slice(0, limit3);
   for (let i = head.length - 1; i >= 0; i--) {
     if (endsSentence(head[i])) return { text: head.slice(0, i + 1).join(" "), trimmed: true };
   }
-  const from = phraseStart(words2, limit3);
-  const cut = (from ? words2.slice(0, from) : head).join(" ").replace(/[\s,;:\u2026([{'"-]+$/, "");
+  const from = phraseStart(words3, limit3);
+  const cut = (from ? words3.slice(0, from) : head).join(" ").replace(/[\s,;:\u2026([{'"-]+$/, "");
   if (!cut) return { text: "", trimmed: true };
   return { text: /[.!?]$/.test(cut) ? cut : `${cut}.`, trimmed: true };
 }
@@ -38843,6 +38731,7 @@ function globMatch(pattern, value) {
 }
 
 // packages/sdk/src/types.ts
+var VERSION = "0.1.2";
 var VERBS = ["go", "fill", "press", "highlight", "say", "finding", "ink", "view"];
 var VIEW_KINDS = ["table", "timeline", "steps", "checklist", "numbers", "bars", "cards"];
 var SLATE_KINDS = ["table", "timeline", "cards", "numbers", "bars", "list"];
@@ -38850,6 +38739,8 @@ var ProviderError = class extends Error {
   code;
   status;
   allowance;
+  /** The message is the server's own sentence, written for the person. */
+  fromServer;
   constructor(code, message, extra) {
     super(message);
     this.name = "ProviderError";
@@ -39680,6 +39571,7 @@ function readState(policy, id2, url) {
   if (anyGlob(strings(policy, "never_read"), candidates)) return "never";
   return anyGlob(strings(policy, "may_read"), candidates) ? "read" : "blind";
 }
+var INSIDE = ["in", "inside", "under"].flatMap((w) => [w, `${w} the`, `${w} my`, `${w} our`]);
 function filterSnapshot(policy, snap) {
   const withheld = { pages: 0, passages: 0, controls: 0 };
   const withheldControls = [];
@@ -39865,7 +39757,7 @@ function navVerdict(policy, target, fromUrl) {
   const navigation = isRecord(policy) && isRecord(policy.navigation) ? policy.navigation : {};
   const sameOrigin = navigation.same_origin !== false;
   if (/^\s*(?:javascript|vbscript):/i.test(raw)) {
-    return { verdict: "block", rule: "nav.never", reason: `Opening ${label2} would run a script, which Open Idiom never does.` };
+    return { verdict: "block", rule: "nav.never", reason: `Opening ${label2} would run a script, which is never allowed.` };
   }
   if (sameOrigin && raw && from) {
     const opaque = !abs || abs.origin === "null" || from.origin === "null";
@@ -39942,6 +39834,14 @@ var NUMBER = "\\d[\\d,]*(?:\\.\\d+)?%?";
 var DATE_ONLY = new RegExp(`^${DATE}$`, "i");
 var MONEY_ONLY = new RegExp(`^${MONEY}$`, "i");
 var NUMBER_ONLY = new RegExp(`^${NUMBER}$`);
+function parseAmount(text3) {
+  const s = String(text3 ?? "").trim();
+  if (!MONEY_ONLY.test(s) && !NUMBER_ONLY.test(s)) return null;
+  const scale = /([KMB])$/i.exec(s)?.[1]?.toUpperCase();
+  const value = Number(s.replace(/[^\d.]/g, "")) * (scale === "K" ? 1e3 : scale === "M" ? 1e6 : scale === "B" ? 1e9 : 1);
+  if (!Number.isFinite(value)) return null;
+  return { value, symbol: s.endsWith("%") ? "%" : /^[^\d]/.test(s) ? s[0] : "", rounded: !!scale };
+}
 var alnum = (ch) => ch !== void 0 && /[\p{L}\p{N}]/u.test(ch);
 function findWhole(text3, cell) {
   const q = normMap(cell).norm.trim();
@@ -39984,8 +39884,8 @@ function passagesOf(snapshot2) {
 }
 function sourcesOf(raw, passages) {
   const out = [];
-  const given = [own(raw, "chunk"), own(raw, "chunks"), own(raw, "more")].flatMap((v) => typeof v === "string" ? v.split(/[,;\s]+/) : list(v));
-  for (const id2 of given) {
+  const given2 = [own(raw, "chunk"), own(raw, "chunks"), own(raw, "more")].flatMap((v) => typeof v === "string" ? v.split(/[,;\s]+/) : list(v));
+  for (const id2 of given2) {
     const p = passages.get(passageKey(id2));
     if (p && !out.includes(p) && out.length < SLATE_CAPS.sources) out.push(p);
   }
@@ -40021,9 +39921,9 @@ function checkRows(rawRows, columns, passages, loss) {
       loss.rows++;
       continue;
     }
-    const given = list(own(raw, "cells"));
+    const given2 = list(own(raw, "cells"));
     const cells = columns.map((name, i) => {
-      const cell = checkCell(word(given.length ? given[i] : own(raw, name), SLATE_CAPS.cell), sources);
+      const cell = checkCell(word(given2.length ? given2[i] : own(raw, name), SLATE_CAPS.cell), sources);
       if (cell === null) loss.figures++;
       return cell ?? "";
     });
@@ -40331,6 +40231,13 @@ function chooseWithinBudget(passages, texts2, input, budget, hop) {
   }
   return keep;
 }
+function chooseControls(controls, ask, page2, pointed) {
+  if (controls.length <= MAX_CONTROLS) return controls;
+  const words3 = keywords(ask);
+  const rank = (c) => (c.id === pointed ? 1e3 : 0) + 2 * hits([c.id.replace(/[-_]/g, " "), c.label, c.about, ...c.options ?? []].join(" "), words3) + (c.page === page2 ? 1 : 0);
+  const kept = new Set(controls.map((c, i) => ({ c, i, score: rank(c) })).sort((a, b) => b.score - a.score || a.i - b.i).slice(0, MAX_CONTROLS).map((r) => r.c));
+  return controls.filter((c) => kept.has(c));
+}
 function retryLines(misses, passages, sent) {
   const seen = passages.filter((p) => sent.has(p.id));
   const out = ["You have already answered this and your answer was spoken. The app could not place these highlight lines, so nothing is marked:"];
@@ -40418,7 +40325,7 @@ ${lines.join("\n")}
   if (blind.length) {
     user.push(
       "",
-      'You can see the text of the loaded pages only. If the answer is probably on a page marked "Not loaded", reply with exactly ' + (can("say") ? 'two lines: a go line for that page and one short say line such as {"do":"say","text":"Opening deals."}' : "one line: a go line for that page.") + " You will be asked again once it is open, and you point at the answer then."
+      'You can already see the text of every page that is not marked "Not loaded". When the answer is there, give the whole answer now, also when it is on another page than the one on screen. Never reply with only a go line and a line such as "Opening deals." for a page you can see. Only if the answer is probably on a page marked "Not loaded", reply with exactly ' + (can("say") ? 'two lines: a go line for that page and one short say line such as {"do":"say","text":"Opening deals."}' : "one line: a go line for that page.") + " You will be asked again once it is open, and you point at the answer then."
     );
   }
   if (hop > 0) {
@@ -40427,11 +40334,16 @@ ${lines.join("\n")}
       "You have just been taken to this page to answer this ask. Point at the answer here. If this page does not answer it, say so."
     );
   }
+  let controlsLeftOut = 0;
   if (act) {
-    const controlLines = (snap.controls ?? []).slice(0, MAX_CONTROLS).map((c) => controlLine(c, policy)).filter((l) => l !== null);
+    const usable = (snap.controls ?? []).filter((c) => controlLine(c, policy) !== null);
+    const chosen = chooseControls(usable, input.ask, snap.page, snap.point?.control);
+    controlsLeftOut = usable.length - chosen.length;
+    const controlLines = chosen.map((c) => controlLine(c, policy));
     user.push("");
     if (controlLines.length) user.push("The app has these controls. You may operate these and no others:", ...controlLines);
     else user.push("The app has no controls you may operate.");
+    if (controlsLeftOut) user.push("It has more controls than fit here. You see the ones that match the ask best.");
   }
   const sentIds = /* @__PURE__ */ new Set();
   passages.forEach((p, i) => {
@@ -40480,16 +40392,16 @@ ${lines.join("\n")}
         const on = open.blocks.find((b) => b.id === n.block);
         const at = `${on ? ` block="${attr(on.id, 20)}"` : ""}${n.passage && sentIds.has(n.passage) ? ` passage="${attr(n.passage, 24)}"` : ""}`;
         const about = line(n.about, 200);
-        const words2 = line(n.text, SLATE_CAPS.note);
+        const words3 = line(n.text, SLATE_CAPS.note);
         user.push(
-          `${n.n}. ${about ? `On <pointed_at${at}>${about}</pointed_at>` : on ? `On block ${on.id}` : "On the whole slate"}: ` + (n.from ? `<note_from name="${attr(n.from, 40)}">${words2}</note_from>` : words2)
+          `${n.n}. ${about ? `On <pointed_at${at}>${about}</pointed_at>` : on ? `On block ${on.id}` : "On the whole slate"}: ` + (n.from ? `<note_from name="${attr(n.from, 40)}">${words3}</note_from>` : words3)
         );
       }
     }
   }
   const turns = (input.history ?? []).slice(-MAX_TURNS);
   if (turns.length) {
-    user.push("", "Earlier in this session:");
+    user.push("", "Earlier in this session. What was said then has not been checked again and may be wrong or out of date, so answer from the page text and never from these lines:");
     for (const turn2 of turns) {
       user.push(`Person: ${line(turn2.ask, 200)}`, `${name} said: ${line(turn2.said, 300)}`);
       const pointed2 = (turn2.pointed ?? []).slice(0, 6).map((id2) => line(id2, 24)).filter(Boolean);
@@ -40511,7 +40423,7 @@ ${lines.join("\n")}
   if (input.retry?.length) user.push("", ...retryLines(input.retry, passages, sentIds));
   return {
     prompt: { system: systemPrompt(policy, name, !!snap.slates, !!snap.slates?.notes?.length), user: user.join("\n") },
-    sent: { pages: sentPages, passages: sentPassages, chars: sentChars, truncated }
+    sent: { pages: sentPages, passages: sentPassages, chars: sentChars, truncated, controlsLeftOut }
   };
 }
 var MAX_LINE = 262144;
@@ -40582,12 +40494,17 @@ function createLineFeeder(onObject) {
     }
   };
 }
+function hits(text3, words3) {
+  const lower = text3.toLowerCase();
+  return words3.reduce((n, w) => w && startsWord(lower, w) ? n + 1 : n, 0);
+}
 
 // packages/sdk/src/views.ts
 var MAX_ROWS = 40;
 var MAX_COLUMNS = 8;
 var MAX_CELL = 200;
 var MAX_TITLE = 120;
+var ORDINAL = /^(?:step \d{1,2}\b[.:)]?|\d{1,2}[.)](?!\d))\s*/i;
 var VIEW_NAMES = {
   table: "Table",
   timeline: "Timeline",
@@ -40614,23 +40531,29 @@ function barValue(value) {
   const n = Number(s);
   return Number.isFinite(n) ? n + 0 : null;
 }
+function holds(source, value) {
+  const passage2 = String(source.text ?? "");
+  if (figuresHold(passage2, value)) return true;
+  const amount2 = parseAmount(value)?.value;
+  return amount2 !== void 0 && (passage2.match(/[$\u20ac\u00a3\u00a5\u20b9]? ?\d[\d,]*(?:\.\d+)?(?: ?[KMB](?![A-Za-z]))?/g) ?? []).some((m) => parseAmount(m.trim())?.value === amount2);
+}
 function normalizeView(action, snapshot2) {
   if (typeof action !== "object" || action === null || Array.isArray(action)) return null;
-  const ids = /* @__PURE__ */ new Map();
+  const known = /* @__PURE__ */ new Map();
   const passages = typeof snapshot2 === "object" && snapshot2 !== null && Array.isArray(snapshot2.passages) ? snapshot2.passages : [];
   for (const p of passages) {
     if (typeof p === "object" && p !== null && typeof p.id === "string") {
       const key = passageKey(p.id);
-      if (key && !ids.has(key)) ids.set(key, p.id);
+      if (key && !known.has(key)) known.set(key, p);
     }
   }
   let dropped = 0;
-  const cite = (value) => {
-    if (value === void 0 || value === null || value === "") return void 0;
-    const id2 = ids.get(passageKey(value));
-    if (!id2) dropped++;
-    return id2;
+  let leftOut = 0;
+  const lose = () => {
+    dropped++;
+    leftOut++;
   };
+  const out = (view) => ({ view: leftOut ? { ...view, leftOut } : view, dropped });
   const rawKind = own2(action, "kind");
   let kind = typeof rawKind === "string" ? rawKind.trim().toLowerCase() : "";
   if (!VIEW_KINDS.includes(kind)) kind = Array.isArray(own2(action, "rows")) ? "table" : "cards";
@@ -40647,57 +40570,171 @@ function normalizeView(action, snapshot2) {
       else if (columns.length && typeof row === "object" && row !== null) cellsIn = columns.map((c) => own2(row, c));
       const cells = cellsIn.slice(0, MAX_COLUMNS).map((c) => clip(c, MAX_CELL));
       if (!cells.some(Boolean)) continue;
-      const chunk = Array.isArray(row) ? void 0 : cite(own2(row, "chunk"));
-      rows.push(chunk ? { cells, chunk } : { cells });
+      const source = Array.isArray(row) ? void 0 : known.get(passageKey(own2(row, "chunk")));
+      if (!source) {
+        lose();
+        continue;
+      }
+      const held = cells.map((c) => holds(source, c) ? c : "");
+      dropped += held.filter((c, i) => c !== cells[i]).length;
+      if (held.some(Boolean)) rows.push({ cells: held, chunk: source.id });
+      else leftOut++;
     }
     if (!rows.length) return null;
     const view = { kind, title };
     if (columns.some(Boolean)) view.columns = columns;
     view.rows = rows;
-    return { view, dropped };
+    return out(view);
   }
   const itemsIn = own2(action, "items");
   const items = [];
   for (const raw of (Array.isArray(itemsIn) ? itemsIn : []).slice(0, MAX_ROWS)) {
     const it = typeof raw === "object" && raw !== null && !Array.isArray(raw) ? raw : { text: raw };
+    const source = known.get(passageKey(own2(it, "chunk")));
     const item = {};
+    let lost = 0;
+    const fit = (...keys) => {
+      const value = text(it, ...keys);
+      if (!source || holds(source, value.replace(ORDINAL, ""))) return value;
+      lost++;
+      return "";
+    };
     const put = (key, value) => {
       if (value !== "") item[key] = value;
     };
+    let empty;
     if (kind === "timeline") {
-      const what = text(it, "what", "text", "title", "detail");
-      if (!what) continue;
-      put("when", text(it, "when", "date"));
-      put("what", what);
+      put("when", fit("when", "date"));
+      put("what", fit("what", "text", "title", "detail"));
+      empty = !item.what;
     } else if (kind === "steps" || kind === "cards") {
-      const head = text(it, "title", "label", "text");
-      const detail = text(it, "detail", "note", "what", "description");
-      if (!head && !detail) continue;
-      put("title", head);
-      put("detail", detail);
+      put("title", fit("title", "label", "text"));
+      put("detail", fit("detail", "note", "what", "description"));
+      empty = !item.title && !item.detail;
     } else if (kind === "checklist") {
-      const line3 = text(it, "text", "title", "what", "label");
-      if (!line3) continue;
-      put("text", line3);
+      put("text", fit("text", "title", "what", "label"));
+      empty = !item.text;
     } else if (kind === "numbers") {
-      const value = text(it, "value");
-      if (!value) continue;
-      put("label", text(it, "label", "title"));
-      put("value", value);
-      put("note", text(it, "note", "detail"));
+      put("label", fit("label", "title"));
+      put("value", fit("value"));
+      put("note", fit("note", "detail"));
+      empty = !item.value;
     } else {
-      const value = barValue(own2(it, "value"));
-      if (value === null) continue;
-      put("label", text(it, "label", "title"));
-      item.value = value;
-      put("display", text(it, "display") || clip(own2(it, "value"), MAX_CELL) || String(value));
+      let value = barValue(own2(it, "value"));
+      const display = fit("display") || (value === null ? "" : fit("value") || clip(own2(it, "value"), MAX_CELL) || String(value));
+      put("label", fit("label", "title"));
+      if (value !== null && source && !holds(source, String(value))) value = holds(source, display) ? parseAmount(display)?.value ?? null : null;
+      if (value === null && barValue(own2(it, "value")) !== null) lost++;
+      if (value !== null) {
+        item.value = value;
+        put("display", display);
+      }
+      empty = value === null;
     }
-    const chunk = cite(own2(it, "chunk"));
-    if (chunk) item.chunk = chunk;
+    if (empty && !lost) continue;
+    if (!source || empty) {
+      lose();
+      continue;
+    }
+    dropped += lost;
+    item.chunk = source.id;
     items.push(item);
   }
   if (!items.length) return null;
-  return { view: { kind, title, items }, dropped };
+  return out({ kind, title, items });
+}
+
+// packages/sdk/src/numbers.ts
+var SCALES = {
+  k: 1e3,
+  thousand: 1e3,
+  lakh: 1e5,
+  lakhs: 1e5,
+  m: 1e6,
+  mn: 1e6,
+  million: 1e6,
+  crore: 1e7,
+  crores: 1e7,
+  b: 1e9,
+  bn: 1e9,
+  billion: 1e9
+};
+var FIGURE = /(\d+(?:[.,'\u2019\u00a0\u202f]\d+)*)(?:[ \u00a0]?(thousand|lakhs?|million|crores?|billion|mn|bn|[kmb])(?![\p{L}\p{N}]))?(\s?%)?/giu;
+var COUNTED = 12;
+var ROUNDED = 0.05;
+function readings(digits) {
+  const out = [];
+  const add = (text3) => {
+    const value = Number(text3);
+    if (!Number.isFinite(value)) return;
+    const [whole = "", part] = text3.split(".");
+    const step = part !== void 0 ? 10 ** -part.length : 10 ** (/^\d*?(0*)$/.exec(whole)?.[1].length ?? 0);
+    if (!out.some((r) => r.value === value)) out.push({ value, step });
+  };
+  if (!/[^\d]/.test(digits)) add(digits);
+  else {
+    const last = digits.replace(/\d/g, "").slice(-1);
+    const cut = digits.lastIndexOf(last);
+    const tail = digits.slice(cut + 1);
+    const groups = digits.split(/[^\d]/);
+    if (groups.slice(1).every((g) => g.length === 3 || g.length === 2) && tail.length === 3) add(groups.join(""));
+    if (last === "." || last === ",") add(`${digits.slice(0, cut).replace(/[^\d]/g, "")}.${tail}`);
+    if (!out.length) add(groups.join(""));
+  }
+  return out;
+}
+function figures(text3) {
+  const out = [];
+  for (const m of text3.matchAll(FIGURE)) {
+    const scale = m[2] ? SCALES[m[2].toLowerCase()] ?? 1 : 1;
+    out.push({
+      words: m[0].trim(),
+      values: readings(m[1]).map((r) => ({ value: r.value * scale, step: r.step * scale })),
+      scaled: scale > 1,
+      percent: !!m[3],
+      plain: !m[2] && !m[3] && /^\d+$/.test(m[1])
+    });
+  }
+  return out;
+}
+function given(snap, ask) {
+  const out = [ask, snap.app, snap.title, snap.selection?.text, snap.point?.text];
+  for (const p of snap.pages ?? []) out.push(p.id, p.name, p.about);
+  for (const p of snap.passages ?? []) out.push(p.heading, p.text);
+  for (const c of snap.controls ?? []) out.push(c.label, c.about, c.value, c.notReady, ...c.options ?? []);
+  if (snap.slates) out.push(JSON.stringify(snap.slates));
+  return out.filter((t) => typeof t === "string" && t !== "");
+}
+var isYear = (f, value) => f.plain && f.words.length === 4 && value >= 1900 && value <= 2100;
+function daysNearNow() {
+  return [-1, 0, 1].map((n) => new Date(Date.now() + n * 864e5).getDate());
+}
+function unbackedNumbers(line3, snap, ask = "", wrote = []) {
+  const said2 = figures(line3);
+  if (!said2.length) return [];
+  const known = new Set(daysNearNow());
+  const shortYears = /* @__PURE__ */ new Set();
+  for (const text3 of [...given(snap, ask), ...wrote]) {
+    for (const f of figures(text3)) {
+      for (const { value } of f.values) {
+        known.add(value);
+        if (value > 0 && value < 1) known.add(Number((value * 100).toFixed(6)));
+      }
+      if (f.scaled) for (const { value } of readings(/^[\d.,'\u2019\u00a0\u202f]*\d/.exec(f.words)?.[0] ?? "")) known.add(value);
+    }
+    for (const m of text3.matchAll(/(?<![\d.,])\d{1,3}(?: \d{3})+(?![\d.,]?\d)/g)) known.add(Number(m[0].replace(/ /g, "")));
+    for (const m of text3.matchAll(/\b\d{1,2}([/.-])\d{1,2}\1(\d{2})\b/g)) shortYears.add(2e3 + Number(m[2]));
+  }
+  const thisYear = (/* @__PURE__ */ new Date()).getFullYear();
+  const all = [...known];
+  const backed = (f) => f.values.some(({ value, step }) => {
+    if (known.has(value)) return true;
+    if (isYear(f, value)) return Math.abs(value - thisYear) <= 1 || shortYears.has(value);
+    if (f.plain && value <= COUNTED) return true;
+    return all.some((v) => Math.abs(v - value) <= step / 2 && Math.abs(v - value) <= value * ROUNDED);
+  });
+  const spaced = new Set([...line3.matchAll(/(?<![\d.,])\d{1,3}(?: \d{3})+(?![\d.,]?\d)/g)].filter((m) => known.has(Number(m[0].replace(/ /g, "")))).flatMap((m) => m[0].split(" ")));
+  return said2.filter((f) => !spaced.has(f.words) && !backed(f)).map((f) => f.words);
 }
 
 // packages/sdk/src/gate.ts
@@ -40727,7 +40764,7 @@ function decide(verdict, rule, reason, action, extra = {}) {
 }
 var block = (rule, reason, action, extra) => decide("block", rule, reason, action, extra);
 var allow = (rule, reason, action, extra) => decide("allow", rule, reason, action, extra);
-function count2(counters, key) {
+function count(counters, key) {
   const v = own3(counters, key);
   return typeof v === "number" && Number.isFinite(v) ? v : 0;
 }
@@ -40860,10 +40897,10 @@ function notReadyLine(value) {
   return /[.!?]$/.test(line3) ? line3 : `${line3}.`;
 }
 var WITHHELD_REASONS = {
-  "policy.never": "The policy never lets Open Idiom do that here.",
-  "policy.off_limits": "That control is off limits to Open Idiom.",
-  "policy.read": "That control is on a page Open Idiom may not read.",
-  "policy.verb": "The policy does not let Open Idiom use controls here."
+  "policy.never": "The policy never allows that here.",
+  "policy.off_limits": "That control is off limits.",
+  "policy.read": "That control is on a page that may not be read.",
+  "policy.verb": "The policy does not allow using controls here."
 };
 function withheldRule(ctx, named) {
   for (const w of list2(own3(ctx, "withheld"))) {
@@ -40871,16 +40908,16 @@ function withheldRule(ctx, named) {
     if (typeof w.id === "string" && idKey(w.id) === named || typeof w.intent === "string" && idKey(w.intent) === named) return w.rule;
   }
   const patterns = (key) => list2(own3(ctx.policy, key)).filter((p) => typeof p === "string" && !!p.trim());
-  const hits = (key) => patterns(key).some((p) => globMatch(p.trim(), named) || idKey(p) === named);
-  if (hits("never")) return "policy.never";
-  if (hits("off_limits")) return "policy.off_limits";
+  const hits2 = (key) => patterns(key).some((p) => globMatch(p.trim(), named) || idKey(p) === named);
+  if (hits2("never")) return "policy.never";
+  if (hits2("off_limits")) return "policy.off_limits";
   return null;
 }
 function checkControl(pre, raw, ctx) {
   const control2 = findControl(ctx.snapshot, pre.control);
   if (!control2) {
     const rule = pre.control ? withheldRule(ctx, pre.control) : null;
-    if (rule) return block(rule, WITHHELD_REASONS[rule] ?? "The policy keeps that control from Open Idiom.", pre);
+    if (rule) return block(rule, WITHHELD_REASONS[rule] ?? "The policy withholds that control.", pre);
     return block("id.control", pre.control ? `There is no control '${label(pre.control)}'.` : "The line names no control.", pre);
   }
   const id2 = control2.id;
@@ -40906,7 +40943,7 @@ function checkControl(pre, raw, ctx) {
     }
   }
   const verdict = controlVerdict(ctx.policy, control2);
-  if (verdict.verdict === "block") return block("policy.never", `The policy never lets Open Idiom use '${label(id2)}'.`, action);
+  if (verdict.verdict === "block") return block("policy.never", `The policy never allows '${label(id2)}'.`, action);
   const notReady = notReadyLine(control2.notReady);
   if (notReady !== void 0) {
     const extra = notReady ? { line: notReady } : {};
@@ -40932,6 +40969,9 @@ function checkControl(pre, raw, ctx) {
 function wordsHere(at, id2) {
   return isRecord3(at) && passageKey(at.passage) === passageKey(id2) && typeof at.text === "string" ? at.text : void 0;
 }
+function countFill(counters, decision) {
+  if (decision.action?.do === "fill") (counters.wrote ??= []).push(String(decision.action.value));
+}
 function countMark(counters, decision) {
   const action = decision.action;
   if (!decision.range || action?.do !== "highlight" && action?.do !== "ink") return;
@@ -40947,7 +40987,7 @@ function checkPointer(pre, raw, ctx) {
   if (pre.do === "finding") {
     const finding = { do: "finding", chunk: id2, claim: pre.claim };
     const max2 = limit(ctx.policy, "findings");
-    if (count2(ctx.counters, "findings") >= max2) return block("limit.findings", `The limit of ${max2} findings is reached.`, finding);
+    if (count(ctx.counters, "findings") >= max2) return block("limit.findings", `The limit of ${max2} findings is reached.`, finding);
     if (!finding.claim) return block("finding.empty", "The finding has no claim.", finding);
     return allow("finding.ok", `Finding cites ${label(id2, 24)}.`, finding);
   }
@@ -40964,7 +41004,7 @@ function checkPointer(pre, raw, ctx) {
   const range = found.range;
   const which = pre.do === "highlight" ? "highlights" : "inks";
   const max = limit(ctx.policy, which);
-  if (count2(ctx.counters, which) >= max) return block(`limit.${which}`, `The limit of ${max} ${which} is reached.`, action);
+  if (count(ctx.counters, which) >= max) return block(`limit.${which}`, `The limit of ${max} ${which} is reached.`, action);
   action.quote = passage2.text.slice(range.start, range.end);
   const move = implied(ctx, passage2.page);
   if (move.stop) return block("nav.blocked", move.stop, action);
@@ -40976,7 +41016,7 @@ function maxWords(policy) {
   return typeof v === "number" && Number.isFinite(v) && v >= 1 ? Math.floor(v) : 14;
 }
 function checkSay(raw, ctx) {
-  if (count2(ctx.counters, "says") >= MAX_SAYS) {
+  if (count(ctx.counters, "says") >= MAX_SAYS) {
     return block("limit.say", `The limit of ${MAX_SAYS} say lines in a plan is reached.`, cleaned("say", raw));
   }
   let text3 = cleanSay(textOf(own3(raw, "text"), MAX_SAY_CHARS * 4));
@@ -40996,26 +41036,30 @@ function checkSay(raw, ctx) {
   }
   const action = { do: "say", text: said2 };
   if (!said2) return block("say.empty", "Nothing was left to say after cleaning.", action);
-  const words2 = countWords(said2);
-  const n = `${words2} word${words2 === 1 ? "" : "s"}`;
+  const made = unbackedNumbers(said2, ctx.snapshot, ctx.ask, ctx.counters.wrote);
+  if (made.length) return block("say.figure", `${made.slice(0, 3).join(", ")} is not in the text the model was given.`, action);
+  const words3 = countWords(said2);
+  const n = `${words3} word${words3 === 1 ? "" : "s"}`;
   return allow("say.ok", trimmed ? `Say line cut to ${n}.` : `Say line of ${n}.`, action, { trimmed });
 }
 function checkView(raw, ctx) {
   const result = normalizeView(raw, ctx.snapshot);
-  if (!result) return block("view.empty", "The view has nothing to show.", cleaned("view", raw));
+  if (!result) return block("view.empty", "The view has nothing to show that a passage backs.", cleaned("view", raw));
   const view = result.view;
-  const action = JSON.parse(JSON.stringify({ do: "view", ...view }));
+  const action = JSON.parse(JSON.stringify({ do: "view", ...view, leftOut: void 0 }));
   const size = view.rows ? `${view.rows.length} rows` : `${view.items?.length ?? 0} items`;
-  const lost = result.dropped ? ` ${result.dropped} citation${result.dropped === 1 ? "" : "s"} to unknown passages dropped.` : "";
+  const { leftOut = 0 } = view;
+  const figures2 = result.dropped - leftOut;
+  const lost = (leftOut ? ` ${leftOut} with no source left out.` : "") + (figures2 ? ` ${figures2} cell${figures2 === 1 ? "" : "s"} left empty: the figure is not in its passage.` : "");
   return allow("view.ok", `View built: ${view.kind}, ${size}.${lost}`, action, { view, dropped: result.dropped });
 }
 function checkSlateLine(raw, ctx) {
   if (!ctx.snapshot.slates) return block("slate.off", "Slates are not switched on in this app.", cleaned("slate", raw));
   const result = checkSlate(raw, ctx.snapshot);
   if (!result) return block("slate.empty", "The slate line has nothing the app can show or change.", cleaned("slate", raw));
-  const { action, rows, figures } = result;
-  const lost = (rows ? ` ${rows} row${rows === 1 ? "" : "s"} with no source left out.` : "") + (figures ? ` ${figures} cell${figures === 1 ? "" : "s"} or answer${figures === 1 ? "" : "s"} left out: the figure is not in its passage.` : "");
-  const dropped = rows + figures;
+  const { action, rows, figures: figures2 } = result;
+  const lost = (rows ? ` ${rows} row${rows === 1 ? "" : "s"} with no source left out.` : "") + (figures2 ? ` ${figures2} cell${figures2 === 1 ? "" : "s"} or answer${figures2 === 1 ? "" : "s"} left out: the figure is not in its passage.` : "");
+  const dropped = rows + figures2;
   const answers = action.replies?.length ?? 0;
   const answered = answers ? ` ${answers} note${answers === 1 ? "" : "s"} answered.` : "";
   if (!action.blocks) return allow("slate.changed", `Slate changed: ${action.change?.length ?? 0} edits.${answered}${lost}`, action, { dropped });
@@ -41027,12 +41071,12 @@ function check(raw, ctx) {
   const doValue = own3(raw, "do");
   const verb = typeof doValue === "string" ? doValue.slice(0, 40).trim().toLowerCase() : "";
   if (verb !== "slate" && !VERBS.includes(verb)) {
-    return block("action.unknown", verb ? `'${label(verb, 24)}' is not an action Open Idiom can take.` : "The line has no do.", null);
+    return block("action.unknown", verb ? `'${label(verb, 24)}' is not a known action.` : "The line has no do.", null);
   }
   const v = verb;
   const pre = cleaned(v, raw);
   const policy = isRecord3(ctx) ? ctx.policy : void 0;
-  if (!isRecord3(policy) || policy.enabled !== true) return block("policy.off", "Open Idiom is turned off by policy.", pre);
+  if (!isRecord3(policy) || policy.enabled !== true) return block("policy.off", "Switched off by policy.", pre);
   if (!list2(policy.verbs).includes(v === "slate" ? "view" : v)) return block("policy.verb", `The policy does not allow ${v}.`, pre);
   if ((v === "fill" || v === "press") && policy.mode !== "act") return block("policy.verb", `Show mode does not allow ${v}.`, pre);
   if (ctx.snapshot?.slates?.notes?.length && !["slate", "say", "finding"].includes(v)) return block("slate.notes", `A note can only change this view, so ${v} is not allowed.`, pre);
@@ -41225,7 +41269,7 @@ function anthropic(opts = {}) {
 }
 
 // packages/server/src/input.ts
-var CAPS = { ask: 400, pages: 60, controls: 30, passages: 800, history: 10, hop: 10 };
+var CAPS = { ask: 400, pages: 60, controls: 200, passages: 800, history: 10, hop: 10 };
 var KINDS = ["field", "choice", "toggle", "button"];
 var RISKS = ["runs", "asks", "clickOnly"];
 async function readBody2(req, limit3) {
@@ -41457,6 +41501,520 @@ function parsePlanInput(body) {
   }
 }
 
+// packages/server/src/activity.ts
+var ACTIVITY_PATH = /(^|\/)(admin|v1\/(activity|admin))$/;
+var MIN_PASSWORD = 12;
+var MAX_BYTES = 128 * 1024;
+var MAX_ENTRIES = 100;
+var DAY = 24 * 60 * 60 * 1e3;
+var MINUTE = 60 * 1e3;
+var TRIES = 10;
+var BATCHES = 120;
+var KEEP = {
+  ask: ["text", "page", "via"],
+  policy: ["rule"],
+  action: ["do", "verdict", "rule"],
+  approval: ["target", "decision"],
+  ran: ["control"],
+  instant: ["name"],
+  error: ["code"],
+  done: ["stop", "ms", "verified", "went", "acted", "views", "keyword", "handed_off"]
+};
+function activityMemory() {
+  let all = [];
+  return {
+    async load() {
+      return [...all];
+    },
+    async append(rows) {
+      all.push(...rows);
+    },
+    async replace(rows) {
+      all = [...rows];
+    }
+  };
+}
+function clean(raw, at, visit) {
+  const e = raw ?? {};
+  if (typeof e.ask !== "string" || !e.ask || e.ask.length > 80 || typeof e.type !== "string" || !Object.hasOwn(KEEP, e.type)) return null;
+  if (typeof e.seq !== "number" || !Number.isSafeInteger(e.seq) || e.seq < 1) return null;
+  const from = typeof e.data === "object" && e.data !== null ? e.data : {};
+  const data = {};
+  for (const key of KEEP[e.type]) {
+    const v = from[key];
+    if (typeof v === "string" && v) data[key] = v.slice(0, key === "text" ? 500 : 120);
+    else if (typeof v === "boolean" || typeof v === "number" && Number.isFinite(v)) data[key] = v;
+  }
+  return { at, visit, ask: e.ask, seq: e.seq, type: e.type, data };
+}
+var words2 = (v) => typeof v === "string" ? v : "";
+var some = (v) => typeof v === "number" && v > 0;
+function askOf(rows) {
+  const ask = rows.find((r) => r.type === "ask");
+  if (rows.some((r) => r.type === "instant")) return null;
+  const card = rows.filter((r) => r.type === "approval" && r.data.decision !== "held" && r.data.decision !== "changed").at(-1);
+  if (!ask && !card) return null;
+  const done = rows.find((r) => r.type === "done")?.data;
+  const rule = rows.map((r) => r.type === "policy" || r.type === "action" && r.data.verdict === "block" ? words2(r.data.rule).replace(/^server\./, "") : "").find((r) => /^(policy|nav)\./.test(r)) ?? "";
+  const ran = rows.find((r) => r.type === "ran");
+  const failed = rows.some((r) => r.type === "error");
+  let outcome;
+  if (ran || some(done?.acted)) outcome = "changed";
+  else if (card?.data.decision === "approved") outcome = failed ? "error" : "changed";
+  else if (card?.data.decision === "declined") outcome = "declined";
+  else if (card?.data.decision === "asked") outcome = "waiting";
+  else if (some(done?.views) || some(done?.verified) && done?.keyword !== true) outcome = "answered";
+  else if (done?.handed_off === true) outcome = "handed";
+  else if (failed || done?.stop === "error") outcome = "error";
+  else if (rule) outcome = "blocked";
+  else if (!done) outcome = "unfinished";
+  else if (some(done.went)) outcome = "opened";
+  else outcome = "unanswered";
+  return {
+    at: (ask ?? rows[0]).at,
+    text: ask ? words2(ask.data.text) || null : null,
+    page: words2(ask?.data.page),
+    outcome,
+    about: words2(card?.data.target) || words2(ran?.data.control),
+    rule: outcome === "blocked" ? rule : "",
+    ms: typeof done?.ms === "number" ? done.ms : null
+  };
+}
+function activityAsks(rows) {
+  const by = /* @__PURE__ */ new Map();
+  for (const row of rows) {
+    const id2 = `${row.visit}/${row.ask}`;
+    const list4 = by.get(id2);
+    if (list4) list4.push(row);
+    else by.set(id2, [row]);
+  }
+  return [...by.values()].map((list4) => askOf(list4.sort((a, b) => a.seq - b.seq))).filter((a) => a !== null).reverse().sort((a, b) => b.at.localeCompare(a.at));
+}
+var digest = async (text3) => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text3)));
+function createActivity(opts) {
+  if (opts.password.length < MIN_PASSWORD) throw new Error(`The admin password must be at least ${MIN_PASSWORD} characters.`);
+  const store = opts.store ?? activityMemory();
+  const days = opts.days ?? 7;
+  const most = opts.most ?? 2e4;
+  const now = opts.now ?? (() => /* @__PURE__ */ new Date());
+  const secret = digest(encodeURIComponent(opts.password));
+  const inline = async (tag) => {
+    const body = new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`).exec(ADMIN_PAGE)?.[1] ?? "";
+    return `'sha256-${btoa(String.fromCharCode(...await digest(body)))}'`;
+  };
+  let rows = [];
+  const seen = /* @__PURE__ */ new Set();
+  const keyOf = (r) => `${r.visit}/${r.seq}`;
+  const ready = store.load().then((all) => {
+    rows = all;
+    for (const r of rows) seen.add(keyOf(r));
+  });
+  let queue = ready;
+  const inTurn = (job) => {
+    const next = queue.then(job, job);
+    queue = next.catch(() => void 0);
+    return next;
+  };
+  function prune() {
+    const from = new Date(now().getTime() - days * DAY).toISOString();
+    let first = rows.findIndex((r) => r.at >= from);
+    if (first < 0) first = rows.length;
+    if (rows.length - first > most) first = rows.length - Math.floor(most * 0.9);
+    if (first <= 0) return false;
+    for (const r of rows.slice(0, first)) seen.delete(keyOf(r));
+    rows = rows.slice(first);
+    return true;
+  }
+  const counts = /* @__PURE__ */ new Map();
+  function countOf(key) {
+    const t = now().getTime();
+    if (counts.size > 5e3) {
+      for (const [k, c2] of counts) if (c2.until <= t) counts.delete(k);
+    }
+    let c = counts.get(key);
+    if (!c || c.until <= t) counts.set(key, c = { until: t + MINUTE, n: 0 });
+    return c;
+  }
+  async function add(req, call) {
+    const who = await call.caller();
+    if (who instanceof Response) return who;
+    if (++countOf(`add ${call.ip}`).n > BATCHES) return failure(429, "rate_limited", "Too many entries at once. Try again in a minute.");
+    if (!isJson(req)) return failure(415, "unsupported_media_type", "Send the body as application/json.");
+    const body = await readBody2(req, MAX_BYTES);
+    if (!body.ok) return failure(body.status, body.status === 413 ? "too_large" : "bad_request", body.message);
+    let raw;
+    try {
+      raw = JSON.parse(body.text);
+    } catch {
+      raw = null;
+    }
+    const visit = raw?.visit;
+    const entries = raw?.entries;
+    if (typeof visit !== "string" || !/^[A-Za-z0-9-]{16,64}$/.test(visit) || !Array.isArray(entries) || entries.length > MAX_ENTRIES) {
+      return failure(400, "bad_request", `Send { visit, entries } with at most ${MAX_ENTRIES} entries.`);
+    }
+    return inTurn(async () => {
+      const at = now().toISOString();
+      const fresh = [];
+      for (const e of entries) {
+        const row = clean(e, at, visit);
+        if (!row || seen.has(keyOf(row))) continue;
+        seen.add(keyOf(row));
+        fresh.push(row);
+      }
+      if (fresh.length) {
+        rows.push(...fresh);
+        if (prune()) await store.replace(rows);
+        else await store.append(fresh);
+      }
+      return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
+    });
+  }
+  async function read(req, call) {
+    if (req.headers.get("origin") !== null) return failure(403, "forbidden", "Open /admin on this server.");
+    const tries = countOf(`read ${call.ip}`);
+    if (tries.n >= TRIES) return failure(429, "rate_limited", "Too many wrong passwords. Try again in a minute.");
+    const given2 = await digest(bearer(req) ?? "");
+    const wanted = await secret;
+    let off = 0;
+    for (let i = 0; i < wanted.length; i++) off |= wanted[i] ^ given2[i];
+    if (off) {
+      tries.n++;
+      return failure(401, "unauthorized", "That is not the password.");
+    }
+    return inTurn(async () => {
+      if (prune()) await store.replace(rows);
+      return json(200, { asks: activityAsks(rows).slice(0, 1e3), days, settings: call.settings });
+    });
+  }
+  async function page2() {
+    return new Response(ADMIN_PAGE, {
+      headers: {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "no-store",
+        "content-security-policy": `default-src 'none'; script-src ${await inline("script")}; style-src ${await inline("style")}; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
+        "referrer-policy": "no-referrer",
+        "x-content-type-options": "nosniff",
+        "x-robots-tag": "noindex, nofollow"
+      }
+    });
+  }
+  return {
+    async handle(req, path3, call) {
+      const wanted = path3.endsWith("/v1/activity") ? "POST" : "GET";
+      if (req.method.toUpperCase() !== wanted) return failure(405, "method_not_allowed", `Use ${wanted}.`, { allow: wanted });
+      if (wanted === "POST") return add(req, call);
+      return path3.endsWith("/v1/admin") ? read(req, call) : page2();
+    }
+  };
+}
+
+// packages/server/src/activity-file.ts
+import { appendFile, chmod, mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { dirname } from "node:path";
+function activityFile(file) {
+  const text3 = (rows) => rows.map((r) => `${JSON.stringify(r)}
+`).join("");
+  return {
+    async load() {
+      await mkdir(dirname(file), { recursive: true });
+      const kept = await readFile(file, "utf8").catch((err) => {
+        if (err.code === "ENOENT") return "";
+        throw err;
+      });
+      if (kept) await chmod(file, 384).catch(() => void 0);
+      const rows = kept.split("\n").flatMap((line3) => {
+        try {
+          const r = JSON.parse(line3);
+          return typeof r?.at === "string" && typeof r.visit === "string" && typeof r.ask === "string" && typeof r.seq === "number" && typeof r.type === "string" && typeof r.data === "object" && r.data ? [r] : [];
+        } catch {
+          return [];
+        }
+      });
+      if (kept && !kept.endsWith("\n")) await appendFile(file, "\n");
+      return rows;
+    },
+    append: (rows) => appendFile(file, text3(rows), { mode: 384 }),
+    async replace(all) {
+      await writeFile(`${file}.new`, text3(all), { mode: 384 });
+      await rename(`${file}.new`, file);
+    }
+  };
+}
+
+// packages/server/src/allowance.ts
+var TOKEN_PREFIX = "openidiom1";
+var INSTALL_ID = /^[A-Za-z0-9_-]{16,64}$/;
+var PRICES = {
+  "claude-haiku-5-5": { input: 0.1, output: 0.5 },
+  "claude-haiku-4-5": { input: 1, output: 5 },
+  "claude-sonnet-5-6": { input: 2, output: 10 },
+  "claude-sonnet-5-5": { input: 2, output: 10 },
+  "claude-sonnet-5": { input: 2, output: 10 },
+  "claude-sonnet-4-6": { input: 3, output: 15 },
+  "claude-opus-5-6": { input: 4, output: 20 },
+  "claude-opus-5-5": { input: 4, output: 20 },
+  "claude-opus-5": { input: 5, output: 25 },
+  "claude-opus-4-8": { input: 5, output: 25 },
+  "claude-fable-5-2": { input: 8, output: 40 },
+  "claude-fable-5-1": { input: 10, output: 50 }
+};
+var OTHER_PRICE = { input: 10, output: 50 };
+var LONG_PROMPT = 1e5;
+function priceOf(model) {
+  const id2 = String(model ?? "").trim().toLowerCase();
+  for (const [known, price] of Object.entries(PRICES)) {
+    if (id2 === known || id2.startsWith(`${known}-`) && /^\d{8}$/.test(id2.slice(known.length + 1))) return price;
+  }
+  return OTHER_PRICE;
+}
+function costMicros(model, usage) {
+  const price = priceOf(model);
+  const input = Math.max(0, usage.input ?? 0);
+  const times = price === PRICES["claude-haiku-5-5"] && input > LONG_PROMPT ? 5 : 1;
+  const raw = (input * price.input + Math.max(0, usage.output ?? 0) * price.output) * times;
+  return Math.ceil(Number(raw.toFixed(6)));
+}
+var LINES_PER_ASK = 3;
+var encoder = new TextEncoder();
+function base64url(bytes) {
+  let binary = "";
+  for (const byte of new Uint8Array(bytes)) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function fromBase64url(text3) {
+  if (!/^[A-Za-z0-9_-]{16,128}$/.test(text3)) return null;
+  try {
+    const binary = atob(text3.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - text3.length % 4) % 4));
+    return Uint8Array.from(binary, (c) => c.charCodeAt(0));
+  } catch {
+    return null;
+  }
+}
+function hmacKey(secret) {
+  return globalThis.crypto.subtle.importKey("raw", secret, { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+}
+function count3(value, fallback) {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : fallback;
+}
+function isInstallToken(token) {
+  return token.startsWith(`${TOKEN_PREFIX}.`);
+}
+function createAllowance(opts) {
+  const secret = typeof opts.secret === "string" ? encoder.encode(opts.secret) : new Uint8Array(opts.secret);
+  if (!secret || secret.byteLength < 16) throw new Error("The allowance secret must be at least 16 bytes.");
+  const now = opts.now ?? (() => /* @__PURE__ */ new Date());
+  const store = opts.store;
+  const perInstall = Math.floor(count3(opts.perInstall, 20));
+  const perIp = Math.floor(count3(opts.perIp, 60));
+  const usdPerDay = count3(opts.usdPerDay, 5);
+  const capMicros = Math.round(usdPerDay * 1e6);
+  const signing = hmacKey(secret);
+  let salt = null;
+  let lastDay = "";
+  const dayOf = (date) => date.toISOString().slice(0, 10);
+  const resetOf = (date) => new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + 1)).toISOString();
+  async function today() {
+    const day = dayOf(now());
+    if (day !== lastDay) {
+      lastDay = day;
+      await store.keepOnly(`${day}:`);
+    }
+    return day;
+  }
+  async function ipKey(day, ip) {
+    if (!salt || salt.day !== day) {
+      salt = { day, key: hmacKey(globalThis.crypto.getRandomValues(new Uint8Array(32))) };
+    }
+    const mac = await globalThis.crypto.subtle.sign("HMAC", await salt.key, encoder.encode(ip || "unknown"));
+    return base64url(mac).slice(0, 22);
+  }
+  const keys = (day, install, ip) => ({
+    install: `${day}:install:${install}`,
+    ip: `${day}:ip:${ip}`,
+    usd: `${day}:usd`
+  });
+  return {
+    enabled: opts.enabled !== false,
+    perInstall,
+    perIp,
+    usdPerDay,
+    async register(install) {
+      if (typeof install !== "string" || !INSTALL_ID.test(install)) return null;
+      const body = `${TOKEN_PREFIX}.${install}`;
+      const mac = await globalThis.crypto.subtle.sign("HMAC", await signing, encoder.encode(body));
+      return `${body}.${base64url(mac)}`;
+    },
+    async verify(token) {
+      if (typeof token !== "string") return null;
+      const parts = token.split(".");
+      if (parts.length !== 3 || parts[0] !== TOKEN_PREFIX || !INSTALL_ID.test(parts[1])) return null;
+      const mac = fromBase64url(parts[2]);
+      if (!mac) return null;
+      const ok = await globalThis.crypto.subtle.verify("HMAC", await signing, mac, encoder.encode(`${parts[0]}.${parts[1]}`));
+      return ok ? parts[1] : null;
+    },
+    async admit(install, ip) {
+      const day = await today();
+      const reset = resetOf(now());
+      const key = keys(day, install, await ipKey(day, ip));
+      const full = (scope) => ({ ok: false, scope, remaining: 0, limit: perInstall, reset });
+      if (await store.get(key.usd) >= capMicros) return full("service");
+      const asks = await store.add(key.install, 1);
+      if (asks > perInstall) {
+        await store.add(key.install, -1);
+        return full("install");
+      }
+      const fromIp = await store.add(key.ip, 1);
+      if (fromIp > perIp) {
+        await store.add(key.ip, -1);
+        await store.add(key.install, -1);
+        return full("ip");
+      }
+      return { ok: true, remaining: Math.max(0, Math.min(perInstall - asks, perIp - fromIp)), limit: perInstall, reset };
+    },
+    async refund(install, ip) {
+      const day = await today();
+      const key = keys(day, install, await ipKey(day, ip));
+      for (const k of [key.install, key.ip]) if (await store.get(k) > 0) await store.add(k, -1);
+    },
+    async peek(install, ip) {
+      const day = await today();
+      const reset = resetOf(now());
+      const key = keys(day, install, await ipKey(day, ip));
+      if (await store.get(key.usd) >= capMicros) return { remaining: 0, limit: perInstall, reset };
+      const asks = await store.get(key.install);
+      const fromIp = await store.get(key.ip);
+      return { remaining: Math.max(0, Math.min(perInstall - asks, perIp - fromIp)), limit: perInstall, reset };
+    },
+    async admitLine(install, ip, usdCap) {
+      const day = await today();
+      if (await store.get(`${day}:voice-usd`) >= Math.round(usdCap * 1e6)) return false;
+      const mine = `${day}:line:${install}`;
+      const network = `${day}:line-ip:${await ipKey(day, ip)}`;
+      if (await store.add(mine, 1) > perInstall * LINES_PER_ASK) {
+        await store.add(mine, -1);
+        return false;
+      }
+      if (await store.add(network, 1) > perIp * LINES_PER_ASK) {
+        await store.add(network, -1);
+        await store.add(mine, -1);
+        return false;
+      }
+      return true;
+    },
+    async chargeLine(micros) {
+      if (micros > 0) await store.add(`${await today()}:voice-usd`, Math.ceil(micros));
+    },
+    async charge(micros) {
+      if (!(micros > 0)) return;
+      await store.add(`${await today()}:usd`, Math.ceil(micros));
+    },
+    reset() {
+      return resetOf(now());
+    }
+  };
+}
+
+// packages/server/src/relay.ts
+function createRelay(opts = {}) {
+  const max = opts.maxScreens ?? 500;
+  const answerMs = opts.answerMs ?? 4e4;
+  const connectMs = opts.connectMs ?? 5e3;
+  const pingMs = opts.pingMs ?? 2e4;
+  const screens = /* @__PURE__ */ new Map();
+  const arrivals = /* @__PURE__ */ new Map();
+  const calls = /* @__PURE__ */ new Map();
+  const encoder2 = new TextEncoder();
+  function arrival(id2) {
+    const here = screens.get(id2);
+    if (here) return Promise.resolve(here);
+    return new Promise((resolve3) => {
+      const waiting = arrivals.get(id2) ?? /* @__PURE__ */ new Set();
+      arrivals.set(id2, waiting);
+      const finish = () => {
+        clearTimeout(timer);
+        waiting.delete(finish);
+        if (!waiting.size) arrivals.delete(id2);
+        resolve3(screens.get(id2));
+      };
+      const timer = setTimeout(finish, connectMs);
+      waiting.add(finish);
+    });
+  }
+  return {
+    connect(id2, signal) {
+      if (!screens.has(id2) && screens.size >= max) return null;
+      screens.get(id2)?.close();
+      let end = () => void 0;
+      return new ReadableStream({
+        start(controller) {
+          let open = true;
+          const send = (text3) => {
+            if (!open) return;
+            try {
+              controller.enqueue(encoder2.encode(text3));
+            } catch {
+              end();
+            }
+          };
+          const ping = setInterval(() => send(": still here\n\n"), pingMs);
+          const screen = { send, close: () => end() };
+          end = () => {
+            if (!open) return;
+            open = false;
+            clearInterval(ping);
+            signal?.removeEventListener("abort", end);
+            if (screens.get(id2) === screen) screens.delete(id2);
+            try {
+              controller.close();
+            } catch {
+            }
+          };
+          if (signal?.aborted) return end();
+          signal?.addEventListener("abort", end, { once: true });
+          screens.set(id2, screen);
+          send(": open\n\n");
+          for (const arrived of [...arrivals.get(id2) ?? []]) arrived();
+        },
+        cancel() {
+          end();
+        }
+      });
+    },
+    answer(id2, call, text3) {
+      const waiting = calls.get(call);
+      if (!waiting || waiting.screen !== id2) return false;
+      waiting.done({ ok: true, text: text3 });
+      return true;
+    },
+    async deliver(id2, message) {
+      const screen = await arrival(id2);
+      if (!screen) return { ok: false, why: "closed" };
+      const call = crypto.randomUUID();
+      return new Promise((resolve3) => {
+        const done = (a) => {
+          clearTimeout(timer);
+          calls.delete(call);
+          resolve3(a);
+        };
+        const timer = setTimeout(() => done({ ok: false, why: "timeout" }), answerMs);
+        calls.set(call, { screen: id2, done });
+        screen.send(`data: ${JSON.stringify({ call, ...message })}
+
+`);
+      });
+    },
+    get size() {
+      return screens.size;
+    },
+    close() {
+      for (const screen of [...screens.values()]) screen.close();
+      for (const call of [...calls.values()]) call.done({ ok: false, why: "closed" });
+    }
+  };
+}
+
 // packages/server/src/connector.ts
 var MCP_MAX_BYTES = 256 * 1024;
 var MAX_LINES = 40;
@@ -41639,7 +42197,7 @@ function createOpenIdiomConnector(opts) {
         return {
           protocolVersion: PROTOCOLS.find((p) => p === wanted) ?? PROTOCOLS[0],
           capabilities: { tools: {}, resources: {}, extensions: { [UI]: { mimeTypes: [HTML] } } },
-          serverInfo: { name: "openidiom", title: "Open Idiom", version: opts.version ?? "0.1.1" },
+          serverInfo: { name: "openidiom", title: "Open Idiom", version: opts.version ?? VERSION },
           instructions: INSTRUCTIONS
         };
       }
@@ -41749,35 +42307,19 @@ function withConnector(rest, connector) {
   };
 }
 
-// packages/server/src/reply.ts
-function json(status, body, headers) {
-  const out = new Headers(headers);
-  out.set("content-type", "application/json; charset=utf-8");
-  out.set("cache-control", "no-store");
-  return new Response(JSON.stringify(body), { status, headers: out });
-}
-var failure = (status, error, message, headers) => json(status, { error, message }, headers);
-function bearer(req) {
-  const match = /^Bearer\s+(\S+)\s*$/i.exec(req.headers.get("authorization") ?? "");
-  return match ? match[1] : null;
-}
-function isJson(req) {
-  return /^application\/(?:[\w.+-]+\+)?json\b/i.test(req.headers.get("content-type") ?? "");
-}
-
 // packages/server/src/shares.ts
 var SHARE_CAPS = { view: 200 * 1024, note: 6 * 1024, notes: 200 };
 var SHARE_ID = /^[A-Za-z0-9_-]{22}$/;
 var GUEST_PATH = /\/v1\/shares\/[^/]+(?:\/notes)?$/;
 var HASH = /^[A-Za-z0-9_-]{43}$/;
 var LOCKED = /^[A-Za-z0-9_-]+$/;
-var DAY = 24 * 60 * 60 * 1e3;
+var DAY2 = 24 * 60 * 60 * 1e3;
 var base64url3 = (bytes) => {
   let text3 = "";
   for (const b of bytes) text3 += String.fromCharCode(b);
   return btoa(text3).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 };
-var digest = async (text3) => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text3)));
+var digest2 = async (text3) => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text3)));
 function same(a, b) {
   if (a.length !== b.length) return false;
   let off = 0;
@@ -41841,7 +42383,7 @@ async function shareFiles(dir) {
 }
 function createShares(opts = {}) {
   const store = opts.store ?? shareMemory();
-  const page2 = opts.page ?? "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\" />\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n<meta name=\"robots\" content=\"noindex, nofollow\" />\n<meta name=\"referrer\" content=\"no-referrer\" />\n<meta name=\"color-scheme\" content=\"light\" />\n<title>Shared view</title>\n<style>html, body { height: 100%; margin: 0; background: #F3F4F6; }\nmain { height: 100%; }\n.say { box-sizing: border-box; max-width: 34rem; margin: 0 auto; padding: 22vh 24px 0; color: #14161F; font: 500 17px/1.5 ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; text-align: center; }\n</style>\n</head>\n<body>\n<main id=\"view\" aria-live=\"polite\"><p class=\"say\">Opening the view.</p></main>\n<noscript><p class=\"say\">This page unlocks the view in your browser, so it needs JavaScript.</p></noscript>\n<script>\"use strict\";(()=>{var ht=[\"table\",\"timeline\",\"cards\",\"numbers\",\"bars\",\"list\"];function Ie(n){return n>=9&&n<=13||n===32||n===160||n===5760||n>=8192&&n<=8202||n===8232||n===8233||n===8239||n===8287||n===12288}var Ve=n=>n>=55296&&n<=56319,Fe=n=>n>=56320&&n<=57343;var fn=new Set(\"the a an and or of to in is it for on my i me can do does what when how if be are was this that with at by from as have has will about get there any where\".split(\" \"));function qt(n){let t=typeof n==\"string\"?n:typeof n==\"number\"?String(n):\"\";return t?(t=t.replace(/```[\\w-]*[ \\t]*\\r?\\n/g,\" \").replace(/```/g,\" \").replace(/!?\\[([^\\]\\n]*)\\]\\([^)\\n]*\\)/g,\"$1\").replace(/^[ \\t]*(?:#{1,6}|>+)[ \\t]*/gm,\"\").replace(/^[ \\t]*[-*+][ \\t]+/gm,\"\").replace(/\\*\\*|__|~~|`/g,\"\").replace(/(^|[\\s(])[*_](?=\\S)/g,\"$1\").replace(/(\\S)[*_](?=$|[\\s).,;:!?])/g,\"$1\").replace(/\\s+/g,\" \"),t.trim()):\"\"}function K(n,t){let e=typeof n==\"string\"?n:typeof n==\"number\"&&Number.isFinite(n)||typeof n==\"boolean\"||typeof n==\"bigint\"?String(n):\"\",i=Number.isFinite(t)?Math.max(0,Math.floor(t)):0;if(!e||!i)return\"\";let r=\"\",c=!1;for(let o=0;o<e.length&&r.length<i;o++){let d=e.charCodeAt(o);if(Ie(d)||d===65279){c=r.length>0;continue}if(c){if(c=!1,r.length+1>=i)break;r+=\" \"}if(Ve(d)&&o+1<e.length&&Fe(e.charCodeAt(o+1))){if(r.length+2>i)break;r+=e[o]+e[o+1],o++;continue}r+=e[o]}return r}var O={blocks:6,rows:40,columns:8,sources:4,cell:160,title:80,changes:12,notes:30,note:280,send:12,reply:220};var Xt={table:\"Table\",timeline:\"Timeline\",cards:\"Cards\",numbers:\"Figures\",bars:\"Bars\",list:\"List\"},Zt=n=>typeof n==\"object\"&&n!==null&&!Array.isArray(n),Z=(n,t)=>Zt(n)&&Object.prototype.hasOwnProperty.call(n,t)?n[t]:void 0;var Ke=(n,t)=>typeof n==\"string\"||typeof n==\"number\"?K(qt(String(n).slice(0,t*4)),t):\"\";var Qt=\"(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\\\.?\",$t=`(?:${Qt} \\\\d{1,2}(?:st|nd|rd|th)?(?:,? \\\\d{4})?(?!\\\\d)|\\\\d{1,2} ${Qt}(?:,? \\\\d{4})?(?!\\\\d)|\\\\d{4}-\\\\d{2}-\\\\d{2}(?!\\\\d))`,_t=\"[$\\\\u20ac\\\\u00a3\\\\u00a5\\\\u20b9] ?\\\\d[\\\\d,]*(?:\\\\.\\\\d+)?(?: ?[KMB](?![A-Za-z]))?\",te=\"\\\\d[\\\\d,]*(?:\\\\.\\\\d+)?%?\";var wn=new RegExp(`^${$t}$`,\"i\"),He=new RegExp(`^${_t}$`,\"i\"),De=new RegExp(`^${te}$`);function ee(n){let t=String(n??\"\").trim();if(!He.test(t)&&!De.test(t))return null;let e=/([KMB])$/i.exec(t)?.[1]?.toUpperCase(),i=Number(t.replace(/[^\\d.]/g,\"\"))*(e===\"K\"?1e3:e===\"M\"?1e6:e===\"B\"?1e9:1);return Number.isFinite(i)?{value:i,symbol:t.endsWith(\"%\")?\"%\":/^[^\\d]/.test(t)?t[0]:\"\",rounded:!!e}:null}var vn=new RegExp(`${$t}|${_t}|${te}`,\"gi\");var Rt=n=>[n.page,...n.also??[]];function ft(n){let t=K(Z(n,\"text\"),O.note),e=K(Z(n,\"id\"),60);if(!Zt(n)||!t||!e)return null;let i=Z(n,\"reply\"),r=Ke(Z(i,\"text\"),O.reply),c=Z(n,\"state\"),o=(d,f=n,h=60)=>{let x=K(Z(f,d),h);return x?{[d]:x}:{}};return{id:e,block:K(Z(n,\"block\"),20),...o(\"row\"),about:K(Z(n,\"about\"),200),text:t,at:K(Z(n,\"at\"),40),...o(\"by\",n,40),...o(\"from\"),state:r&&c===\"answered\"?\"answered\":\"draft\",...r?{reply:{text:r,...o(\"chunk\",i),...o(\"page\",i,80)}}:{}}}var mt=40,We=[\"gone\",\"check\",\"old\"];function ze(n){let t={};if(typeof n!=\"object\"||n===null)return t;for(let[e,i]of Object.entries(n))/^[a-z][a-z-]{0,20}$/.test(e)&&typeof i==\"string\"&&i.length<=300&&!/[;{}<>\\\\@]|url\\s*\\(|image|expression/i.test(i)&&(t[e]=i);return t}function se(n){let t=o=>typeof o==\"object\"&&o!==null&&!Array.isArray(o)?o:{},e=(o,d)=>Array.isArray(o)?o.slice(0,d):[],i=(o,d)=>typeof o==\"string\"?K(o,d):\"\",r=t(n);if(r.v!==1)return null;let c=e(r.blocks,O.blocks).map(t).flatMap(o=>{let d=i(o.id,20),f=ht.find(R=>R===o.kind),h=e(o.columns,O.columns).map(t).map(R=>({name:i(R.name,80),type:R.type===\"date\"||R.type===\"amount\"?R.type:\"text\"}));if(!d||!f||!h.length)return[];let x=R=>{let C=t(R);return{key:i(C.key,60),chunk:\"\",page:i(C.page,80),...e(C.also,5).length?{also:e(C.also,5).map(V=>i(V,80)).filter(Boolean)}:{},...We.includes(C.state)?{state:C.state}:{},cells:h.map((V,B)=>{let D=t(e(C.cells,O.columns)[B]);return{text:i(D.text,O.cell),...i(D.was,O.cell)?{was:i(D.was,O.cell)}:{}}})}},T=e(o.groups,O.rows).map(t).map(R=>({name:i(R.name,O.cell),rows:e(R.rows,O.rows).map(x)})),M=t(o.total),N=t(o.roles),I=R=>Number.isInteger(R)&&R>=0&&R<h.length?R:-1;return[{id:d,kind:f,title:i(o.title,O.title),columns:h,groups:T,rows:T.flatMap(R=>R.rows),...i(M.text,60)?{total:{column:i(M.column,80),text:i(M.text,60)}}:{},across:o.across===!0,half:o.half===!0,roles:{when:I(N.when),title:I(N.title),value:I(N.value)}}]});return c.length?{v:1,title:i(r.title,O.title)||\"Shared view\",...i(r.app,60)?{app:i(r.app,60)}:{},checked:i(r.checked,40),pages:Object.fromEntries(Object.entries(t(r.pages)).slice(0,60).map(([o,d])=>[o,i(d,80)])),look:ze(r.look),blocks:c,notes:e(r.notes,O.notes).map(ft).filter(o=>!!o)}:null}var ne=n=>{let t=\"\";for(let e of n)t+=String.fromCharCode(e);return btoa(t).replace(/\\+/g,\"-\").replace(/\\//g,\"_\").replace(/=+$/,\"\")},ie=n=>Uint8Array.from(atob(n.replace(/-/g,\"+\").replace(/_/g,\"/\")),t=>t.charCodeAt(0)),gt=n=>new TextEncoder().encode(n);var oe=n=>typeof n==\"string\"&&/^[A-Za-z0-9_-]{43}$/.test(n);async function re(n){let t=await crypto.subtle.importKey(\"raw\",ie(n),\"HKDF\",!1,[\"deriveBits\",\"deriveKey\"]),e=o=>({name:\"HKDF\",hash:\"SHA-256\",salt:gt(\"openidiom-view\"),info:gt(o)}),i=await crypto.subtle.deriveKey(e(\"key\"),t,{name:\"AES-GCM\",length:256},!1,[\"encrypt\",\"decrypt\"]),r=ne(new Uint8Array(await crypto.subtle.deriveBits(e(\"pass\"),t,256))),c=(o,d)=>({name:\"AES-GCM\",iv:o,additionalData:gt(`openidiom-view:1:${d}`)});return{pass:r,async seal(o,d){let f=crypto.getRandomValues(new Uint8Array(12)),h=new Uint8Array(await crypto.subtle.encrypt(c(f,o),i,gt(JSON.stringify(d)))),x=new Uint8Array(12+h.length);return x.set(f),x.set(h,12),ne(x)},async open(o,d){try{let f=ie(d),h=await crypto.subtle.decrypt(c(f.slice(0,12),o),i,f.slice(12));return JSON.parse(new TextDecoder().decode(h))}catch{return null}}}}var ae=\"Open Idiom Hand\",Ct=`'${ae}', 'Caveat', 'Bradley Hand', 'Segoe Print', cursive`,bt=null;function Pt(n){if(!(bt||typeof FontFace!=\"function\"||!n.fonts))try{let t=atob(je),e=new Uint8Array(t.length);for(let i=0;i<t.length;i++)e[i]=t.charCodeAt(i);bt=new FontFace(ae,e,{weight:\"600\"}),n.fonts.add(bt),bt.load().catch(()=>{})}catch{}}var je=\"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\";var Nt=\"#14161F\";var xt=\"honey\",Lt={honey:{name:\"Honey\",stops:[\"#FFB54A\",\"#FF7A59\",\"#C2356F\"],accent:\"#C2356F\"},aurora:{name:\"Aurora\",stops:[\"#2DD4BF\",\"#3B82F6\",\"#8B5CF6\"],accent:\"#6D45D6\"},ocean:{name:\"Ocean\",stops:[\"#6CCBFF\",\"#2F86F6\",\"#1E40AF\"],accent:\"#1D4ED8\"},blossom:{name:\"Blossom\",stops:[\"#FF9EC4\",\"#F0469B\",\"#9B3FD1\"],accent:\"#B4237A\"},moss:{name:\"Moss\",stops:[\"#A9DB45\",\"#4CB85C\",\"#1F7A4D\"],accent:\"#1F7A4D\"},graphite:{name:\"Graphite\",stops:[\"#C5CAD3\",\"#6B7385\",\"#23262F\"],accent:\"#3B4150\"}};function Ye(n){return(Object.hasOwn(Lt,n)?Lt[n]:void 0)??Lt[xt]}function at(n){let[t,e,i]=Ye(n).stops;return[t,e,i]}var _=Math.PI*2,Ue=[\"idle\",\"listening\",\"thinking\",\"going\",\"landed\",\"speaking\",\"ask\",\"done\",\"cant\"];function Y(n,t,e){let i=_*t;return{x:n,v:0,t:n,k:i*i,c:2*e*i}}function tt(n,t){n.v+=(-n.k*(n.x-n.t)-n.c*n.v)*t,n.x+=n.v*t}function j(n,t){n.x=t,n.t=t,n.v=0}var q=(n,t,e)=>n<t?t:n>e?e:n,J=n=>q(n,0,1);function yt(n){let t=(n??\"\").trim(),e=/^#([0-9a-f]{3})$/i.exec(t);if(e){let i=e[1];return[parseInt(i[0]+i[0],16),parseInt(i[1]+i[1],16),parseInt(i[2]+i[2],16)]}if(e=/^#([0-9a-f]{6})$/i.exec(t),e){let i=e[1];return[parseInt(i.slice(0,2),16),parseInt(i.slice(2,4),16),parseInt(i.slice(4,6),16)]}return e=/^rgba?\\(\\s*(\\d+)[\\s,]+(\\d+)[\\s,]+(\\d+)/i.exec(t),e?[q(+e[1],0,255),q(+e[2],0,255),q(+e[3],0,255)]:null}var le=n=>.299*n[0]+.587*n[1]+.114*n[2];function Ge(n,t){let e=n.reduce((d,f)=>d+le(f),0)/n.length,i=q(e+(255-e)*.12,96,200),r=le(t),c=Math.max(...t)-Math.min(...t),o=c>0?17/c:0;return[0,1,2].map(d=>Math.round(q(i+(t[d]-r)*o,0,255)))}function ce(n,t){let e=at(xt),[i,r,c]=[0,1,2].map(o=>yt(n?.[o])??yt(e[o]));return{a:i,b:r,c,grey:Ge([i,r,c],yt(t)??yt(Nt))}}function de(n){let t=[],e=0;for(let o=0;o<n;o++){let d=-1.31+2.62*o/(n-1),f=Math.max(5,Math.round(n*1.9*Math.cos(d)));for(let h=0;h<f;h++){let x=_*h/f+o*.4;t.push({lat:d,lon:x,cl:Math.cos(d),sl:Math.sin(d),n:e*2.399,w:.25+e*7919%100/80,halo:e%3===0,ring:x,lx:0,ly:0,lvx:0,lvy:0}),e++}}let i=t.filter(o=>o.halo),r=o=>(o.lon%_+_)%_;i.sort((o,d)=>r(o)-r(d));let c=i.length?r(i[0]):0;return i.forEach((o,d)=>{o.ring=c+_*d/i.length}),t}function ue(n){return q(Math.round(1.31*Math.sqrt(Math.max(1,n))+3.4),6,18)}var Ot=[\"bubble\",\"wave\",\"band\",\"halo\",\"sag\",\"grey\",\"glow\"],pe=Math.cos(.38),he=Math.sin(.38),fe=410,ge=20,wt=.045,Je=.504,me=.75,Bt=class{dots;rings;p={bubble:Y(0,2.6,.8),wave:Y(0,2.6,.8),band:Y(0,2.6,.8),halo:Y(0,2.2,.7),sag:Y(0,2.6,.8),grey:Y(0,2.6,.8),glow:Y(0,1.6,.5)};sq=Y(0,5,.45);spin=0;ux=0;uy=1;t=0;ripple=9;energy=0;level=0;talk=!1;buf=new Float32Array(0);constructor(t){this.rings=t,this.dots=de(t)}setRings(t){t!==this.rings&&(this.rings=t,this.dots=de(t))}aim(t){let e=this.p;for(let i of Ot)e[i].t=0;this.talk=t===\"listening\",t===\"listening\"&&(e.wave.t=1),t===\"thinking\"&&(e.bubble.t=1),t===\"going\"&&(e.bubble.t=.12),t===\"landed\"&&(e.glow.t=.45),t===\"speaking\"&&(e.band.t=1),t===\"ask\"&&(e.halo.t=1),t===\"done\"&&(e.glow.t=.2),t===\"cant\"&&(e.sag.t=1,e.grey.t=1)}step(t,e,i,r){let c=this.p,o=Math.max(1,Math.round(t*240)),d=t/o;for(let h=0;h<o;h++){for(let x of Ot)tt(c[x],d);tt(this.sq,d)}let f=this.talk?.35+.65*this.energy:0;this.level+=(f-this.level)*Math.min(1,t*12),this.energy*=Math.exp(-t*6),this.ripple+=t,this.t+=t,this.spin+=t*(.28+.9*c.bubble.x+.5*c.halo.x+e);for(let h of this.dots){let x=-i*wt*h.w,T=-r*wt*h.w;h.lvx+=(-fe*(h.lx-x)-ge*h.lvx)*t,h.lx+=h.lvx*t,h.lvy+=(-fe*(h.ly-T)-ge*h.lvy)*t,h.ly+=h.lvy*t}}settle(t,e){for(let i of this.dots)i.lx=-t*wt*i.w,i.ly=-e*wt*i.w,i.lvx=0,i.lvy=0}draw(t,e,i,r,c,o,d,f){let h=this.p,x=this.t,T=1+o+this.sq.x*.5,M=1-.5*o-this.sq.x*.25,N=h.bubble.x,I=h.wave.x,R=h.band.x,C=h.halo.x,V=h.sag.x,B=J(h.grey.x),D=Math.max(0,h.glow.x),U=.11*Math.exp(-this.ripple*3.2),{limit:l,mx:A,my:p}=d;this.drawGlow(t,e,i,r,c,D,B,d,f);let y=.018*J(1-N-I-R-C-V)*Math.sin(x*1.3),w=Math.max(.012,.3/c),S=c*Je/(this.rings-1),P=l>0?Math.max(1.5,l*.06):0,s=J((40-c)/25),a=Math.max(me,S*1.12*(1+.4*s)),u=l>0?q((l-.75-P-a)/c,1.2,1.5):1.5,b=u*(.46/1.5),m=this.dots;this.buf.length<m.length*7&&(this.buf=new Float32Array(m.length*7));let E=this.buf;for(let k=0;k<m.length;k++){let v=m[k],L=v.lon+this.spin,F=v.cl*Math.cos(L),W=v.sl,$=v.cl*Math.sin(L),z=W*pe-$*he,et=W*he+$*pe,Ht=N*Math.max(0,Math.sin(v.n+x*3.1)*Math.sin(v.n*1.7+x*2.3)),Dt=R*this.energy*Math.exp(-z*z*5),Wt=1+y+w*Math.sin(x*1.6+v.n)+.2*Ht+I*this.level*.13*Math.sin(7*z-x*9)+.16*Dt+U*Math.sin(9*(1-z)-this.ripple*13),Q=F*Wt,X=z*Wt,nt=et,Et=0;if(C>.001)if(v.halo){Et=J(C);let G=v.ring+x*.9;Q+=(u*Math.cos(G)-Q)*C,X+=(b*Math.sin(G)-X)*C,nt+=(Math.sin(G)-nt)*C}else Q*=1-.24*C,X*=1-.24*C;X+=V*.2*(.6+.4*Math.sin(v.n*3)),Q*=1+.06*V;let zt=(Q*this.ux+X*this.uy)*T,jt=(-Q*this.uy+X*this.ux)*M;Q=zt*this.ux-jt*this.uy,X=zt*this.uy+jt*this.ux;let Yt=i+(Q+v.lx)*c,Ut=r+(X+v.ly)*c,Ne=(nt+1)/2,Tt=Math.max(me,S*(.5+.62*Ne)*(1+.6*Ht)*(1+.45*Dt)*(1+.4*s*Et)),Mt=(nt>0?.55+.45*nt:.17+.15*s*Et)*f;l>0&&(Mt*=J((l-.75-Math.hypot(Yt-A,Ut-p)-Tt)/P)),d.fadeTail&&(Mt*=1-J((Math.hypot(v.lx,v.ly)-.3)/.7));let rt=J(((Q+X)*.5+1)/2),Gt=rt<.5?e.a:e.b,Oe=rt<.5?e.b:e.c,Be=rt<.5?rt*2:(rt-.5)*2,it=k*7;E[it]=Yt,E[it+1]=Ut,E[it+2]=Tt,E[it+3]=Mt;for(let G=0;G<3;G++){let Jt=Gt[G]+(Oe[G]-Gt[G])*Be;E[it+4+G]=Jt+(e.grey[G]-Jt)*B}nt<=0&&(E[it+2]=-Tt)}for(let k=0;k<2;k++)for(let v=0;v<m.length*7;v+=7){let L=E[v+2];k===0!=L<0||E[v+3]<=.004||(t.fillStyle=`rgba(${Math.round(E[v+4])},${Math.round(E[v+5])},${Math.round(E[v+6])},${E[v+3].toFixed(3)})`,t.beginPath(),t.arc(E[v],E[v+1],Math.abs(L),0,_),t.fill())}}drawGlow(t,e,i,r,c,o,d,f,h){let x=c*.2,T=c*(1.7+.25*o),M=(.2+.3*o)*(1-.7*d)*h,N=f.limit>0?f.limit-Math.hypot(i-f.mx,r-f.my):T,I=Math.min(T,N);if(I<=x||M<=0)return;let R=`${e.b[0]},${e.b[1]},${e.b[2]}`,C=t.createRadialGradient(i,r,x,i,r,I);if(I>=T)C.addColorStop(0,`rgba(${R},${M.toFixed(3)})`),C.addColorStop(1,`rgba(${R},0)`);else for(let B=0;B<=6;B++){let D=x+(I-x)*B/6,U=J((D/I-.62)/.38),l=1-U*U*(3-2*U),A=M*(1-(D-x)/(T-x))*l;C.addColorStop(B/6,`rgba(${R},${Math.max(0,A).toFixed(3)})`)}t.fillStyle=C,t.beginPath(),t.arc(i,r,I,0,_),t.fill()}};function be(n){try{return n.getContext(\"2d\")}catch{return null}}function qe(n){try{return n&&typeof n.matchMedia==\"function\"?n.matchMedia(\"(prefers-reduced-motion: reduce)\"):null}catch{return null}}function Qe(n){return q(n?.devicePixelRatio||1,1,3)}var xe={idle:.4,listening:.385,thinking:.36,going:.31,landed:.385,speaking:.385,ask:.295,done:.39,cant:.36};function st(n,t){let e=n===\"ask\"?xe.ask-.045*J((64-t)/44):xe[n];return t*e}var lt=.5,ct=-.866,vt=2.2,Xe=.14,ye=180,Ze=250,we=[.21,.19,.25,.18,.23],dt=class{canvas;win;ctx;mq;core;pal;stops;ink;size;current=\"idle\";x=Y(0,2.2,.62);y=Y(0,2.2,.62);r=Y(0,3,.7);trip=Y(0,2.2,.62);go=Y(0,2.6,.8);dwell=0;stretch=0;fedAt=-1e9;beatAt=0;beat=0;shotAt=-1e9;running=!1;destroyed=!1;raf=0;parkTimer=0;last=0;reduced=!1;stillFrom=null;stillTo=null;fade=1;fadeRaf=0;fadeLast=0;constructor(t,e={}){this.canvas=t,this.win=t.ownerDocument?.defaultView??(typeof window<\"u\"?window:null),this.ctx=be(t),this.size=ve(e.size??44),this.stops=e.colors??at(xt),this.ink=e.ink??Nt,this.pal=ce(this.stops,this.ink),this.core=new Bt(ue(st(\"idle\",this.size))),j(this.r,st(\"idle\",this.size)),t.style.width=`${this.size}px`,t.style.height=`${this.size}px`,this.mq=qe(this.win),this.reduced=!!this.mq?.matches,this.mq?.addEventListener?.(\"change\",this.onMotion),t.ownerDocument?.addEventListener(\"visibilitychange\",this.onVisibility),this.reduced&&(this.stillTo=this.renderStill()),this.paint(),e.autoplay!==!1&&this.start()}get state(){return this.current}setState(t){if(this.destroyed||!Ue.includes(t))return;let e=this.current;this.current=t,this.core.aim(t),this.r.t=st(t,this.size),this.go.t=t===\"going\"?1:0,(e!==t||this.core.t-this.shotAt>.25)&&(this.shotAt=this.core.t,t===\"going\"&&e!==\"going\"&&(j(this.trip,0),this.trip.t=1,this.dwell=0),t===\"landed\"&&(e!==\"going\"&&(this.core.ux=0,this.core.uy=1),this.core.ripple=0,this.core.sq.v-=5),t===\"done\"&&(this.core.p.glow.v+=9,this.r.v-=this.size*.5),t===\"cant\"&&(this.x.v+=this.r.x*6),t===\"speaking\"&&(this.beatAt=this.core.t+.08)),this.reduced?this.changeStill(e!==t):this.running||this.paint()}setLevel(t){this.destroyed||!(t>=0)||(this.core.energy=Math.max(this.core.energy,J(t)),this.fedAt=this.core.t)}setColors(t){this.destroyed||(this.stops=t,this.pal=ce(t,this.ink),this.refresh())}resize(t){this.destroyed||(this.size=ve(t),this.canvas.style.width=`${this.size}px`,this.canvas.style.height=`${this.size}px`,this.core.setRings(ue(st(\"idle\",this.size))),j(this.r,st(this.current,this.size)),j(this.x,0),j(this.y,0),this.refresh())}start(){this.destroyed||(this.running=!0,this.wake())}stop(){this.running=!1,this.halt(),this.fade<1&&(this.fade=1,this.paint())}destroy(){this.destroyed||(this.stop(),this.destroyed=!0,this.mq?.removeEventListener?.(\"change\",this.onMotion),this.canvas.ownerDocument?.removeEventListener(\"visibilitychange\",this.onVisibility),this.stillFrom=this.stillTo=null)}tick(t){this.destroyed||(this.advance(Math.max(0,t)||0),this.paint())}loop=t=>{if(this.raf=0,!this.running||this.destroyed||this.reduced)return;if(!this.canvas.isConnected){this.park();return}let e=this.last?Math.min(50,t-this.last):1e3/60;this.last=t,this.advance(e),this.paint(),this.raf=this.win.requestAnimationFrame(this.loop)};wake(){if(!this.running||this.destroyed||this.reduced||this.raf||this.parkTimer||!this.ctx)return;let t=this.win;if(!(!t||typeof t.requestAnimationFrame!=\"function\")&&!this.canvas.ownerDocument?.hidden){if(!this.canvas.isConnected){this.park();return}this.last=0,this.raf=t.requestAnimationFrame(this.loop)}}park(){let t=this.win;if(!t||this.parkTimer)return;let e=typeof WeakRef==\"function\"?new WeakRef(this):{deref:()=>this};this.parkTimer=t.setTimeout(()=>{let i=e.deref();i&&(i.parkTimer=0,i.wake())},Ze)}halt(){let t=this.win;this.raf&&t?.cancelAnimationFrame(this.raf),this.fadeRaf&&t?.cancelAnimationFrame(this.fadeRaf),this.parkTimer&&t?.clearTimeout(this.parkTimer),this.raf=this.fadeRaf=this.parkTimer=0}onVisibility=()=>{if(this.canvas.ownerDocument?.hidden){let t=this.fade<1;this.halt(),t&&(this.fade=1,this.paint())}else this.wake()};onMotion=()=>{let t=!!this.mq?.matches;t!==this.reduced&&(this.reduced=t,this.halt(),this.fade=1,this.stillFrom=null,t?(this.stillTo=this.renderStill(),this.paint()):(this.stillTo=null,this.settleLive(),this.paint(),this.wake()))};advance(t){if(this.reduced){this.fade<1&&(this.fade=Math.min(1,this.fade+t/ye));return}let e=t/1e3;for(;e>1e-6;){let i=Math.min(e,.016666666666666666);this.sim(i),e-=i}}sim(t){let e=this.core,i=this.trip;this.current===\"going\"&&Math.abs(i.x-i.t)<.012&&Math.abs(i.v)<.2&&(this.dwell+=t,this.dwell>Xe&&(j(i,0),i.t=1,this.dwell=0)),this.current===\"speaking\"&&e.t-this.fedAt>.32&&e.t>=this.beatAt&&(e.energy=1,this.beatAt=e.t+we[this.beat++%we.length]);let r=Math.max(1,Math.round(t*240)),c=t/r;for(let M=0;M<r;M++)tt(this.x,c),tt(this.y,c),tt(this.r,c),tt(i,c),tt(this.go,c);let o=Math.max(1,this.r.x),d=i.v*J(this.go.x),f=q(d*.035,-.14,.14)*o;this.x.t=lt*f,this.y.t=ct*f;let h=lt*d*vt+this.x.v/o,x=ct*d*vt+this.y.v/o,T=Math.hypot(h,x);T>.5&&(e.ux=h/T,e.uy=x/T),this.stretch=Math.min(.26,Math.abs(d)*.07+Math.hypot(this.x.v,this.y.v)/o*.0085),e.step(t,Math.min(2.2,T*.8),h,x)}fit(t){let e=t===this.canvas?this.ctx:be(t);if(!e)return null;let i=Qe(this.win),r=Math.round(this.size*i);return(t.width!==r||t.height!==r)&&(t.width=r,t.height=r),e.setTransform(i,0,0,i,0,0),e.globalAlpha=1,e.globalCompositeOperation=\"source-over\",e.clearRect(0,0,this.size,this.size),e}paint(){let t=this.fit(this.canvas);if(!t)return;if(!this.reduced){this.drawLive(t);return}let e=this.stillTo;if(!e)return;let i=this.size;this.fade<1&&this.stillFrom&&(t.globalAlpha=1-this.fade,t.drawImage(this.stillFrom,0,0,i,i),t.globalCompositeOperation=\"lighter\",t.globalAlpha=this.fade),t.drawImage(e,0,0,i,i),t.globalAlpha=1,t.globalCompositeOperation=\"source-over\"}drawLive(t){let e=this.size/2;this.core.draw(t,this.pal,e+this.x.x,e+this.y.x,Math.max(1,this.r.x),this.stretch,{limit:e,mx:e,my:e,fadeTail:!0},1)}refresh(){this.reduced&&(this.fade=1,this.stillFrom=null,this.stillTo=this.renderStill()),this.paint()}scratch(){return this.canvas.ownerDocument?.createElement(\"canvas\")??null}settleLive(){let t=this.core,e=this.current;t.aim(e);for(let i of Ot)j(t.p[i],t.p[i].t);j(t.sq,0),j(this.x,0),j(this.y,0),j(this.trip,0),j(this.go,e===\"going\"?1:0),j(this.r,st(e,this.size)),t.ripple=9,t.energy=0,t.level=0,t.ux=0,t.uy=1,this.stretch=0,t.settle(0,0)}renderStill(){let t=this.scratch(),e=t&&this.fit(t);if(!t||!e)return null;let i=this.core,r=this.current;this.settleLive(),i.t=2.4,i.spin=.7;let c=this.r.x;return r===\"listening\"&&(i.level=.85),r===\"speaking\"&&(i.energy=.9),r===\"landed\"&&(i.sq.x=-.34,i.ripple=.1),r===\"done\"&&(i.p.glow.x=.8),r===\"going\"&&(i.ux=lt,i.uy=ct,this.stretch=.26,this.x.x=lt*.13*c,this.y.x=ct*.13*c,i.settle(lt*3.8*vt,ct*3.8*vt)),this.drawLive(e),t}changeStill(t){if(!t&&this.fade>=1)return;let e=this.win,i=this.scratch(),r=i&&this.fit(i);i&&r&&this.canvas.width>0&&(r.setTransform(1,0,0,1,0,0),r.drawImage(this.canvas,0,0)),this.stillFrom=i,this.stillTo=this.renderStill();let c=this.running&&!!e&&typeof e.requestAnimationFrame==\"function\"&&!this.canvas.ownerDocument?.hidden&&this.canvas.isConnected;this.fade=c&&this.stillFrom?0:1,this.paint(),this.fade<1&&!this.fadeRaf&&(this.fadeLast=0,this.fadeRaf=e.requestAnimationFrame(this.fadeLoop))}fadeLoop=t=>{if(this.fadeRaf=0,this.destroyed||!this.reduced||this.fade>=1)return;let e=this.fadeLast?Math.min(50,t-this.fadeLast):1e3/60;this.fadeLast=t,this.fade=Math.min(1,this.fade+e/ye),this.paint(),this.fade<1?this.fadeRaf=this.win.requestAnimationFrame(this.fadeLoop):this.stillFrom=null}};function ve(n){return q(Number.isFinite(n)?n:44,8,1024)}function Ae(n,t,e){let i=n.elementFromPoint(t,e);for(let r=i?.shadowRoot?.elementFromPoint?.(t,e);r&&r!==i;r=i?.shadowRoot?.elementFromPoint?.(t,e))i=r;return i}var $e=[\"x\",\"y\",\"w\",\"h\"],_e=\"http://www.w3.org/2000/svg\",ke=9,tn=5,en=420,nn=30,sn=`\n:host{all:initial!important;position:fixed!important;inset:0!important;z-index:2147482980!important;pointer-events:none!important;display:block!important}\n:host([hidden]){display:none!important}\nsvg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}\nrect{fill:none;stroke-width:3.4;stroke-linecap:round;stroke-dasharray:.01 7.4;filter:drop-shadow(0 0 .7px rgba(20,22,31,.75))}\ng{opacity:0;transition:opacity .16s}\ng.on{opacity:1}\ng.walk rect{animation:walk .9s linear infinite}\n@keyframes walk{to{stroke-dashoffset:-7.41}}\n@media (prefers-reduced-motion:reduce){g.walk rect{animation:none}g{transition:none}}\n`;function It(n){let e=`<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><path d='M3 2l5 15 3-6 6-3z' fill='#14161F' stroke='#fff' stroke-width='1.5' stroke-linejoin='round'/>${Array.from({length:10},(i,r)=>{let c=r/10*Math.PI*2;return`<circle cx='${(23+6*Math.cos(c)).toFixed(1)}' cy='${(23+6*Math.sin(c)).toFixed(1)}' r='1.5' fill='${n[r%3]}'/>`}).join(\"\")}</svg>`;return`url(\"data:image/svg+xml,${encodeURIComponent(e)}\") 3 2,crosshair`}var Se=[\"pointerdown\",\"pointerup\",\"mousedown\",\"mouseup\",\"dblclick\",\"auxclick\",\"touchend\"],kt=class{constructor(t){this.o=t;t.win.addEventListener(\"pointermove\",this.onMove,{passive:!0,capture:!0})}o;mode=\"off\";target=null;host=null;g;ring;grad;cursor=null;s={x:{x:0,v:0},y:{x:0,v:0},w:{x:0,v:0},h:{x:0,v:0}};pad={x:ke,v:0};shown=!1;raf=0;last=0;mouse=null;stale=!1;get active(){return this.mode===\"pick\"}get following(){return this.mode===\"follow\"}get held(){return this.mode===\"held\"}get now(){return this.target}pick(){this.start(\"pick\"),this.look();let{win:t,doc:e}=this.o;for(let i of Se)t.addEventListener(i,this.onPress,{capture:!0,passive:!1});t.addEventListener(\"click\",this.onClick,!0),t.addEventListener(\"keydown\",this.onKey,!0),this.cursor=e.createElement(\"style\"),this.cursor.setAttribute(\"data-openidiom-ui\",\"\"),this.cursor.textContent=`*:not([data-openidiom-ui]){cursor:${It(this.o.stops)}!important}`,(e.head??e.documentElement).append(this.cursor)}follow(){this.mouse&&(this.start(\"follow\"),this.look())}hold(t=this.target){return this.release(),this.target=t,t?(this.mode=\"held\",this.g.classList.remove(\"walk\"),this.calm()||(this.pad.v=-190),this.wake(),t):(this.clear(),null)}clear(){this.release(),this.mode=\"off\",this.target=null,this.g?.classList.remove(\"on\",\"walk\"),this.shown=!1,this.o.win.cancelAnimationFrame(this.raf),this.raf=0,this.host&&(this.host.hidden=!0)}setColors(t){this.o.stops=t,this.grad?.querySelectorAll(\"stop\").forEach((e,i)=>e.setAttribute(\"stop-color\",t[i]??t[0]))}destroy(){this.clear(),this.o.win.removeEventListener(\"pointermove\",this.onMove,!0),this.host?.remove(),this.host=null}start(t){this.clear(),this.build(),this.mode=t,this.host.hidden=!1,this.g.classList.add(\"walk\")}release(){let{win:t}=this.o;for(let e of Se)t.removeEventListener(e,this.onPress,!0);t.removeEventListener(\"click\",this.onClick,!0),t.removeEventListener(\"keydown\",this.onKey,!0),this.cursor?.remove(),this.cursor=null}onMove=t=>{t.pointerType!==\"touch\"&&(this.mouse={x:t.clientX,y:t.clientY},!(this.mode!==\"pick\"&&this.mode!==\"follow\")&&(this.stale=!0,this.wake()))};ours(t){let e=this.o.within?.()??null;for(let i of t.composedPath()){if(i===e&&e)return!1;if(i instanceof Element&&i.hasAttribute(\"data-openidiom-ui\"))return!0}return!1}onPress=t=>{this.ours(t)||(t.type!==\"touchend\"&&!(t.type===\"pointerdown\"&&t.pointerType===\"touch\")&&t.preventDefault(),t.stopImmediatePropagation())};onClick=t=>{if(this.ours(t))return;t.preventDefault(),t.stopImmediatePropagation();let e=this.o.at(t.clientX,t.clientY);e&&this.o.onPick(e)};onKey=t=>{let e=t.key===\"ArrowDown\"||t.key===\"ArrowRight\"?1:t.key===\"ArrowUp\"||t.key===\"ArrowLeft\"?-1:0,i=t.composedPath().some(c=>c instanceof Element&&c.hasAttribute(\"data-openidiom-cancel\")),r=t.key===\"Escape\"||t.key===\"Enter\"&&this.target&&!i;if(!(!e&&!r))if(t.preventDefault(),t.stopImmediatePropagation(),t.key===\"Escape\")this.o.onCancel();else if(r)this.o.onPick(this.target);else{let c=this.o.step(this.target,e);if(!c)return;this.aim(c),this.o.onKey?.(c)}};build(){if(this.host)return;let{doc:t}=this.o,e=t.createElement(\"div\");e.setAttribute(\"data-openidiom-ui\",\"\"),e.setAttribute(\"aria-hidden\",\"true\"),e.hidden=!0;let i=e.attachShadow({mode:\"open\"}),r=t.createElement(\"style\");r.textContent=sn;let c=(d,f={})=>{let h=t.createElementNS(_e,d);for(let[x,T]of Object.entries(f))h.setAttribute(x,T);return h},o=c(\"svg\");this.grad=c(\"linearGradient\",{id:\"dots\",x1:\"0\",y1:\"0\",x2:\"1\",y2:\"1\"});for(let d of[\"0\",\".55\",\"1\"])this.grad.append(c(\"stop\",{offset:d}));this.g=c(\"g\"),this.ring=c(\"rect\",{stroke:\"url(#dots)\"}),this.g.append(this.ring),o.append(this.grad,this.g),i.append(r,o),(t.body??t.documentElement).append(e),this.host=e,this.setColors(this.o.stops)}calm(){return!!this.o.win.matchMedia?.(\"(prefers-reduced-motion: reduce)\").matches}look(){this.stale=!1,this.aim(this.mouse?this.o.at(this.mouse.x,this.mouse.y):null)}aim(t){this.target=t,this.wake()}boxOf(t){let i=(t.el??t.range)?.getBoundingClientRect();return i&&(i.width||i.height)?{x:i.left,y:i.top,w:i.width,h:i.height}:null}wake(){this.raf||(this.last=0,this.raf=this.o.win.requestAnimationFrame(this.frame))}frame=t=>{if(this.raf=0,this.mode===\"off\"||!this.host)return;this.stale&&this.mode!==\"held\"&&this.look();let e=this.target&&this.boxOf(this.target);if(this.g.classList.toggle(\"on\",!!e),e){let i=Math.min(.032,this.last?(t-this.last)/1e3:.016),r=!this.shown||this.calm();for(let T of $e){let M=this.s[T];r||this.mode===\"held\"&&Math.abs(M.v)<1?(M.x=e[T],M.v=0):(M.v+=(en*(e[T]-M.x)-nn*M.v)*i,M.x+=M.v*i)}let c=this.mode===\"held\"?tn:ke;this.calm()?this.pad={x:c,v:0}:(this.pad.v+=(520*(c-this.pad.x)-17*this.pad.v)*i,this.pad.x+=this.pad.v*i),this.shown=!0;let o=this.pad.x,d=Math.max(0,this.s.w.x+o*2),f=this.target?.el?o:Math.max(0,o-4),h=Math.max(0,this.s.h.x+f*2),x=(T,M)=>this.ring.setAttribute(T,M.toFixed(1));x(\"x\",this.s.x.x-o),x(\"y\",this.s.y.x-f),x(\"width\",d),x(\"height\",h),x(\"rx\",Math.min(12,h/2))}else this.shown=!1;this.last=t,(this.target||this.stale)&&(this.raf=this.o.win.requestAnimationFrame(this.frame))}};var Ee=`\n*,*::before,*::after{box-sizing:border-box}\n.s{height:100%;overflow:auto;overscroll-behavior:contain;background:var(--page);color:var(--ink);font-family:var(--font);font-size:var(--size);line-height:1.5;-webkit-font-smoothing:antialiased;container-type:inline-size}\n.in{padding:var(--pad-t) var(--pad-r) 150px var(--pad-l);max-width:var(--max);margin:0 auto}\nheader{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px 24px;margin:0 0 20px}\nh1{margin:0;font-family:var(--head-font);font-size:var(--title);font-weight:var(--title-w);letter-spacing:var(--title-s);line-height:1.25;overflow-wrap:anywhere}\nh1:focus{outline:none}\n.meta{margin:4px 0 0;color:var(--muted)}\n.acts{display:flex;flex-wrap:wrap;gap:8px}\nbutton,select{font:inherit;color:inherit}\n.b{appearance:none;display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 14px;border:1px solid var(--line);border-radius:var(--btn);background:var(--card);color:var(--ink);font-weight:600;cursor:pointer}\n.b:hover{border-color:var(--muted)}\n.b.main{background:var(--accent);border-color:var(--accent);color:var(--on)}\nbutton:focus-visible,select:focus-visible{outline:2px solid var(--ink);outline-offset:2px}\n.note{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 16px;padding:10px 14px;border:var(--border);border-radius:var(--radius);background:var(--card)}\n.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}\n.bk{grid-column:1/-1;min-width:0;background:var(--card);border:var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 18px 18px}\n.bk.half{grid-column:span 1}\n.bk.new{animation:up .42s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*70ms)}\n.bk.new .r{animation:up .36s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*70ms + var(--n)*34ms + 80ms)}\n.bk.new .fillbar{animation:grow .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*70ms + var(--n)*34ms + 160ms)}\n@keyframes up{from{opacity:0;transform:translateY(10px)}}\n@keyframes grow{from{transform:scaleX(0)}}\n@media (prefers-reduced-motion:reduce){.bk.new,.bk.new .r,.bk.new .fillbar{animation:none}}\n.bh{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 0 10px}\nh2{margin:0;font-family:var(--head-font);font-size:var(--head);font-weight:var(--head-w);line-height:1.3;overflow-wrap:anywhere}\nselect{appearance:none;min-height:32px;padding:0 28px 0 10px;border:1px solid var(--line);border-radius:var(--btn);background:var(--card) url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23808590' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E\") no-repeat right 9px center;color:var(--muted);font-size:13px;cursor:pointer}\nh3{margin:16px 0 6px;font-size:inherit;font-weight:650}\nh3:first-child{margin-top:0}\n.wide{overflow-x:auto}\ntable{width:100%;border-collapse:collapse}\nth{padding:8px 12px 8px 0;border-bottom:1px solid var(--line);text-align:left;color:var(--muted);font-size:var(--th);font-weight:var(--th-w);text-transform:var(--th-c);letter-spacing:var(--th-s);white-space:nowrap}\ntd{padding:11px 12px 11px 0;border-bottom:1px solid var(--line);vertical-align:top}\ntbody tr:last-child td{border-bottom:0}\ntfoot td{border-top:1px solid var(--line);border-bottom:0;font-weight:700}\n.amount{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}\n.date{white-space:nowrap}\nth.amount,td.amount{padding-right:28px}\nth:last-child,td:last-child{padding-right:0;text-align:right}\n.src{appearance:none;padding:2px 0;min-height:24px;border:0;background:none;color:var(--muted);font-size:12.5px;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;cursor:pointer;white-space:nowrap}\n.src:hover{color:var(--ink);text-decoration-color:currentColor}\n.ico{display:inline-grid;place-items:center;width:24px;padding:0;text-decoration:none;border-radius:6px}\n.ico:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}\n.from{color:var(--muted);font-size:12.5px}\n.vh{font-size:0}\n.strong{font-weight:650}\n.quiet{color:var(--muted)}\n.was{display:block;color:var(--muted);font-size:12px;font-weight:500;white-space:nowrap}\n.now{padding:0 4px;margin:0 -4px;border-radius:4px;background:color-mix(in srgb,var(--mark) 24%,transparent)}\n.st{display:block;color:var(--muted);font-size:12px}\n.r.gone .v{text-decoration:line-through;color:var(--muted)}\nol,ul{list-style:none;margin:0;padding:0}\n.tl li{position:relative;display:grid;grid-template-columns:minmax(104px,auto) 1fr auto;gap:2px 28px;padding:0 0 18px;align-items:start}\n.tl.date-first li{grid-template-columns:132px 1fr auto}\n.tl li::before{content:\"\";position:absolute;left:138px;top:18px;bottom:-6px;width:2px;background:var(--line)}\n.tl li:last-child::before{display:none}\n.tl li::after{content:\"\";position:absolute;left:134px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--accent)}\n.tl li:last-child{padding-bottom:0}\n.tl .end{text-align:right;font-variant-numeric:tabular-nums}\n.ax{display:flex;gap:0;overflow-x:auto;padding:4px 0 6px;scroll-snap-type:x proximity}\n.ax li{position:relative;flex:1 0 142px;padding:26px 14px 0 0;scroll-snap-align:start}\n.ax li::before{content:\"\";position:absolute;left:0;right:0;top:7px;height:2px;background:var(--line)}\n.ax li:last-child::before{right:auto;width:12px}\n.ax li::after{content:\"\";position:absolute;left:0;top:3px;width:10px;height:10px;border-radius:50%;background:var(--accent)}\n.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:12px}\n.cards.across{display:flex;overflow-x:auto;padding-bottom:4px}\n.cards.across .c{flex:0 0 244px}\n.c{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border:1px solid var(--line);border-radius:calc(var(--radius)*.8)}\n.big{font-size:20px;font-weight:700;letter-spacing:-.01em;line-height:1.25;font-variant-numeric:tabular-nums}\ndl{display:grid;gap:4px;margin:0}\ndl div{display:flex;justify-content:space-between;gap:12px}\ndt{color:var(--muted)}\ndd{margin:0;text-align:right;overflow-wrap:anywhere}\n.c{position:relative}\n.c .src{align-self:flex-start;margin-top:auto}\n.c .ico{position:absolute;top:10px;right:10px}\n.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:18px 24px}\n.bars li{display:grid;grid-template-columns:minmax(90px,30%) 1fr auto;gap:4px 14px;align-items:center;padding:7px 0}\n.track{height:12px;border-radius:6px;background:color-mix(in srgb,var(--ink) 7%,transparent);overflow:hidden}\n.fillbar{height:100%;border-radius:6px;background:var(--accent);transform-origin:left}\n.pair{display:flex;align-items:center;gap:8px}\n.list li{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--line)}\n.list li:last-child{border-bottom:0;padding-bottom:0}\n.sum{display:flex;justify-content:space-between;margin:12px 0 0;padding:12px 0 0;border-top:1px solid var(--line);font-weight:700;font-variant-numeric:tabular-nums}\n.b.i{width:38px;padding:0;color:var(--muted)}\n.b.i:hover{color:var(--ink)}\n.tray{position:sticky;top:8px;z-index:3;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 16px;padding:8px 8px 8px 12px;border:var(--border);border-color:var(--line);border-radius:var(--radius);background:var(--card);box-shadow:0 8px 24px -14px rgba(20,22,31,.4)}\n.tray .say{flex:1 1 180px;font-weight:550}\n.tray canvas{flex:none}\n@container (max-width:460px){.acts{gap:6px}.acts .b{padding:0 10px}.acts .b.i{width:34px;padding:0}.tray:has(.main) .say{flex-basis:calc(100% - 44px)}.tray:has(.main) .b{flex:1 1 0;white-space:nowrap}}\n.share{margin:0 0 16px;padding:16px 18px;border:var(--border);border-color:var(--line);border-radius:var(--radius);background:var(--card);box-shadow:var(--shadow)}\n.share p{margin:0 0 8px;max-width:68ch}\n.share .lead{font-weight:650}\n.share .warn{font-weight:600}\n.share .line{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}\n.share .line:last-child{margin-bottom:0}\n.share label{flex:1 1 220px}\n.share select{margin-left:4px;color:var(--ink)}\n.share input{flex:1 1 220px;min-width:0;height:38px;padding:0 12px;border:1px solid var(--line);border-radius:var(--btn);background:var(--page);color:var(--ink);font:inherit;text-overflow:ellipsis}\n.share input:focus-visible{outline:2px solid var(--ink);outline-offset:1px}\n.share .b:disabled{opacity:.55;cursor:default}\n.noted .v{background:linear-gradient(transparent 8%,color-mix(in srgb,var(--mark) 42%,transparent) 8% 92%,transparent 92%);border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone;padding:0 3px;margin:0 -3px}\n.noting .in{cursor:var(--cursor)}\n.noting .in :not([data-openidiom-ui]):not([data-openidiom-ui] *){cursor:var(--cursor)}\n.list li{flex-wrap:wrap}\n@container (max-width:680px){.bk.half{grid-column:1/-1}.tl li,.tl.date-first li{grid-template-columns:1fr auto;padding-left:24px}.tl li>.when{grid-column:1/-1}.tl li::before{left:5px}.tl li::after{left:1px}}\n`,St=\"http://www.w3.org/2000/svg\",on={gone:n=>`No longer on ${n}`,check:()=>\"Its source was reworded. Check it.\",old:n=>`As it was. Open ${n} to read it again.`,hidden:()=>\"You do not have access to this row.\"};function rn(n){let t=e=>n.columns.some(i=>i.type===e);return ht.filter(e=>e===n.kind||(e===\"timeline\"?t(\"date\"):e===\"bars\"||e===\"numbers\"?t(\"amount\"):!0))}var an=n=>n.cells.map(t=>t.text).filter(Boolean).slice(0,4).join(\", \");function ut(n){function t(r,c,...o){let d=n.createElement(r);c&&(d.className=c);for(let f of o)f&&d.append(f);return d}function e(r,c,o){let d=t(\"button\",c,r);return d.type=\"button\",d.addEventListener(\"click\",o),d}function i(r,c=18){let o=n.createElementNS(St,\"svg\");for(let[f,h]of Object.entries({viewBox:\"0 0 24 24\",width:c,height:c,fill:\"none\",stroke:\"currentColor\",\"stroke-width\":\"1.8\",\"stroke-linecap\":\"round\",\"stroke-linejoin\":\"round\",\"aria-hidden\":\"true\"}))o.setAttribute(f,String(h));let d=n.createElementNS(St,\"path\");return d.setAttribute(\"d\",r),o.append(d),o}return{el:t,button:e,icon:i}}function Te(n){let{doc:t}=n,{el:e,button:i}=ut(t),r=new WeakMap,c=\"\";function o(){let l=t.createElementNS(St,\"svg\");for(let[p,g]of Object.entries({viewBox:\"0 0 16 16\",width:\"14\",height:\"14\",fill:\"none\",stroke:\"currentColor\",\"stroke-width\":\"1.6\",\"stroke-linecap\":\"round\",\"stroke-linejoin\":\"round\",\"aria-hidden\":\"true\"}))l.setAttribute(p,g);let A=t.createElementNS(St,\"path\");return A.setAttribute(\"d\",\"M5 11 11 5M6 5h5v5\"),l.append(A),l}let d=!1;function f(l){if(l.state===\"hidden\"||l.state===\"gone\")return null;if(!n.onSource)return d?null:e(\"span\",\"from\",n.pageName(l.page));let A=i(d?\"\":n.pageName(l.page),d?\"src ico\":\"src\",()=>n.onSource(l));return d&&A.append(o()),A.setAttribute(\"aria-label\",`Show where this comes from, on ${n.pageName(l.page)}`),A}function h(l,A,p=\"\"){let g=l.cells[A];if(!g?.text)return null;let y=e(\"span\",g.was?\"v now\":\"v\",g.text);return e(\"span\",p,y,g.was?e(\"span\",\"was\",`was ${g.was}`):null)}let x=l=>l.state?e(\"span\",\"st\",on[l.state](n.pageName(l.page))):null;function T(l,A,p){return l.classList.add(\"r\"),r.set(l,{block:c,row:A.key,about:an(A)}),A.state&&l.classList.add(A.state),l.style.setProperty(\"--n\",String(Math.min(p,14))),l}function M(l,A,p){let g=e(\"dl\");return l.columns.forEach((y,w)=>{let S=p.includes(w)?null:h(A,w);S&&g.append(e(\"div\",\"\",e(\"dt\",\"\",y.name),e(\"dd\",\"\",S)))}),g.childElementCount?g:null}function N(l,A,p){let g=e(\"table\"),y=e(\"tr\");for(let s of l.columns){let a=e(\"th\",s.type,s.name);a.scope=\"col\",y.append(a)}let w=!d||!!n.onSource;if(w){let s=e(\"th\",d?\"vh\":\"\",d?\"Source\":\"From\");s.scope=\"col\",y.append(s)}g.append(e(\"thead\",\"\",y));let S=e(\"tbody\");A.forEach((s,a)=>{let u=T(e(\"tr\"),s,a);l.columns.forEach((b,m)=>u.append(e(\"td\",b.type,h(s,m,m===l.roles.title?\"strong\":\"\"),m===0?x(s):null))),w&&u.append(e(\"td\",\"\",f(s))),S.append(u)}),g.append(S);let P=l.columns.findIndex(s=>s.name===l.total?.column);if(p&&l.total&&P>=0){let s=e(\"tr\");l.columns.forEach((a,u)=>s.append(e(\"td\",u===P?a.type:\"\",u===P?l.total.text:u===0?\"Total\":\"\"))),w&&s.append(e(\"td\")),g.append(e(\"tfoot\",\"\",s))}return e(\"div\",\"wide\",g)}function I(l,A){let{when:p,title:g,value:y}=l.roles,w=e(\"ol\",l.across?\"ax\":\"tl date-first\");return A.forEach((S,P)=>{let s=l.columns.map((b,m)=>m).filter(b=>![p,g,y].includes(b)&&S.cells[b]?.text),a=e(\"div\",\"\",h(S,g,\"strong\"),l.across&&y>=0?e(\"div\",\"\",h(S,y)):null,...s.map(b=>e(\"div\",\"quiet\",h(S,b))),x(S),l.across?f(S):null),u=e(\"li\",\"\",e(\"div\",\"when\",h(S,p)),a,l.across?null:e(\"div\",\"end pair\",h(S,y,\"strong\"),f(S)));w.append(T(u,S,P))}),w}function R(l,A){let{title:p,value:g}=l.roles,y=e(\"div\",l.across?\"cards across\":\"cards\");return A.forEach((w,S)=>y.append(T(e(\"article\",\"c\",e(\"div\",\"\",h(w,p,\"strong\"),g>=0?e(\"div\",\"big\",h(w,g)):null),M(l,w,[p,g]),x(w),f(w)),w,S))),y}function C(l,A){let{title:p}=l.roles,g=l.roles.value>=0?l.roles.value:l.roles.when,y=e(\"div\",\"tiles\");return A.forEach((w,S)=>{let P=l.columns.map((s,a)=>a).filter(s=>s!==p&&s!==g&&w.cells[s]?.text);y.append(T(e(\"div\",\"\",e(\"div\",\"quiet\",h(w,p)),e(\"div\",\"big\",h(w,g)),...P.map(s=>e(\"div\",\"quiet\",h(w,s))),x(w),f(w)),w,S))}),y}function V(l,A){let{title:p,value:g}=l.roles,y=P=>ee(P.cells[g]?.text??\"\")?.value??0,w=Math.max(...l.rows.map(y),0),S=e(\"ul\",\"bars\");return A.forEach((P,s)=>{let a=e(\"div\",\"fillbar\");a.style.width=`${w>0?Math.max(1,y(P)/w*100):0}%`,S.append(T(e(\"li\",\"\",e(\"div\",\"\",h(P,p),x(P)),e(\"div\",\"track\",a),e(\"div\",\"amount pair\",h(P,g,\"strong\"),f(P))),P,s))}),S}function B(l,A){let{title:p}=l.roles,g=e(\"ul\",\"list\");return A.forEach((y,w)=>{let S=l.columns.map((s,a)=>a).filter(s=>s!==p&&y.cells[s]?.text),P=e(\"div\",\"quiet\");S.forEach((s,a)=>P.append(...a?[\" \\xB7 \"]:[],h(y,s))),g.append(T(e(\"li\",\"\",e(\"div\",\"\",h(y,p,\"strong\"),P,x(y)),f(y)),y,w))}),g}let D={table:N,timeline:I,cards:R,numbers:C,bars:V,list:B};function U(l,A,p){let g=e(\"section\",`bk${l.half?\" half\":\"\"}${p?\" new\":\"\"}`);g.style.setProperty(\"--i\",String(A));let y=e(\"h2\",\"\",l.title);y.id=`t-${l.id}`,g.setAttribute(\"aria-labelledby\",y.id);let w=n.onKind?e(\"select\"):null;if(w){w.setAttribute(\"aria-label\",`Layout of ${l.title}`);for(let a of rn(l)){let u=e(\"option\",\"\",Xt[a]);u.value=a,u.selected=a===l.kind,w.append(u)}w.addEventListener(\"change\",()=>n.onKind(l.id,w.value))}let S=[...new Set(l.rows.map(a=>a.page))],P=[...new Set(l.rows.flatMap(Rt))];d=S.length===1,c=l.id,g.append(e(\"div\",\"bh\",e(\"div\",\"\",y,d?e(\"div\",\"from\",`From ${P.map(a=>n.pageName(a)).join(\", \")}`):null),w)),r.set(y,{block:l.id,about:l.title});let s=n.own?.(l)??null;if(s)g.append(s);else{let a=l.kind===\"timeline\"&&l.roles.when<0?B:l.kind===\"bars\"&&l.roles.value<0?N:D[l.kind];l.groups.forEach((u,b)=>g.append(...u.name?[e(\"h3\",\"\",u.name)]:[],a(l,u.rows,b===l.groups.length-1))),l.total&&a!==N&&g.append(e(\"div\",\"sum\",e(\"span\",\"\",\"Total\"),e(\"span\",\"\",l.total.text)))}return g}return{drawBlock:U,spots:r}}var At=(n,t)=>`${n} ${t}${n===1?\"\":\"s\"}`,Me=\"M4 3c-.6 5.4 1.6 9.6 8.6 10.4M9 9.6l4 3.8-4.6 3\",ln=\"M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z\",cn=\"M6 6l12 12M18 6 6 18\",dn=\"M7 17 17 7M9 7h8v8\",un=`\n:host{all:initial!important;display:block!important;grid-column:1/-1!important;flex:1 0 100%!important;min-width:0!important;position:sticky!important;left:0!important}\n*{box-sizing:border-box}\n.n{display:flex;align-items:flex-start;gap:4px;max-width:560px;padding:2px 0 6px;color:var(--ink);font:400 14px/1.45 var(--font);text-align:left;white-space:normal}\n.n.new{animation:in .24s cubic-bezier(.2,.8,.2,1)}\n@keyframes in{from{opacity:0;transform:translateY(-4px)}}\n.hook{flex:none;margin:1px 0 0;color:var(--pen)}\n.body{flex:1;min-width:0}\n.t{margin:0;color:var(--pen);font:600 21px/1.15 ${Ct};transform:rotate(-.5deg);transform-origin:0 50%;overflow-wrap:anywhere}\n.by,.quiet{color:var(--muted);font-size:12.5px}\n.by{font-weight:600}\n.a{display:flex;align-items:flex-start;gap:7px;margin:5px 0 0}\n.a canvas{flex:none;margin:-1px 0 0 -2px}\n.a p{margin:0;padding-top:1px;overflow-wrap:anywhere}\n.acts{display:flex;flex:none;margin:-3px 0 0;opacity:.5;transition:opacity .12s}\n.n:hover .acts,.acts:focus-within{opacity:1}\n@media (hover:none){.acts{opacity:1}}\nbutton{appearance:none;display:inline-grid;place-items:center;min-width:28px;height:28px;margin:0;padding:0;border:0;border-radius:8px;background:none;color:var(--muted);font:inherit;cursor:pointer}\nbutton:hover{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}\nbutton:focus-visible{outline:2px solid var(--ink);outline-offset:1px}\ntextarea:focus{border-color:var(--ink);outline:1px solid var(--ink)}\n@media (pointer:coarse){button{min-width:40px;height:40px}}\ntextarea{display:block;width:100%;min-height:34px;max-height:140px;margin:0;padding:5px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--pen);font:600 21px/1.15 ${Ct};resize:none;overflow:auto}\ntextarea::placeholder{color:var(--muted);opacity:1}\n.write{display:flex;flex:1;gap:8px;align-items:flex-end;min-width:0}\n.write button{flex:none;padding:0 12px;height:36px;border-radius:10px;background:var(--ink);color:var(--card);font-weight:600}\n.write button:hover{background:var(--ink);color:var(--card);opacity:.9}\n@media (prefers-reduced-motion:reduce){.n.new{animation:none}}\n`;function Re(n){let{doc:t,win:e}=n,{el:i,icon:r}=ut(t),c={empty:`${e.matchMedia?.(\"(pointer:coarse)\").matches?\"Tap\":\"Click\"} a row, a block or the title, and write beside it.`,send:(s,a)=>a===s?s===1?\"Answer this note\":`Answer ${s} notes`:s===1?\"Send this note\":`Send ${s} notes`,sending:\"Going through your notes.\",...n.words},o=!1,d=!1,f=null,h=null,x=[],T=new Set;function M(s){let a=n.sheet();for(let u=s;u&&u!==a;){if(u.hasAttribute(\"data-openidiom-note\")||u.hasAttribute(\"data-openidiom-ui\"))return null;if(u.matches(\"section.bk\")||n.spots.has(u)&&u.tagName!==\"H2\")return u;u=u.assignedSlot??u.parentElement}return null}let N=s=>s?n.spots.get(s)??n.spots.get(s.querySelector(\"h2\")??s):void 0;function I(){let s=[],a=u=>{n.spots.has(u)&&u.tagName!==\"H2\"&&s.push(u)};return n.sheet()?.querySelectorAll(\"h1,section.bk,.r,slot\").forEach(u=>{if(u.matches(\"section.bk\"))s.push(u);else if(u instanceof HTMLSlotElement)for(let b of u.assignedElements())for(let m of b.querySelectorAll(\"*\"))a(m);else a(u)}),s}let R=s=>{let a=N(s);return s&&a?{text:a.about,el:s}:null},C=new kt({doc:t,win:e,stops:n.theme().stops,within:()=>n.sheet(),at:(s,a)=>R(M(Ae(t,s,a))),step:(s,a)=>{let u=I(),b=u.indexOf(s?.el??h??t.body),m=u[b<0?a>0?0:u.length-1:Math.max(0,Math.min(u.length-1,b+a))];return m?.scrollIntoView({block:\"nearest\"}),R(m??null)},onPick:s=>{let a=N(s.el??null);a&&(h=s.el??null,C.hold(s),D(a))},onCancel:()=>P(),onKey:s=>n.status(s.text)});function V(){let s=i(\"div\");s.setAttribute(\"data-openidiom-note\",\"\"),s.setAttribute(\"data-openidiom-ui\",\"\");let a=s.attachShadow({mode:\"open\"}),u=i(\"style\");u.textContent=un;let b=i(\"div\",\"n\");a.append(u,b);let m=n.sheet()?e.getComputedStyle(n.sheet()):null;for(let E of[\"ink\",\"muted\",\"line\",\"card\",\"font\"])s.style.setProperty(`--${E}`,m?.getPropertyValue(`--${E}`)??\"\");return s.style.setProperty(\"--pen\",n.theme().accent),{card:s,box:b}}function B(s,a,u){let b=i(\"button\");return b.type=\"button\",b.title=s,b.setAttribute(\"aria-label\",s),b.append(r(a,16)),b.addEventListener(\"click\",u),b}function D(s,a){let{card:u,box:b}=V(),m=i(\"textarea\");m.rows=1,m.maxLength=O.note,m.value=a?.text??\"\",m.placeholder=\"What about this?\",m.setAttribute(\"aria-label\",`Note on ${s.about||\"this view\"}`);let E=i(\"button\",\"\",a?\"Change\":\"Add\");E.type=\"button\";let k=()=>{let L=K(m.value,O.note);if(!L)return v();f=null,T=new Set(n.list().map(F=>F.id)),a?n.edit(a.id,L):n.add(s,L),o?C.pick():n.sheet()?.querySelector(\".tray .main\")?.focus({preventScroll:!0})},v=()=>{f=null,p(),o&&C.pick()};E.addEventListener(\"click\",k),m.addEventListener(\"input\",()=>{m.style.height=\"auto\",m.style.height=`${m.scrollHeight+2}px`}),u.addEventListener(\"keydown\",L=>{L.stopPropagation(),!L.isComposing&&(L.key===\"Escape\"?v():L.key===\"Enter\"&&!L.shiftKey&&L.composedPath()[0]===m&&(L.preventDefault(),k()))});for(let L of[\"keyup\",\"keypress\"])u.addEventListener(L,F=>F.stopPropagation());b.append(r(Me,20),i(\"div\",\"write\",m,E)),b.firstElementChild.setAttribute(\"class\",\"hook\"),f={spot:s,id:a?.id,card:u,field:m},p(),m.focus({preventScroll:!0}),u.scrollIntoView({block:\"nearest\"})}function U(s,a){let{card:u,box:b}=V();T.has(s.id)||b.classList.add(\"new\");let m=r(Me,20);m.setAttribute(\"class\",\"hook\");let E=i(\"div\",\"body\");if(s.by&&E.append(i(\"div\",\"by\",s.by)),a&&s.about&&E.append(i(\"div\",\"quiet\",`On ${s.about}`)),E.append(i(\"p\",\"t\",s.text)),s.reply){let L=i(\"canvas\"),F=i(\"div\",\"a\",L,i(\"p\",\"\",s.reply.text));s.reply.chunk&&n.onSource&&F.append(B(\"Show where this answer comes from\",dn,()=>n.onSource(s))),x.push(new dt(L,{size:22,colors:n.theme().stops})),E.append(F)}else s.state===\"sent\"&&c.sent&&E.append(i(\"div\",\"quiet\",c.sent));let k=i(\"div\",\"acts\");return!s.by&&s.state===\"draft\"&&k.append(B(\"Change this note\",ln,()=>D({block:s.block,row:s.row,about:s.about},s))),s.state!==\"sent\"&&(n.mayRemove?.(s)??!0)&&k.append(B(\"Remove this note\",cn,()=>n.remove([s.id]))),b.append(m,E,k),u}function l(s,a,u){if(a instanceof HTMLTableRowElement){let b=u.get(a);if(!b){b=t.createElement(\"tr\"),b.setAttribute(\"data-openidiom-note\",\"\");let m=t.createElement(\"td\");m.colSpan=Math.max(1,[...a.cells].reduce((k,v)=>k+v.colSpan,0)),m.style.cssText=\"padding-top:0;text-align:left;white-space:normal\";let E=a.closest(\"table\").parentElement;E.clientWidth&&(s.style.maxWidth=`${E.clientWidth}px`),b.append(m),a.after(b);for(let k of a.cells)k.style.borderBottomColor=\"transparent\";u.set(a,b)}b.firstElementChild.firstElementChild&&(s.style.maxWidth=b.firstElementChild.firstElementChild.style.maxWidth),b.firstElementChild.append(s);return}if(a.matches(\"section.bk\"))(u.get(a)??a.querySelector(\".bh\")).after(s),u.set(a,s);else if(a.tagName===\"H1\")(u.get(a)??a.closest(\"header\")).after(s),u.set(a,s);else if(A(a)){let b=a.parentElement;(u.get(b)??b).after(s),u.set(b,s)}else a.append(s)}let A=s=>s.matches(\"li,article,.tiles>*\")&&s.getBoundingClientRect().width<300;function p(){for(let k of x)k.destroy();x=[];let s=n.sheet();if(!s)return;let a=f&&{start:f.field.selectionStart,end:f.field.selectionEnd,had:g(f.field)};for(let k of s.querySelectorAll(\"[data-openidiom-note],.tray\"))k.remove();let u=I();for(let k of u){if(k.classList.remove(\"noted\"),k instanceof HTMLTableRowElement)for(let v of k.parentElement?.querySelectorAll(\":scope>[data-openidiom-note]\")??[])v.remove();if(k instanceof HTMLTableRowElement)for(let v of k.cells)v.style.removeProperty(\"border-bottom-color\")}let b=new Map,m=(k,v)=>u.find(L=>{let F=N(L);return F&&F.block===k&&F.row===v}),E=(k,v)=>{let L=m(v.block,v.row),F=L??m(v.block)??m(\"\");return F?(v.row&&L&&L.classList.add(\"noted\"),l(k,F,b),!!L):!1};for(let k of n.list()){if(f?.id===k.id){E(f.card,k);continue}let v=m(k.block,k.row);E(U(k,!v||A(v)),k)}f&&!f.id&&E(f.card,f.spot),f&&a?.had&&(f.field.focus({preventScroll:!0}),f.field.setSelectionRange(a.start,a.end)),y(s),s.classList.toggle(\"noting\",o),T=new Set(n.list().map(k=>k.id))}let g=s=>s.getRootNode().activeElement===s;function y(s){let a=n.list(),u=a.filter(W=>W.state===\"draft\").length,b=a.filter(W=>W.state===\"answered\");if(!o&&!u&&!d&&!b.length)return;let m=i(\"div\",\"tray\");m.setAttribute(\"data-openidiom-ui\",\"\"),m.setAttribute(\"role\",\"group\"),m.setAttribute(\"aria-label\",\"Notes\");let E=(W,$,z)=>{let et=i(\"button\",$,W);return et.type=\"button\",et.setAttribute(\"data-openidiom-cancel\",\"\"),et.addEventListener(\"click\",z),et},k=i(\"canvas\"),v=new dt(k,{size:28,colors:n.theme().stops});v.setState(d?\"thinking\":\"idle\"),x.push(v);let L=d?c.sending:u?w(a.filter(W=>W.state===\"draft\")):o?c.empty:`${At(b.length,\"note\")} answered.`,F=i(\"span\",\"say\",L);if(F.setAttribute(\"role\",\"status\"),m.append(k,F),!d){let W=b.filter(z=>n.mayRemove?.(z)??!0);W.length&&!u&&m.append(E(W.length===1?\"Clear it\":\"Clear them\",\"b\",()=>n.remove(W.map(z=>z.id))));let $=!o&&!u?n.after?.():null;$&&m.append(E($.label,\"b main\",$.run)),o?m.append(E(\"Done\",\"b\",P)):u&&m.append(E(\"Add another\",\"b\",S)),u&&m.append(E(c.send(u,a.filter(z=>z.state===\"draft\"&&z.by).length),\"b main\",()=>{P(),n.send()}))}s.querySelector(\"header\")?.after(m)}function w(s){let a=s.filter(m=>m.by),u=[...new Set(a.map(m=>m.by))],b=u.length>2?`${u.length} people`:u.join(\" and \");return a.length?a.length===s.length?`${b} left ${At(s.length,\"note\")}.`:`${At(s.length,\"note\")}, ${a.length} from ${b}.`:`${At(s.length,\"note\")}, not sent yet.`}function S(){o||!n.sheet()||(o=!0,Pt(t),C.setColors(n.theme().stops),n.sheet().style.setProperty(\"--cursor\",It(n.theme().stops)),p(),C.pick())}function P(){if(C.clear(),!o&&!f)return;o=!1;let s=f;f=null;let a=s?K(s.field.value,O.note):\"\";s&&a&&s.id?n.edit(s.id,a):s&&a?n.add(s.spot,a):p()}return{get active(){return o},start:S,stop:P,draw(){n.list().length&&Pt(t),p()},setSending(s){d=s,p()},dictate(s){if(!f)return!1;let{field:a}=f;return a.value=K(`${a.value} ${s}`,O.note),a.dispatchEvent(new Event(\"input\")),a.focus({preventScroll:!0}),!0},setTheme(){C.setColors(n.theme().stops),p()},destroy(){o=!1,f=null;for(let s of x)s.destroy();x=[],C.destroy()}}}var pt=document,Kt=pt.getElementById(\"view\"),{el:H,button:Vt}=ut(pt),Ce=location.pathname.split(\"/\").filter(Boolean).pop()??\"\",Pe=new URL(`../v1/shares/${encodeURIComponent(Ce)}`,location.href.replace(/\\/*(#.*)?$/,\"\")).href;function ot(n){Kt.replaceChildren(H(\"p\",\"say\",n))}var Ft={key:`openidiom-view:${Ce}`,load(){try{let n=JSON.parse(localStorage.getItem(this.key)??\"{}\"),t=(Array.isArray(n.notes)?n.notes:[]).flatMap(e=>{let i=ft(e);return i?[{...i,state:e.state===\"sent\"?\"sent\":i.state}]:[]});return{name:K(n.name,mt),notes:t}}catch{return{name:\"\",notes:[]}}},save(n,t){try{localStorage.setItem(this.key,JSON.stringify({name:n,notes:t}))}catch{}}};function pn(n,t,e){let{name:i,notes:r}=Ft.load(),c=new Map(n.notes.map(p=>[p.id,p]));r=r.map(p=>c.has(p.id)?{...p,state:\"answered\",reply:c.get(p.id).reply}:p);let o=n.notes.filter(p=>!r.some(g=>g.id===p.id)),d=!1,f=\"\",h=H(\"div\");h.style.cssText=\"display:block;height:100%\";let x=h.attachShadow({mode:\"open\"}),T=H(\"style\");T.textContent=`${Ee}\nheader>div:first-child{flex:1 1 260px}`;let M=H(\"div\",\"s\");M.setAttribute(\"role\",\"region\"),M.setAttribute(\"aria-label\",n.title);for(let[p,g]of Object.entries(n.look))M.style.setProperty(`--${p}`,g);x.append(T,M),Kt.replaceChildren(h),pt.title=n.title;let N=H(\"p\");N.setAttribute(\"role\",\"status\"),N.style.cssText=\"position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)\",Kt.append(N);let R=Te({doc:pt,pageName:p=>n.pages[p]??p}),C={stops:at(\"\"),accent:n.look.pen??\"#B3295E\"},V=Re({doc:pt,win:window,sheet:()=>M,spots:R.spots,theme:()=>C,list:()=>[...o,...r],add(p,g){if(r.length>=O.notes)return void(N.textContent=\"That is as many notes as one view can hold.\");let y=Array.from(crypto.getRandomValues(new Uint8Array(9)),w=>w.toString(36)).join(\"\");B([...r,{id:y,block:p.block,...p.row?{row:p.row}:{},about:K(p.about,200),text:g,at:new Date().toISOString(),state:\"draft\"}])},edit:(p,g)=>B(r.map(y=>y.id===p?{...y,text:g}:y)),remove:p=>B(r.filter(g=>!p.includes(g.id))),send:()=>{U()},status:p=>{N.textContent=p},mayRemove:p=>!p.by,words:{sending:\"Sending.\",sent:\"Sent\"}});function B(p){r=p,Ft.save(i,r),V.draw()}function D(){let p=H(\"input\");p.type=\"text\",p.maxLength=mt,p.value=i,p.autocomplete=\"given-name\",p.placeholder=\"Your name\",p.setAttribute(\"aria-label\",\"Your name\");let g=()=>{if(i=K(p.value,mt),!i)return p.focus();d=!1,U()};p.addEventListener(\"keydown\",S=>{S.key===\"Enter\"&&!S.isComposing&&g(),S.key===\"Escape\"&&y()});let y=()=>{d=!1,A()},w=H(\"div\",\"share\",H(\"p\",\"lead\",\"Who are the notes from?\"),H(\"p\",\"\",\"They go to the person who shared this view. If they answer, everyone with the link can read the note and the answer here.\"),H(\"div\",\"line\",p,Vt(\"Send\",\"b main\",g),Vt(\"Cancel\",\"b\",y)));return w.setAttribute(\"data-openidiom-ui\",\"\"),w}async function U(){let p=r.filter(g=>g.state===\"draft\");if(p.length){if(f=\"\",!i){d=!0,A(),M.querySelector(\".share input\")?.focus();return}A(),V.setSending(!0);for(let g of p){let y={id:g.id,block:g.block,...g.row?{row:g.row}:{},about:g.about,text:g.text,by:i},w=await fetch(`${Pe}/notes`,{method:\"POST\",cache:\"no-store\",credentials:\"omit\",headers:{authorization:`Bearer ${t.pass}`,\"content-type\":\"application/json\"},body:JSON.stringify({body:await t.seal(\"note\",y)})}).catch(()=>null);if(!w?.ok){f=w?.status===404?\"This link was turned off or has ended, so the notes could not be sent.\":w?.status===429?\"This view cannot take more notes.\":\"The notes could not be sent. Try again.\";break}r=r.map(S=>S.id===g.id?{...S,state:\"sent\"}:S),Ft.save(i,r)}V.setSending(!1),f&&A(),N.textContent=f||\"Your notes are sent.\"}}let l=!0;function A(){let p=M.scrollTop,g=H(\"h1\",\"\",n.title);R.spots.set(g,{block:\"\",about:n.title});let y=new Date(n.checked),w=Number.isNaN(y.getTime())?\"\":` As it was on ${y.toLocaleString([],{month:\"long\",day:\"numeric\",hour:\"numeric\",minute:\"2-digit\"})}.`,S=new Date(e).toLocaleDateString([],{month:\"long\",day:\"numeric\"}),P=H(\"p\",\"meta\",`Shared with you from ${n.app??\"an app\"}.${w} The link works until ${S}.`),s=H(\"div\",\"acts\",Vt(\"Add a note\",\"b main\",()=>V.start()));s.setAttribute(\"data-openidiom-ui\",\"\");let a=H(\"div\",\"grid\");n.blocks.forEach((b,m)=>a.append(R.drawBlock(b,m,l))),l=!1;let u=f?H(\"p\",\"note\",f):null;u?.setAttribute(\"role\",\"alert\"),M.replaceChildren(H(\"div\",\"in\",H(\"header\",\"\",H(\"div\",\"\",g,P),s),u,d?D():null,a)),V.draw(),M.scrollTop=d?0:p}A()}async function Le(){let n=location.hash.slice(1);if(!oe(n))return ot(\"This link is not whole. Ask the person who sent it to copy it again.\");if(!crypto.subtle)return ot(\"This page can only unlock the view over a secure connection.\");let t=await re(n),e=await fetch(Pe,{cache:\"no-store\",credentials:\"omit\",headers:{authorization:`Bearer ${t.pass}`}}).catch(()=>null);if(!e)return ot(\"The view could not be reached. Check your connection and open the link again.\");if(e.status===404)return ot(\"There is no view here any more. The link may have been turned off or have ended. Ask the person who sent it for a new one.\");if(!e.ok)return ot(\"The view could not be opened. Try again in a while.\");let{body:i,until:r}=await e.json(),c=se(await t.open(\"view\",i));if(!c)return ot(\"This link does not unlock the view. Ask the person who sent it to copy it again.\");pn(c,t,r)}addEventListener(\"hashchange\",()=>{Le()});Le();})();\n</script>\n</body>\n</html>\n" ?? "";
+  const page2 = opts.page ?? "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\" />\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n<meta name=\"robots\" content=\"noindex, nofollow\" />\n<meta name=\"referrer\" content=\"no-referrer\" />\n<meta name=\"color-scheme\" content=\"light\" />\n<title>Shared view</title>\n<style>html, body { height: 100%; margin: 0; background: #F3F4F6; }\nmain { height: 100%; }\n.say { box-sizing: border-box; max-width: 34rem; margin: 0 auto; padding: 22vh 24px 0; color: #191916; font: 500 17px/1.5 ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; text-align: center; }\n</style>\n</head>\n<body>\n<main id=\"view\" aria-live=\"polite\"><p class=\"say\">Opening the view.</p></main>\n<noscript><p class=\"say\">This page unlocks the view in your browser, so it needs JavaScript.</p></noscript>\n<script>\"use strict\";(()=>{var at=[\"table\",\"timeline\",\"cards\",\"numbers\",\"bars\",\"list\"];function de(n){return n>=9&&n<=13||n===32||n===160||n===5760||n>=8192&&n<=8202||n===8232||n===8233||n===8239||n===8287||n===12288}var ue=n=>n>=55296&&n<=56319,pe=n=>n>=56320&&n<=57343;var qe=new Set(\"the a an and or of to in is it for on my i me can do does what when how if be are was this that with at by from as have has will about get there any where\".split(\" \"));function Tt(n){let t=typeof n==\"string\"?n:typeof n==\"number\"?String(n):\"\";return t?(t=t.replace(/```[\\w-]*[ \\t]*\\r?\\n/g,\" \").replace(/```/g,\" \").replace(/!?\\[([^\\]\\n]*)\\]\\([^)\\n]*\\)/g,\"$1\").replace(/^[ \\t]*(?:#{1,6}|>+)[ \\t]*/gm,\"\").replace(/^[ \\t]*[-*+][ \\t]+/gm,\"\").replace(/\\*\\*|__|~~|`/g,\"\").replace(/(^|[\\s(])[*_](?=\\S)/g,\"$1\").replace(/(\\S)[*_](?=$|[\\s).,;:!?])/g,\"$1\").replace(/\\s+/g,\" \"),t.trim()):\"\"}function V(n,t){let e=typeof n==\"string\"?n:typeof n==\"number\"&&Number.isFinite(n)||typeof n==\"boolean\"||typeof n==\"bigint\"?String(n):\"\",i=Number.isFinite(t)?Math.max(0,Math.floor(t)):0;if(!e||!i)return\"\";let o=\"\",d=!1;for(let r=0;r<e.length&&o.length<i;r++){let a=e.charCodeAt(r);if(de(a)||a===65279){d=o.length>0;continue}if(d){if(d=!1,o.length+1>=i)break;o+=\" \"}if(ue(a)&&r+1<e.length&&pe(e.charCodeAt(r+1))){if(o.length+2>i)break;o+=e[r]+e[r+1],r++;continue}o+=e[r]}return o}var B={blocks:6,rows:40,columns:8,sources:4,cell:160,title:80,changes:12,notes:30,note:280,send:12,reply:220};var Ct={table:\"Table\",timeline:\"Timeline\",cards:\"Cards\",numbers:\"Figures\",bars:\"Bars\",list:\"List\"},Rt=n=>typeof n==\"object\"&&n!==null&&!Array.isArray(n),Y=(n,t)=>Rt(n)&&Object.prototype.hasOwnProperty.call(n,t)?n[t]:void 0;var he=(n,t)=>typeof n==\"string\"||typeof n==\"number\"?V(Tt(String(n).slice(0,t*4)),t):\"\";var Mt=\"(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\\\.?\",Pt=`(?:${Mt} \\\\d{1,2}(?:st|nd|rd|th)?(?:,? \\\\d{4})?(?!\\\\d)|\\\\d{1,2} ${Mt}(?:,? \\\\d{4})?(?!\\\\d)|\\\\d{4}-\\\\d{2}-\\\\d{2}(?!\\\\d))`,Lt=\"[$\\\\u20ac\\\\u00a3\\\\u00a5\\\\u20b9] ?\\\\d[\\\\d,]*(?:\\\\.\\\\d+)?(?: ?[KMB](?![A-Za-z]))?\",Nt=\"\\\\d[\\\\d,]*(?:\\\\.\\\\d+)?%?\";var tn=new RegExp(`^${Pt}$`,\"i\"),fe=new RegExp(`^${Lt}$`,\"i\"),ge=new RegExp(`^${Nt}$`);function Ot(n){let t=String(n??\"\").trim();if(!fe.test(t)&&!ge.test(t))return null;let e=/([KMB])$/i.exec(t)?.[1]?.toUpperCase(),i=Number(t.replace(/[^\\d.]/g,\"\"))*(e===\"K\"?1e3:e===\"M\"?1e6:e===\"B\"?1e9:1);return Number.isFinite(i)?{value:i,symbol:t.endsWith(\"%\")?\"%\":/^[^\\d]/.test(t)?t[0]:\"\",rounded:!!e}:null}var en=new RegExp(`${Pt}|${Lt}|${Nt}`,\"gi\");var bt=n=>[n.page,...n.also??[]];function lt(n){let t=V(Y(n,\"text\"),B.note),e=V(Y(n,\"id\"),60);if(!Rt(n)||!t||!e)return null;let i=Y(n,\"reply\"),o=he(Y(i,\"text\"),B.reply),d=Y(n,\"state\"),r=(a,c=n,b=60)=>{let y=V(Y(c,a),b);return y?{[a]:y}:{}};return{id:e,block:V(Y(n,\"block\"),20),...r(\"row\"),about:V(Y(n,\"about\"),200),text:t,at:V(Y(n,\"at\"),40),...r(\"by\",n,40),...r(\"from\"),state:o&&d===\"answered\"?\"answered\":\"draft\",...o?{reply:{text:o,...r(\"chunk\",i),...r(\"page\",i,80)}}:{}}}var dt=40,me=[\"gone\",\"check\",\"old\"];function be(n){let t={};if(typeof n!=\"object\"||n===null)return t;for(let[e,i]of Object.entries(n))/^[a-z][a-z-]{0,20}$/.test(e)&&typeof i==\"string\"&&i.length<=300&&!/[;{}<>\\\\@]|url\\s*\\(|image|expression/i.test(i)&&(t[e]=i);return t}function Vt(n){let t=r=>typeof r==\"object\"&&r!==null&&!Array.isArray(r)?r:{},e=(r,a)=>Array.isArray(r)?r.slice(0,a):[],i=(r,a)=>typeof r==\"string\"?V(r,a):\"\",o=t(n);if(o.v!==1)return null;let d=e(o.blocks,B.blocks).map(t).flatMap(r=>{let a=i(r.id,20),c=at.find(A=>A===r.kind),b=e(r.columns,B.columns).map(t).map(A=>({name:i(A.name,80),type:A.type===\"date\"||A.type===\"amount\"?A.type:\"text\"}));if(!a||!c||!b.length)return[];let y=A=>{let L=t(A);return{key:i(L.key,60),chunk:\"\",page:i(L.page,80),...e(L.also,5).length?{also:e(L.also,5).map(F=>i(F,80)).filter(Boolean)}:{},...me.includes(L.state)?{state:L.state}:{},cells:b.map((F,D)=>{let H=t(e(L.cells,B.columns)[D]);return{text:i(H.text,B.cell),...i(H.was,B.cell)?{was:i(H.was,B.cell)}:{}}})}},M=e(r.groups,B.rows).map(t).map(A=>({name:i(A.name,B.cell),rows:e(A.rows,B.rows).map(y)})),S=t(r.total),C=t(r.roles),K=A=>Number.isInteger(A)&&A>=0&&A<b.length?A:-1;return[{id:a,kind:c,title:i(r.title,B.title),columns:b,groups:M,rows:M.flatMap(A=>A.rows),...i(S.text,60)?{total:{column:i(S.column,80),text:i(S.text,60)}}:{},across:r.across===!0,half:r.half===!0,roles:{when:K(C.when),title:K(C.title),value:K(C.value)}}]});return d.length?{v:1,title:i(o.title,B.title)||\"Shared view\",...i(o.app,60)?{app:i(o.app,60)}:{},checked:i(o.checked,40),pages:Object.fromEntries(Object.entries(t(o.pages)).slice(0,60).map(([r,a])=>[r,i(a,80)])),look:be(o.look),blocks:d,notes:e(o.notes,B.notes).map(lt).filter(r=>!!r)}:null}var Bt=n=>{let t=\"\";for(let e of n)t+=String.fromCharCode(e);return btoa(t).replace(/\\+/g,\"-\").replace(/\\//g,\"_\").replace(/=+$/,\"\")},Ft=n=>Uint8Array.from(atob(n.replace(/-/g,\"+\").replace(/_/g,\"/\")),t=>t.charCodeAt(0)),ct=n=>new TextEncoder().encode(n);var It=n=>typeof n==\"string\"&&/^[A-Za-z0-9_-]{43}$/.test(n);async function Kt(n){let t=await crypto.subtle.importKey(\"raw\",Ft(n),\"HKDF\",!1,[\"deriveBits\",\"deriveKey\"]),e=r=>({name:\"HKDF\",hash:\"SHA-256\",salt:ct(\"openidiom-view\"),info:ct(r)}),i=await crypto.subtle.deriveKey(e(\"key\"),t,{name:\"AES-GCM\",length:256},!1,[\"encrypt\",\"decrypt\"]),o=Bt(new Uint8Array(await crypto.subtle.deriveBits(e(\"pass\"),t,256))),d=(r,a)=>({name:\"AES-GCM\",iv:r,additionalData:ct(`openidiom-view:1:${a}`)});return{pass:o,async seal(r,a){let c=crypto.getRandomValues(new Uint8Array(12)),b=new Uint8Array(await crypto.subtle.encrypt(d(c,r),i,ct(JSON.stringify(a)))),y=new Uint8Array(12+b.length);return y.set(c),y.set(b,12),Bt(y)},async open(r,a){try{let c=Ft(a),b=await crypto.subtle.decrypt(d(c.slice(0,12),r),i,c.slice(12));return JSON.parse(new TextDecoder().decode(b))}catch{return null}}}}var Dt=\"Open Idiom Hand\",xt=`'${Dt}', 'Caveat', 'Bradley Hand', 'Segoe Print', cursive`,ut=null;function yt(n){if(!(ut||typeof FontFace!=\"function\"||!n.fonts))try{let t=atob(xe),e=new Uint8Array(t.length);for(let i=0;i<t.length;i++)e[i]=t.charCodeAt(i);ut=new FontFace(Dt,e,{weight:\"600\"}),n.fonts.add(ut),ut.load().catch(()=>{})}catch{}}var xe=\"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\";function q(n,t,e,i,o,d,r,a){return{name:n,signal:t,accent:e,reverse:d,wash:r,mark:a,paper:i,ink:o,stops:[t,t,t]}}var wt=\"cobalt\",Wt={cobalt:q(\"Cobalt\",\"#3157EC\",\"#2846C6\",\"#F8FAFF\",\"#14192E\",\"#95B1FF\",\"#DDE7FF\",\"#B4EAF5\"),vermilion:q(\"Vermilion\",\"#E63C17\",\"#C33313\",\"#FCFBF7\",\"#191916\",\"#FF8667\",\"#FFE3D7\",\"#FFDB93\"),oxide:q(\"Oxide\",\"#B84A30\",\"#953923\",\"#FCFAF5\",\"#261F1A\",\"#FF9B7D\",\"#F6E4D9\",\"#F9DC98\"),olive:q(\"Olive\",\"#65713F\",\"#47552A\",\"#FAFAF5\",\"#20251D\",\"#BACD95\",\"#E9EEDC\",\"#F4DB91\"),petrol:q(\"Petrol\",\"#28616B\",\"#194A54\",\"#F7F9F8\",\"#162A2D\",\"#9BCDD1\",\"#E0ECEE\",\"#F1D48D\"),juniper:q(\"Juniper\",\"#00826D\",\"#006959\",\"#F8FBF6\",\"#102B25\",\"#60DBBC\",\"#CEEDE3\",\"#FFE58E\")},Ht={honey:\"vermilion\",aurora:\"cobalt\",ocean:\"cobalt\",blossom:\"oxide\",moss:\"juniper\",graphite:\"petrol\"};function ye(n){return typeof n!=\"string\"?null:Object.hasOwn(Wt,n)?n:Object.hasOwn(Ht,n)?Ht[n]:null}function we(n){return Wt[ye(n)??wt]}function pt(n,t=!1){let e=we(n),i=t?e.reverse:e.signal;return[i,i,i]}var J=Math.PI*2,ve=[\"idle\",\"listening\",\"thinking\",\"going\",\"landed\",\"speaking\",\"ask\",\"done\",\"cant\",\"pointing\",\"building\"];function X(n,t,e){let i=J*t;return{x:n,v:0,t:n,k:i*i,c:2*e*i}}function Z(n,t){n.v+=(-n.k*(n.x-n.t)-n.c*n.v)*t,n.x+=n.v*t}function j(n,t){n.x=t,n.t=t,n.v=0}var G=(n,t,e)=>n<t?t:n>e?e:n,nt=n=>G(n,0,1);function jt(n){let t=(n??\"\").trim(),e=/^#([0-9a-f]{3})$/i.exec(t);if(e){let i=e[1];return[parseInt(i[0]+i[0],16),parseInt(i[1]+i[1],16),parseInt(i[2]+i[2],16)]}if(e=/^#([0-9a-f]{6})$/i.exec(t),e){let i=e[1];return[parseInt(i.slice(0,2),16),parseInt(i.slice(2,4),16),parseInt(i.slice(4,6),16)]}return e=/^rgba?\\(\\s*(\\d+)[\\s,]+(\\d+)[\\s,]+(\\d+)/i.exec(t),e?[G(+e[1],0,255),G(+e[2],0,255),G(+e[3],0,255)]:null}var ke=[135,144,152];function zt(n){return jt(n?.[1])??jt(pt(wt)[1])}var Yt=new Map;function Ut(n){let t=Yt.get(n);if(t)return t;let e=[];for(let i=0;i<n;i++){let o=Math.PI*((i+.5)/n-.5),d=Math.cos(o),r=Math.round(2*n*d);for(let a=0;a<r;a++){let c=e.length;e.push({lat:o,flat:d,y:Math.sin(o),angle:a/r*J,u:c*.618033989%1,v:c*.754877666%1,rand:c*.43857923%1})}}return Yt.set(n,e),e}function Jt(n){return n<13?9:n<28?11:n<62?15:n<110?25:33}function Se(n){return(n<=11?38.5:33)/n}function Gt(n,t,{t:e,spin:i,level:o},d){let{sin:r,cos:a}=Math,{u:c,v:b,lat:y,y:M,flat:S,angle:C}=t,K=r(e*1.55),A=(p,x,E)=>{d[0]=p,d[1]=x,d[2]=E};switch(n){case\"coil\":{let p=e*1.45+C,x=y*2+p*3-e*2.6;return A((.92+.21*a(x))*a(p),.53*r(2*p)+.24*r(x),.022+.011*a(x-.8))}case\"ring\":{let p=C+.21*e,x=y*2+.48*r(e+p*3),E=.83+.13*a(x)+.03*K;return A(E*a(p),E*r(p),.019+.01*r(x))}case\"bars\":{let p=Math.floor(c*5),x=1.72*[.49,.85,.62,1,.77][p]*(.93+.07*r(e*3.3-p*1.25));return A((p-2)*.417+.13*a(C),.81-b*x,.019+.012*r(C))}case\"check\":{let p=c<.36,x=p?c/.36:(c-.36)/.64,E=.11*r(C)+.02*r(c*8-e*2);return A((p?-.89+x*.61:-.28+x*1.21)+E,(p?.02+x*.61:.63-x*1.26)+(p?-E:E),.018+.011*a(C))}case\"reach\":if(c<.47){let p=c/.47,x=.15+.07*r(e*3)+.04*a(C);return p>.66?A(.88+x*a(J*b),-.43+x*r(J*b),.018):A(-.5+p*2.08,.07+.17*r(p*6)-p*.55+(.18-p*.21)*a(C),.012+.008*r(b*J+e*7))}}let L=C+i,F=.32*r(e*.64),D=a(L)*S,H=r(L)*S,W=M*a(F)-D*r(F),u=M*r(F)+D*a(F);if(u<=0)return A(H,W,0);let k=(.015+.025*u+.009*W+.006*H)*Math.min(1,u*14),h=1+.018*K+.032*r(3*y+2*L+1.6*e)*S+.017*r(6*W-2*e),g=(H*.97+W*.243)*h,m=(W*.97-H*.243)*h;switch(n){case\"digits\":return A(g,m,0);case\"bands\":{let p=.5+.5*a(10*m-4*e),x=.17+.09*o;return A(g*(1-x+x*p),m*1.05,k*(.42-.2*o+(.81+.3*o)*p))}case\"wave\":{let p=.52+.2*r(e*5)+.12*a(e*8)+.2*o,x=.45+.76*(.5+.5*a(g*17+r(e*4)*2))**2*p;return A(g*1.22,m*x+.056*r(e*7+6*g),k)}case\"reach\":return A(-.57+g*.52,.13+m*.52,k*.92);case\"halves\":{let p=Math.sign(g);return A(g*.86+p*(.12+.05*K),m*.86+.055*p*r(e*2),k*1.1)}default:return A(g,m,k)}}var Ae={idle:\"sphere\",going:\"sphere\",landed:\"sphere\",listening:\"bands\",thinking:\"digits\",speaking:\"wave\",ask:\"ring\",done:\"check\",cant:\"halves\",pointing:\"reach\",building:\"bars\"},Ee=.27,qt=410,Qt=20,Xt=.045,Te=.49,vt=class{dots;rows;lag;held=null;seen;shape=\"sphere\";was=\"sphere\";walk=1;digits=0;grey=0;greyTo=0;sq=X(0,5,.45);spin=0;ux=0;uy=1;t=0;ripple=9;energy=0;level=0;constructor(t){this.rows=t,this.dots=Ut(t),this.lag=new Float32Array(this.dots.length*4),this.seen=new Float32Array(this.dots.length*3)}setRows(t){t!==this.rows&&(this.rows=t,this.dots=Ut(t),this.lag=new Float32Array(this.dots.length*4),this.seen=new Float32Array(this.dots.length*3),this.held=null,this.walk=1)}aim(t){let e=Ae[t];this.greyTo=t===\"cant\"?1:0,e!==this.shape&&(this.held=this.walk<1?this.seen.slice():null,this.was=this.shape,this.shape=e,this.walk=0)}arrive(t=!1){t&&this.shape===\"digits\"&&(this.shape=\"coil\"),this.walk=1,this.held=null,this.digits=this.shape===\"digits\"?1:0,this.grey=this.greyTo}step(t,e,i,o){let d=Math.max(1,Math.round(t*240));for(let c=0;c<d;c++)Z(this.sq,t/d);this.walk=Math.min(1,this.walk+t/Ee),this.walk===1&&(this.held=null);let r=(c,b)=>c<b?Math.min(b,c+t/.2):Math.max(b,c-t/.2);this.digits=r(this.digits,this.shape===\"digits\"?1:0),this.grey=r(this.grey,this.greyTo),this.level+=(this.energy-this.level)*Math.min(1,t*12),this.energy*=Math.exp(-t*6),this.ripple+=t,this.t+=t,this.spin+=t*(Te+e);let a=this.lag;for(let c=0;c<this.dots.length;c++){let b=-Xt*(.13+this.dots[c].rand*.75),y=c*4;a[y+2]+=(qt*(i*b-a[y])-Qt*a[y+2])*t,a[y]+=a[y+2]*t,a[y+3]+=(qt*(o*b-a[y+1])-Qt*a[y+3])*t,a[y+1]+=a[y+3]*t}}settle(t,e){this.dots.forEach((i,o)=>{let d=-Xt*(.13+i.rand*.75);this.lag.set([t*d,e*d,0,0],o*4)})}draw(t,e,i,o,d,r,a,c){let{ux:b,uy:y,lag:M,seen:S,held:C}=this,{limit:K,mx:A,my:L}=a,F=1+r+this.sq.x*.5,D=1-.65*r-this.sq.x*.3,H=.11*Math.exp(-this.ripple*3.2),W=Math.max(1.5,K*.08),u=Se(this.rows),k=this,h=[0,0,0],g=[0,0,0];t.fillStyle=`rgba(${e.map((m,p)=>Math.round(m+(ke[p]-m)*this.grey)).join(\",\")},${c.toFixed(3)})`,t.beginPath();for(let m=0;m<this.dots.length;m++){let p=this.dots[m];if(Gt(this.shape,p,k,h),this.walk<1){C?(g[0]=C[m*3],g[1]=C[m*3+1],g[2]=C[m*3+2]):Gt(this.was,p,k,g);let N=nt(this.walk*1.22-p.rand*.22),P=N*N*(3-2*N);for(let O=0;O<3;O++)h[O]=g[O]+(h[O]-g[O])*P}let[x,E,s]=h;if(S[m*3]=x,S[m*3+1]=E,S[m*3+2]=s,s<=0)continue;let l=1+H*Math.sin(9*(1-E)-this.ripple*13),f=(x*b+E*y)*F*l,v=(-x*y+E*b)*D*l,w=i+(f*b-v*y+M[m*4])*d,R=o+(f*y+v*b+M[m*4+1])*d,T=s*d*u;K>0&&(T*=nt((K-.75-Math.hypot(w-A,R-L)-T)/W)),!(T<.12)&&(t.moveTo(w+T,R),t.arc(w,R,T,0,J))}t.fill(),this.digits>.01&&this.drawDigits(t,i,o,d,this.digits*c)}drawDigits(t,e,i,o,d){let r=o>45,a=o*(r?.165:.34),c=r?15:8,b=this.t;t.save(),t.beginPath(),t.arc(e,i,o,0,J),t.clip(),t.font=`bold ${a}px ui-monospace,Menlo,Consolas,monospace`,t.textAlign=\"center\",t.textBaseline=\"alphabetic\";for(let y=-c;y<=c;y++){let M=y*a*.81;if(!(Math.abs(M)>o+a))for(let S=0;S<c;S++){t.globalAlpha=d*(1-S/c*.88);let C=(b*(3+(y+c)%4)+S+y*.43+50)%c-c/2+.5;t.fillText((Math.floor(b*2)+y*5+S)%3?\"0\":\"1\",e+M,i+C*a)}}t.restore()}drawLanding(t,e,i,o,d,r,a){if(this.ripple>=.5)return;let c=d*(1+1.8*this.ripple),b=.48*(1-this.ripple*2)*a*nt((r-1-c)/3);b>.004&&Me(t,e,i,o,c,b)}};function Me(n,t,e,i,o,d){n.strokeStyle=`rgba(${t.join(\",\")},${d.toFixed(3)})`,n.lineWidth=1,n.beginPath(),n.arc(e,i,o,0,J),n.stroke()}function Zt(n){try{return n.getContext(\"2d\")}catch{return null}}function Ce(n){try{return n&&typeof n.matchMedia==\"function\"?n.matchMedia(\"(prefers-reduced-motion: reduce)\"):null}catch{return null}}function Re(n){return G(n?.devicePixelRatio||1,1,3)}var Pe={idle:.4,listening:.4,thinking:.4,going:.33,landed:.38,speaking:.345,ask:.435,done:.43,cant:.39,pointing:.37,building:.42};function Q(n,t){return t*Pe[n]}var tt=.5,et=-.866,ht=2.2,Le=.14,$t=180,Ne=250,it=class{canvas;win;ctx;mq;core;rgb;size;current=\"idle\";x=X(0,2.2,.62);y=X(0,2.2,.62);r=X(0,3,.7);trip=X(0,2.2,.62);go=X(0,2.6,.8);dwell=0;stretch=0;shotAt=-1e9;running=!1;destroyed=!1;raf=0;parkTimer=0;last=0;reduced=!1;stillFrom=null;stillTo=null;fade=1;fadeRaf=0;fadeLast=0;constructor(t,e={}){this.canvas=t,this.win=t.ownerDocument?.defaultView??(typeof window<\"u\"?window:null),this.ctx=Zt(t),this.size=_t(e.size??44),this.rgb=zt(e.colors),this.core=new vt(Jt(Q(\"idle\",this.size))),j(this.r,Q(\"idle\",this.size)),t.style.width=`${this.size}px`,t.style.height=`${this.size}px`,this.mq=Ce(this.win),this.reduced=!!this.mq?.matches,this.mq?.addEventListener?.(\"change\",this.onMotion),t.ownerDocument?.addEventListener(\"visibilitychange\",this.onVisibility),this.reduced&&(this.stillTo=this.renderStill()),this.paint(),e.autoplay!==!1&&this.start()}get state(){return this.current}setState(t){if(this.destroyed||!ve.includes(t))return;let e=this.current;this.current=t,this.core.aim(t),this.r.t=Q(t,this.size),this.go.t=t===\"going\"?1:0,(e!==t||this.core.t-this.shotAt>.25)&&(this.shotAt=this.core.t,t===\"going\"&&e!==\"going\"&&(j(this.trip,0),this.trip.t=1,this.dwell=0),t===\"landed\"&&(e!==\"going\"&&(this.core.ux=0,this.core.uy=1),this.core.ripple=0,this.core.sq.v-=5),t===\"done\"&&(this.r.v-=this.size*.5),t===\"cant\"&&(this.x.v+=this.r.x*6)),this.reduced?this.changeStill(e!==t):this.running||this.paint()}setLevel(t){this.destroyed||!(t>=0)||(this.core.energy=Math.max(this.core.energy,nt(t)))}setColors(t){this.destroyed||(this.rgb=zt(t),this.refresh())}resize(t){this.destroyed||(this.size=_t(t),this.canvas.style.width=`${this.size}px`,this.canvas.style.height=`${this.size}px`,this.core.setRows(Jt(Q(\"idle\",this.size))),j(this.r,Q(this.current,this.size)),j(this.x,0),j(this.y,0),this.refresh())}start(){this.destroyed||(this.running=!0,this.wake())}stop(){this.running=!1,this.halt(),this.fade<1&&(this.fade=1,this.paint())}destroy(){this.destroyed||(this.stop(),this.destroyed=!0,this.mq?.removeEventListener?.(\"change\",this.onMotion),this.canvas.ownerDocument?.removeEventListener(\"visibilitychange\",this.onVisibility),this.stillFrom=this.stillTo=null)}tick(t){this.destroyed||(this.advance(Math.max(0,t)||0),this.paint())}loop=t=>{if(this.raf=0,!this.running||this.destroyed||this.reduced)return;if(!this.canvas.isConnected){this.park();return}let e=this.last?Math.min(50,t-this.last):1e3/60;this.last=t,this.advance(e),this.paint(),this.raf=this.win.requestAnimationFrame(this.loop)};wake(){if(!this.running||this.destroyed||this.reduced||this.raf||this.parkTimer||!this.ctx)return;let t=this.win;if(!(!t||typeof t.requestAnimationFrame!=\"function\")&&!this.canvas.ownerDocument?.hidden){if(!this.canvas.isConnected){this.park();return}this.last=0,this.raf=t.requestAnimationFrame(this.loop)}}park(){let t=this.win;if(!t||this.parkTimer)return;let e=typeof WeakRef==\"function\"?new WeakRef(this):{deref:()=>this};this.parkTimer=t.setTimeout(()=>{let i=e.deref();i&&(i.parkTimer=0,i.wake())},Ne)}halt(){let t=this.win;this.raf&&t?.cancelAnimationFrame(this.raf),this.fadeRaf&&t?.cancelAnimationFrame(this.fadeRaf),this.parkTimer&&t?.clearTimeout(this.parkTimer),this.raf=this.fadeRaf=this.parkTimer=0}onVisibility=()=>{if(this.canvas.ownerDocument?.hidden){let t=this.fade<1;this.halt(),t&&(this.fade=1,this.paint())}else this.wake()};onMotion=()=>{let t=!!this.mq?.matches;t!==this.reduced&&(this.reduced=t,this.halt(),this.fade=1,this.stillFrom=null,t?(this.stillTo=this.renderStill(),this.paint()):(this.stillTo=null,this.settleLive(),this.paint(),this.wake()))};advance(t){if(this.reduced){this.fade<1&&(this.fade=Math.min(1,this.fade+t/$t));return}let e=t/1e3;for(;e>1e-6;){let i=Math.min(e,.016666666666666666);this.sim(i),e-=i}}sim(t){let e=this.core,i=this.trip;this.current===\"going\"&&Math.abs(i.x-i.t)<.012&&Math.abs(i.v)<.2&&(this.dwell+=t,this.dwell>Le&&(j(i,0),i.t=1,this.dwell=0));let o=Math.max(1,Math.round(t*240)),d=t/o;for(let S=0;S<o;S++)Z(this.x,d),Z(this.y,d),Z(this.r,d),Z(i,d),Z(this.go,d);let r=Math.max(1,this.r.x),a=i.v*nt(this.go.x),c=G(a*.035,-.14,.14)*r;this.x.t=tt*c,this.y.t=et*c;let b=tt*a*ht+this.x.v/r,y=et*a*ht+this.y.v/r,M=Math.hypot(b,y);M>.5&&(e.ux=b/M,e.uy=y/M),this.stretch=Math.min(.26,Math.abs(a)*.07+Math.hypot(this.x.v,this.y.v)/r*.0085),e.step(t,Math.min(2.2,M*.8),b,y)}fit(t){let e=t===this.canvas?this.ctx:Zt(t);if(!e)return null;let i=Re(this.win),o=Math.round(this.size*i);return(t.width!==o||t.height!==o)&&(t.width=o,t.height=o),e.setTransform(i,0,0,i,0,0),e.globalAlpha=1,e.globalCompositeOperation=\"source-over\",e.clearRect(0,0,this.size,this.size),e}paint(){let t=this.fit(this.canvas);if(!t)return;if(!this.reduced){this.drawLive(t);return}let e=this.stillTo;if(!e)return;let i=this.size;this.fade<1&&this.stillFrom&&(t.globalAlpha=1-this.fade,t.drawImage(this.stillFrom,0,0,i,i),t.globalCompositeOperation=\"lighter\",t.globalAlpha=this.fade),t.drawImage(e,0,0,i,i),t.globalAlpha=1,t.globalCompositeOperation=\"source-over\"}drawLive(t){let e=this.size/2,[i,o,d]=[e+this.x.x,e+this.y.x,Math.max(1,this.r.x)];this.core.draw(t,this.rgb,i,o,d,this.stretch,{limit:e,mx:e,my:e},1)}refresh(){this.reduced&&(this.fade=1,this.stillFrom=null,this.stillTo=this.renderStill()),this.paint()}scratch(){return this.canvas.ownerDocument?.createElement(\"canvas\")??null}settleLive(){let t=this.core,e=this.current;t.aim(e),t.arrive(this.reduced),j(t.sq,0),j(this.x,0),j(this.y,0),j(this.trip,0),j(this.go,e===\"going\"?1:0),j(this.r,Q(e,this.size)),t.ripple=9,t.energy=0,t.level=0,t.ux=0,t.uy=1,this.stretch=0,t.settle(0,0)}renderStill(){let t=this.scratch(),e=t&&this.fit(t);if(!t||!e)return null;let i=this.core,o=this.current;this.settleLive(),i.t=2.4,i.spin=.7;let d=this.r.x;return o===\"listening\"&&(i.level=.85),o===\"speaking\"&&(i.level=.6),o===\"landed\"&&(i.sq.x=-.34,i.ripple=.1),o===\"going\"&&(i.ux=tt,i.uy=et,this.stretch=.26,this.x.x=tt*.13*d,this.y.x=et*.13*d,i.settle(tt*3.8*ht,et*3.8*ht)),this.drawLive(e),t}changeStill(t){if(!t&&this.fade>=1)return;let e=this.win,i=this.scratch(),o=i&&this.fit(i);i&&o&&this.canvas.width>0&&(o.setTransform(1,0,0,1,0,0),o.drawImage(this.canvas,0,0)),this.stillFrom=i,this.stillTo=this.renderStill();let d=this.running&&!!e&&typeof e.requestAnimationFrame==\"function\"&&!this.canvas.ownerDocument?.hidden&&this.canvas.isConnected;this.fade=d&&this.stillFrom?0:1,this.paint(),this.fade<1&&!this.fadeRaf&&(this.fadeLast=0,this.fadeRaf=e.requestAnimationFrame(this.fadeLoop))}fadeLoop=t=>{if(this.fadeRaf=0,this.destroyed||!this.reduced||this.fade>=1)return;let e=this.fadeLast?Math.min(50,t-this.fadeLast):1e3/60;this.fadeLast=t,this.fade=Math.min(1,this.fade+e/$t),this.paint(),this.fade<1?this.fadeRaf=this.win.requestAnimationFrame(this.fadeLoop):this.stillFrom=null}};function _t(n){return G(Number.isFinite(n)?n:44,8,1024)}function ne(n,t,e){let i=n.elementFromPoint(t,e);for(let o=i?.shadowRoot?.elementFromPoint?.(t,e);o&&o!==i;o=i?.shadowRoot?.elementFromPoint?.(t,e))i=o;return i}var Oe=[\"x\",\"y\",\"w\",\"h\"],Be=\"http://www.w3.org/2000/svg\",te=9,Fe=5,Ve=420,Ie=30,Ke=`\n:host{all:initial!important;position:fixed!important;inset:0!important;z-index:2147482980!important;pointer-events:none!important;display:block!important}\n:host([hidden]){display:none!important}\nsvg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}\nrect{fill:none;stroke-width:3.4;stroke-linecap:round;stroke-dasharray:.01 7.4;filter:drop-shadow(0 0 .7px rgba(20,22,31,.75))}\ng{opacity:0;transition:opacity .16s}\ng.on{opacity:1}\ng.walk rect{animation:walk .9s linear infinite}\n@keyframes walk{to{stroke-dashoffset:-7.41}}\n@media (prefers-reduced-motion:reduce){g.walk rect{animation:none}g{transition:none}}\n`;function kt(n){let e=`<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><path d='M3 2l5 15 3-6 6-3z' fill='#191916' stroke='#fff' stroke-width='1.5' stroke-linejoin='round'/>${Array.from({length:10},(i,o)=>{let d=o/10*Math.PI*2;return`<circle cx='${(23+6*Math.cos(d)).toFixed(1)}' cy='${(23+6*Math.sin(d)).toFixed(1)}' r='1.5' fill='${n[o%3]}'/>`}).join(\"\")}</svg>`;return`url(\"data:image/svg+xml,${encodeURIComponent(e)}\") 3 2,crosshair`}var ee=[\"pointerdown\",\"pointerup\",\"mousedown\",\"mouseup\",\"dblclick\",\"auxclick\",\"touchend\"],ft=class{constructor(t){this.o=t;t.win.addEventListener(\"pointermove\",this.onMove,{passive:!0,capture:!0})}o;mode=\"off\";target=null;host=null;g;ring;grad;cursor=null;s={x:{x:0,v:0},y:{x:0,v:0},w:{x:0,v:0},h:{x:0,v:0}};pad={x:te,v:0};shown=!1;raf=0;last=0;mouse=null;stale=!1;get active(){return this.mode===\"pick\"}get following(){return this.mode===\"follow\"}get held(){return this.mode===\"held\"}get now(){return this.target}pick(){this.start(\"pick\"),this.look();let{win:t,doc:e}=this.o;for(let i of ee)t.addEventListener(i,this.onPress,{capture:!0,passive:!1});t.addEventListener(\"click\",this.onClick,!0),t.addEventListener(\"keydown\",this.onKey,!0),this.cursor=e.createElement(\"style\"),this.cursor.setAttribute(\"data-openidiom-ui\",\"\"),this.cursor.textContent=`*:not([data-openidiom-ui]){cursor:${kt(this.o.stops)}!important}`,(e.head??e.documentElement).append(this.cursor)}follow(){this.mouse&&(this.start(\"follow\"),this.look())}hold(t=this.target){return this.release(),this.target=t,t?(this.mode=\"held\",this.g.classList.remove(\"walk\"),this.calm()||(this.pad.v=-190),this.wake(),t):(this.clear(),null)}clear(){this.release(),this.mode=\"off\",this.target=null,this.g?.classList.remove(\"on\",\"walk\"),this.shown=!1,this.o.win.cancelAnimationFrame(this.raf),this.raf=0,this.host&&(this.host.hidden=!0)}setColors(t){this.o.stops=t,this.grad?.querySelectorAll(\"stop\").forEach((e,i)=>e.setAttribute(\"stop-color\",t[i]??t[0]))}destroy(){this.clear(),this.o.win.removeEventListener(\"pointermove\",this.onMove,!0),this.host?.remove(),this.host=null}start(t){this.clear(),this.build(),this.mode=t,this.host.hidden=!1,this.g.classList.add(\"walk\")}release(){let{win:t}=this.o;for(let e of ee)t.removeEventListener(e,this.onPress,!0);t.removeEventListener(\"click\",this.onClick,!0),t.removeEventListener(\"keydown\",this.onKey,!0),this.cursor?.remove(),this.cursor=null}onMove=t=>{t.pointerType!==\"touch\"&&(this.mouse={x:t.clientX,y:t.clientY},!(this.mode!==\"pick\"&&this.mode!==\"follow\")&&(this.stale=!0,this.wake()))};ours(t){let e=this.o.within?.()??null;for(let i of t.composedPath()){if(i===e&&e)return!1;if(i instanceof Element&&i.hasAttribute(\"data-openidiom-ui\"))return!0}return!1}onPress=t=>{this.ours(t)||(t.type!==\"touchend\"&&!(t.type===\"pointerdown\"&&t.pointerType===\"touch\")&&t.preventDefault(),t.stopImmediatePropagation())};onClick=t=>{if(this.ours(t))return;t.preventDefault(),t.stopImmediatePropagation();let e=this.o.at(t.clientX,t.clientY);e&&this.o.onPick(e)};onKey=t=>{let e=t.key===\"ArrowDown\"||t.key===\"ArrowRight\"?1:t.key===\"ArrowUp\"||t.key===\"ArrowLeft\"?-1:0,i=t.composedPath().some(d=>d instanceof Element&&d.hasAttribute(\"data-openidiom-cancel\")),o=t.key===\"Escape\"||t.key===\"Enter\"&&this.target&&!i;if(!(!e&&!o))if(t.preventDefault(),t.stopImmediatePropagation(),t.key===\"Escape\")this.o.onCancel();else if(o)this.o.onPick(this.target);else{let d=this.o.step(this.target,e);if(!d)return;this.aim(d),this.o.onKey?.(d)}};build(){if(this.host)return;let{doc:t}=this.o,e=t.createElement(\"div\");e.setAttribute(\"data-openidiom-ui\",\"\"),e.setAttribute(\"aria-hidden\",\"true\"),e.hidden=!0;let i=e.attachShadow({mode:\"open\"}),o=t.createElement(\"style\");o.textContent=Ke;let d=(a,c={})=>{let b=t.createElementNS(Be,a);for(let[y,M]of Object.entries(c))b.setAttribute(y,M);return b},r=d(\"svg\");this.grad=d(\"linearGradient\",{id:\"dots\",x1:\"0\",y1:\"0\",x2:\"1\",y2:\"1\"});for(let a of[\"0\",\".55\",\"1\"])this.grad.append(d(\"stop\",{offset:a}));this.g=d(\"g\"),this.ring=d(\"rect\",{stroke:\"url(#dots)\"}),this.g.append(this.ring),r.append(this.grad,this.g),i.append(o,r),(t.body??t.documentElement).append(e),this.host=e,this.setColors(this.o.stops)}calm(){return!!this.o.win.matchMedia?.(\"(prefers-reduced-motion: reduce)\").matches}look(){this.stale=!1,this.aim(this.mouse?this.o.at(this.mouse.x,this.mouse.y):null)}aim(t){this.target=t,this.wake()}boxOf(t){let i=(t.el??t.range)?.getBoundingClientRect();return i&&(i.width||i.height)?{x:i.left,y:i.top,w:i.width,h:i.height}:null}wake(){this.raf||(this.last=0,this.raf=this.o.win.requestAnimationFrame(this.frame))}frame=t=>{if(this.raf=0,this.mode===\"off\"||!this.host)return;this.stale&&this.mode!==\"held\"&&this.look();let e=this.target&&this.boxOf(this.target);if(this.g.classList.toggle(\"on\",!!e),e){let i=Math.min(.032,this.last?(t-this.last)/1e3:.016),o=!this.shown||this.calm();for(let M of Oe){let S=this.s[M];o||this.mode===\"held\"&&Math.abs(S.v)<1?(S.x=e[M],S.v=0):(S.v+=(Ve*(e[M]-S.x)-Ie*S.v)*i,S.x+=S.v*i)}let d=this.mode===\"held\"?Fe:te;this.calm()?this.pad={x:d,v:0}:(this.pad.v+=(520*(d-this.pad.x)-17*this.pad.v)*i,this.pad.x+=this.pad.v*i),this.shown=!0;let r=this.pad.x,a=Math.max(0,this.s.w.x+r*2),c=this.target?.el?r:Math.max(0,r-4),b=Math.max(0,this.s.h.x+c*2),y=(M,S)=>this.ring.setAttribute(M,S.toFixed(1));y(\"x\",this.s.x.x-r),y(\"y\",this.s.y.x-c),y(\"width\",a),y(\"height\",b),y(\"rx\",Math.min(12,b/2))}else this.shown=!1;this.last=t,(this.target||this.stale)&&(this.raf=this.o.win.requestAnimationFrame(this.frame))}};var ie=`\n*,*::before,*::after{box-sizing:border-box}\n.s{height:100%;overflow:auto;overscroll-behavior:contain;background:var(--page);color:var(--ink);font-family:var(--font);font-size:var(--size);line-height:1.5;-webkit-font-smoothing:antialiased;container-type:inline-size}\n.in{padding:var(--pad-t) var(--pad-r) 150px var(--pad-l);max-width:var(--max);margin:0 auto}\nheader{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px 24px;margin:0 0 20px}\nh1{margin:0;font-family:var(--head-font);font-size:var(--title);font-weight:var(--title-w);letter-spacing:var(--title-s);line-height:1.25;overflow-wrap:anywhere}\nh1:focus{outline:none}\n.meta{margin:4px 0 0;color:var(--muted)}\n.acts{display:flex;flex-wrap:wrap;gap:8px}\nbutton,select{font:inherit;color:inherit}\n.b{appearance:none;display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 14px;border:1px solid var(--line);border-radius:var(--btn);background:var(--card);color:var(--ink);font-weight:600;cursor:pointer}\n.b:hover{border-color:var(--muted)}\n.b.main{background:var(--accent);border-color:var(--accent);color:var(--on)}\nbutton:focus-visible,select:focus-visible{outline:2px solid var(--ink);outline-offset:2px}\n.note{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 16px;padding:10px 14px;border:var(--border);border-radius:var(--radius);background:var(--card)}\n.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}\n.bk{grid-column:1/-1;min-width:0;background:var(--card);border:var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 18px 18px}\n.bk.half{grid-column:span 1}\n.bk.new{animation:up .42s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*70ms)}\n.bk.new .r{animation:up .36s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*70ms + var(--n)*34ms + 80ms)}\n.bk.new .fillbar{animation:grow .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*70ms + var(--n)*34ms + 160ms)}\n@keyframes up{from{opacity:0;transform:translateY(10px)}}\n@keyframes grow{from{transform:scaleX(0)}}\n@media (prefers-reduced-motion:reduce){.bk.new,.bk.new .r,.bk.new .fillbar{animation:none}}\n.bh{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 0 10px}\nh2{margin:0;font-family:var(--head-font);font-size:var(--head);font-weight:var(--head-w);line-height:1.3;overflow-wrap:anywhere}\nselect{appearance:none;min-height:32px;padding:0 28px 0 10px;border:1px solid var(--line);border-radius:var(--btn);background:var(--card) url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23808590' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E\") no-repeat right 9px center;color:var(--muted);font-size:13px;cursor:pointer}\nh3{margin:16px 0 6px;font-size:inherit;font-weight:650}\nh3:first-child{margin-top:0}\n.wide{overflow-x:auto}\ntable{width:100%;border-collapse:collapse}\nth{padding:8px 12px 8px 0;border-bottom:1px solid var(--line);text-align:left;color:var(--muted);font-size:var(--th);font-weight:var(--th-w);text-transform:var(--th-c);letter-spacing:var(--th-s);white-space:nowrap}\ntd{padding:11px 12px 11px 0;border-bottom:1px solid var(--line);vertical-align:top}\ntbody tr:last-child td{border-bottom:0}\ntfoot td{border-top:1px solid var(--line);border-bottom:0;font-weight:700}\n.amount{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}\n.date{white-space:nowrap}\nth.amount,td.amount{padding-right:28px}\nth:last-child,td:last-child{padding-right:0;text-align:right}\n.src{appearance:none;padding:2px 0;min-height:24px;border:0;background:none;color:var(--muted);font-size:12.5px;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;cursor:pointer;white-space:nowrap}\n.src:hover{color:var(--ink);text-decoration-color:currentColor}\n.ico{display:inline-grid;place-items:center;width:24px;padding:0;text-decoration:none;border-radius:6px}\n.ico:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}\n.from{color:var(--muted);font-size:12.5px}\n.vh{font-size:0}\n.strong{font-weight:650}\n.quiet{color:var(--muted)}\n.was{display:block;color:var(--muted);font-size:12px;font-weight:500;white-space:nowrap}\n.now{padding:0 4px;margin:0 -4px;border-radius:4px;background:color-mix(in srgb,var(--mark) 24%,transparent)}\n.st{display:block;color:var(--muted);font-size:12px}\n.r.gone .v{text-decoration:line-through;color:var(--muted)}\nol,ul{list-style:none;margin:0;padding:0}\n.tl li{position:relative;display:grid;grid-template-columns:minmax(104px,auto) 1fr auto;gap:2px 28px;padding:0 0 18px;align-items:start}\n.tl.date-first li{grid-template-columns:132px 1fr auto}\n.tl li::before{content:\"\";position:absolute;left:138px;top:18px;bottom:-6px;width:2px;background:var(--line)}\n.tl li:last-child::before{display:none}\n.tl li::after{content:\"\";position:absolute;left:134px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--accent)}\n.tl li:last-child{padding-bottom:0}\n.tl .end{text-align:right;font-variant-numeric:tabular-nums}\n.ax{display:flex;gap:0;overflow-x:auto;padding:4px 0 6px;scroll-snap-type:x proximity}\n.ax li{position:relative;flex:1 0 142px;padding:26px 14px 0 0;scroll-snap-align:start}\n.ax li::before{content:\"\";position:absolute;left:0;right:0;top:7px;height:2px;background:var(--line)}\n.ax li:last-child::before{right:auto;width:12px}\n.ax li::after{content:\"\";position:absolute;left:0;top:3px;width:10px;height:10px;border-radius:50%;background:var(--accent)}\n.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:12px}\n.cards.across{display:flex;overflow-x:auto;padding-bottom:4px}\n.cards.across .c{flex:0 0 244px}\n.c{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border:1px solid var(--line);border-radius:calc(var(--radius)*.8)}\n.big{font-size:20px;font-weight:700;letter-spacing:-.01em;line-height:1.25;font-variant-numeric:tabular-nums}\ndl{display:grid;gap:4px;margin:0}\ndl div{display:flex;justify-content:space-between;gap:12px}\ndt{color:var(--muted)}\ndd{margin:0;text-align:right;overflow-wrap:anywhere}\n.c{position:relative}\n.c .src{align-self:flex-start;margin-top:auto}\n.c .ico{position:absolute;top:10px;right:10px}\n.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:18px 24px}\n.bars li{display:grid;grid-template-columns:minmax(90px,30%) 1fr auto;gap:4px 14px;align-items:center;padding:7px 0}\n.track{height:12px;border-radius:6px;background:color-mix(in srgb,var(--ink) 7%,transparent);overflow:hidden}\n.fillbar{height:100%;border-radius:6px;background:var(--accent);transform-origin:left}\n.pair{display:flex;align-items:center;gap:8px}\n.list li{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--line)}\n.list li:last-child{border-bottom:0;padding-bottom:0}\n.sum{display:flex;justify-content:space-between;margin:12px 0 0;padding:12px 0 0;border-top:1px solid var(--line);font-weight:700;font-variant-numeric:tabular-nums}\n.b.i{width:38px;padding:0;color:var(--muted)}\n.b.i:hover{color:var(--ink)}\n.tray{position:sticky;top:8px;z-index:3;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 16px;padding:8px 8px 8px 12px;border:var(--border);border-color:var(--line);border-radius:var(--radius);background:var(--card);box-shadow:0 8px 24px -14px rgba(20,22,31,.4)}\n.tray .say{flex:1 1 180px;font-weight:550}\n.tray canvas{flex:none}\n@container (max-width:460px){.acts{gap:6px}.acts .b{padding:0 10px}.acts .b.i{width:34px;padding:0}.tray:has(.main) .say{flex-basis:calc(100% - 44px)}.tray:has(.main) .b{flex:1 1 0;white-space:nowrap}}\n.share{margin:0 0 16px;padding:16px 18px;border:var(--border);border-color:var(--line);border-radius:var(--radius);background:var(--card);box-shadow:var(--shadow)}\n.share p{margin:0 0 8px;max-width:68ch}\n.share .lead{font-weight:650}\n.share .warn{font-weight:600}\n.share .line{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}\n.share .line:last-child{margin-bottom:0}\n.share label{flex:1 1 220px}\n.share select{margin-left:4px;color:var(--ink)}\n.share input{flex:1 1 220px;min-width:0;height:38px;padding:0 12px;border:1px solid var(--line);border-radius:var(--btn);background:var(--page);color:var(--ink);font:inherit;text-overflow:ellipsis}\n.share input:focus-visible{outline:2px solid var(--ink);outline-offset:1px}\n.share .b:disabled{opacity:.55;cursor:default}\n.noted .v{background:linear-gradient(transparent 8%,color-mix(in srgb,var(--mark) 42%,transparent) 8% 92%,transparent 92%);border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone;padding:0 3px;margin:0 -3px}\n.noting .in{cursor:var(--cursor)}\n.noting .in :not([data-openidiom-ui]):not([data-openidiom-ui] *){cursor:var(--cursor)}\n.list li{flex-wrap:wrap}\n@container (max-width:680px){.bk.half{grid-column:1/-1}.tl li,.tl.date-first li{grid-template-columns:1fr auto;padding-left:24px}.tl li>.when{grid-column:1/-1}.tl li::before{left:5px}.tl li::after{left:1px}}\n`,gt=\"http://www.w3.org/2000/svg\",De={gone:n=>`No longer on ${n}`,check:()=>\"Its source was reworded. Check it.\",old:n=>`As it was. Open ${n} to read it again.`,hidden:()=>\"You do not have access to this row.\"};function He(n){let t=e=>n.columns.some(i=>i.type===e);return at.filter(e=>e===n.kind||(e===\"timeline\"?t(\"date\"):e===\"bars\"||e===\"numbers\"?t(\"amount\"):!0))}var We=n=>n.cells.map(t=>t.text).filter(Boolean).slice(0,4).join(\", \");function st(n){function t(o,d,...r){let a=n.createElement(o);d&&(a.className=d);for(let c of r)c&&a.append(c);return a}function e(o,d,r){let a=t(\"button\",d,o);return a.type=\"button\",a.addEventListener(\"click\",r),a}function i(o,d=18){let r=n.createElementNS(gt,\"svg\");for(let[c,b]of Object.entries({viewBox:\"0 0 24 24\",width:d,height:d,fill:\"none\",stroke:\"currentColor\",\"stroke-width\":\"1.8\",\"stroke-linecap\":\"round\",\"stroke-linejoin\":\"round\",\"aria-hidden\":\"true\"}))r.setAttribute(c,String(b));let a=n.createElementNS(gt,\"path\");return a.setAttribute(\"d\",o),r.append(a),r}return{el:t,button:e,icon:i}}function se(n){let{doc:t}=n,{el:e,button:i}=st(t),o=new WeakMap,d=\"\";function r(){let u=t.createElementNS(gt,\"svg\");for(let[h,g]of Object.entries({viewBox:\"0 0 16 16\",width:\"14\",height:\"14\",fill:\"none\",stroke:\"currentColor\",\"stroke-width\":\"1.6\",\"stroke-linecap\":\"round\",\"stroke-linejoin\":\"round\",\"aria-hidden\":\"true\"}))u.setAttribute(h,g);let k=t.createElementNS(gt,\"path\");return k.setAttribute(\"d\",\"M5 11 11 5M6 5h5v5\"),u.append(k),u}let a=!1;function c(u){if(u.state===\"hidden\"||u.state===\"gone\")return null;if(!n.onSource)return a?null:e(\"span\",\"from\",n.pageName(u.page));let k=i(a?\"\":n.pageName(u.page),a?\"src ico\":\"src\",()=>n.onSource(u));return a&&k.append(r()),k.setAttribute(\"aria-label\",`Show where this comes from, on ${n.pageName(u.page)}`),k}function b(u,k,h=\"\"){let g=u.cells[k];if(!g?.text)return null;let m=e(\"span\",g.was?\"v now\":\"v\",g.text);return e(\"span\",h,m,g.was?e(\"span\",\"was\",`was ${g.was}`):null)}let y=u=>u.state?e(\"span\",\"st\",De[u.state](n.pageName(u.page))):null;function M(u,k,h){return u.classList.add(\"r\"),o.set(u,{block:d,row:k.key,about:We(k)}),k.state&&u.classList.add(k.state),u.style.setProperty(\"--n\",String(Math.min(h,14))),u}function S(u,k,h){let g=e(\"dl\");return u.columns.forEach((m,p)=>{let x=h.includes(p)?null:b(k,p);x&&g.append(e(\"div\",\"\",e(\"dt\",\"\",m.name),e(\"dd\",\"\",x)))}),g.childElementCount?g:null}function C(u,k,h){let g=e(\"table\"),m=e(\"tr\");for(let s of u.columns){let l=e(\"th\",s.type,s.name);l.scope=\"col\",m.append(l)}let p=!a||!!n.onSource;if(p){let s=e(\"th\",a?\"vh\":\"\",a?\"Source\":\"From\");s.scope=\"col\",m.append(s)}g.append(e(\"thead\",\"\",m));let x=e(\"tbody\");k.forEach((s,l)=>{let f=M(e(\"tr\"),s,l);u.columns.forEach((v,w)=>f.append(e(\"td\",v.type,b(s,w,w===u.roles.title?\"strong\":\"\"),w===0?y(s):null))),p&&f.append(e(\"td\",\"\",c(s))),x.append(f)}),g.append(x);let E=u.columns.findIndex(s=>s.name===u.total?.column);if(h&&u.total&&E>=0){let s=e(\"tr\");u.columns.forEach((l,f)=>s.append(e(\"td\",f===E?l.type:\"\",f===E?u.total.text:f===0?\"Total\":\"\"))),p&&s.append(e(\"td\")),g.append(e(\"tfoot\",\"\",s))}return e(\"div\",\"wide\",g)}function K(u,k){let{when:h,title:g,value:m}=u.roles,p=e(\"ol\",u.across?\"ax\":\"tl date-first\");return k.forEach((x,E)=>{let s=u.columns.map((v,w)=>w).filter(v=>![h,g,m].includes(v)&&x.cells[v]?.text),l=e(\"div\",\"\",b(x,g,\"strong\"),u.across&&m>=0?e(\"div\",\"\",b(x,m)):null,...s.map(v=>e(\"div\",\"quiet\",b(x,v))),y(x),u.across?c(x):null),f=e(\"li\",\"\",e(\"div\",\"when\",b(x,h)),l,u.across?null:e(\"div\",\"end pair\",b(x,m,\"strong\"),c(x)));p.append(M(f,x,E))}),p}function A(u,k){let{title:h,value:g}=u.roles,m=e(\"div\",u.across?\"cards across\":\"cards\");return k.forEach((p,x)=>m.append(M(e(\"article\",\"c\",e(\"div\",\"\",b(p,h,\"strong\"),g>=0?e(\"div\",\"big\",b(p,g)):null),S(u,p,[h,g]),y(p),c(p)),p,x))),m}function L(u,k){let{title:h}=u.roles,g=u.roles.value>=0?u.roles.value:u.roles.when,m=e(\"div\",\"tiles\");return k.forEach((p,x)=>{let E=u.columns.map((s,l)=>l).filter(s=>s!==h&&s!==g&&p.cells[s]?.text);m.append(M(e(\"div\",\"\",e(\"div\",\"quiet\",b(p,h)),e(\"div\",\"big\",b(p,g)),...E.map(s=>e(\"div\",\"quiet\",b(p,s))),y(p),c(p)),p,x))}),m}function F(u,k){let{title:h,value:g}=u.roles,m=E=>Ot(E.cells[g]?.text??\"\")?.value??0,p=Math.max(...u.rows.map(m),0),x=e(\"ul\",\"bars\");return k.forEach((E,s)=>{let l=e(\"div\",\"fillbar\");l.style.width=`${p>0?Math.max(1,m(E)/p*100):0}%`,x.append(M(e(\"li\",\"\",e(\"div\",\"\",b(E,h),y(E)),e(\"div\",\"track\",l),e(\"div\",\"amount pair\",b(E,g,\"strong\"),c(E))),E,s))}),x}function D(u,k){let{title:h}=u.roles,g=e(\"ul\",\"list\");return k.forEach((m,p)=>{let x=u.columns.map((s,l)=>l).filter(s=>s!==h&&m.cells[s]?.text),E=e(\"div\",\"quiet\");x.forEach((s,l)=>E.append(...l?[\" \\xB7 \"]:[],b(m,s))),g.append(M(e(\"li\",\"\",e(\"div\",\"\",b(m,h,\"strong\"),E,y(m)),c(m)),m,p))}),g}let H={table:C,timeline:K,cards:A,numbers:L,bars:F,list:D};function W(u,k,h){let g=e(\"section\",`bk${u.half?\" half\":\"\"}${h?\" new\":\"\"}`);g.style.setProperty(\"--i\",String(k));let m=e(\"h2\",\"\",u.title);m.id=`t-${u.id}`,g.setAttribute(\"aria-labelledby\",m.id);let p=n.onKind?e(\"select\"):null;if(p){p.setAttribute(\"aria-label\",`Layout of ${u.title}`);for(let l of He(u)){let f=e(\"option\",\"\",Ct[l]);f.value=l,f.selected=l===u.kind,p.append(f)}p.addEventListener(\"change\",()=>n.onKind(u.id,p.value))}let x=[...new Set(u.rows.map(l=>l.page))],E=[...new Set(u.rows.flatMap(bt))];a=x.length===1,d=u.id,g.append(e(\"div\",\"bh\",e(\"div\",\"\",m,a?e(\"div\",\"from\",`From ${E.map(l=>n.pageName(l)).join(\", \")}`):null),p)),o.set(m,{block:u.id,about:u.title});let s=n.own?.(u)??null;if(s)g.append(s);else{let l=u.kind===\"timeline\"&&u.roles.when<0?D:u.kind===\"bars\"&&u.roles.value<0?C:H[u.kind];u.groups.forEach((f,v)=>g.append(...f.name?[e(\"h3\",\"\",f.name)]:[],l(u,f.rows,v===u.groups.length-1))),u.total&&l!==C&&g.append(e(\"div\",\"sum\",e(\"span\",\"\",\"Total\"),e(\"span\",\"\",u.total.text)))}return g}return{drawBlock:W,spots:o}}var mt=(n,t)=>`${n} ${t}${n===1?\"\":\"s\"}`,re=\"M4 3c-.6 5.4 1.6 9.6 8.6 10.4M9 9.6l4 3.8-4.6 3\",je=\"M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z\",ze=\"M6 6l12 12M18 6 6 18\",Ye=\"M7 17 17 7M9 7h8v8\",Ue=`\n:host{all:initial!important;display:block!important;grid-column:1/-1!important;flex:1 0 100%!important;min-width:0!important;position:sticky!important;left:0!important}\n*{box-sizing:border-box}\n.n{display:flex;align-items:flex-start;gap:4px;max-width:560px;padding:2px 0 6px;color:var(--ink);font:400 14px/1.45 var(--font);text-align:left;white-space:normal}\n.n.new{animation:in .24s cubic-bezier(.2,.8,.2,1)}\n@keyframes in{from{opacity:0;transform:translateY(-4px)}}\n.hook{flex:none;margin:1px 0 0;color:var(--pen)}\n.body{flex:1;min-width:0}\n.t{margin:0;color:var(--pen);font:600 21px/1.15 ${xt};transform:rotate(-.5deg);transform-origin:0 50%;overflow-wrap:anywhere}\n.by,.quiet{color:var(--muted);font-size:12.5px}\n.by{font-weight:600}\n.a{display:flex;align-items:flex-start;gap:7px;margin:5px 0 0}\n.a canvas{flex:none;margin:-1px 0 0 -2px}\n.a p{margin:0;padding-top:1px;overflow-wrap:anywhere}\n.acts{display:flex;flex:none;margin:-3px 0 0;opacity:.5;transition:opacity .12s}\n.n:hover .acts,.acts:focus-within{opacity:1}\n@media (hover:none){.acts{opacity:1}}\nbutton{appearance:none;display:inline-grid;place-items:center;min-width:28px;height:28px;margin:0;padding:0;border:0;border-radius:8px;background:none;color:var(--muted);font:inherit;cursor:pointer}\nbutton:hover{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}\nbutton:focus-visible{outline:2px solid var(--ink);outline-offset:1px}\ntextarea:focus{border-color:var(--ink);outline:1px solid var(--ink)}\n@media (pointer:coarse){button{min-width:40px;height:40px}}\ntextarea{display:block;width:100%;min-height:34px;max-height:140px;margin:0;padding:5px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--pen);font:600 21px/1.15 ${xt};resize:none;overflow:auto}\ntextarea::placeholder{color:var(--muted);opacity:1}\n.write{display:flex;flex:1;gap:8px;align-items:flex-end;min-width:0}\n.write button{flex:none;padding:0 12px;height:36px;border-radius:10px;background:var(--ink);color:var(--card);font-weight:600}\n.write button:hover{background:var(--ink);color:var(--card);opacity:.9}\n@media (prefers-reduced-motion:reduce){.n.new{animation:none}}\n`;function oe(n){let{doc:t,win:e}=n,{el:i,icon:o}=st(t),d={empty:`${e.matchMedia?.(\"(pointer:coarse)\").matches?\"Tap\":\"Click\"} a row, a block or the title, and write beside it.`,send:(s,l)=>l===s?s===1?\"Answer this note\":`Answer ${s} notes`:s===1?\"Send this note\":`Send ${s} notes`,sending:\"Going through your notes.\",...n.words},r=!1,a=!1,c=null,b=null,y=[],M=new Set;function S(s){let l=n.sheet();for(let f=s;f&&f!==l;){if(f.hasAttribute(\"data-openidiom-note\")||f.hasAttribute(\"data-openidiom-ui\"))return null;if(f.matches(\"section.bk\")||n.spots.has(f)&&f.tagName!==\"H2\")return f;f=f.assignedSlot??f.parentElement}return null}let C=s=>s?n.spots.get(s)??n.spots.get(s.querySelector(\"h2\")??s):void 0;function K(){let s=[],l=f=>{n.spots.has(f)&&f.tagName!==\"H2\"&&s.push(f)};return n.sheet()?.querySelectorAll(\"h1,section.bk,.r,slot\").forEach(f=>{if(f.matches(\"section.bk\"))s.push(f);else if(f instanceof HTMLSlotElement)for(let v of f.assignedElements())for(let w of v.querySelectorAll(\"*\"))l(w);else l(f)}),s}let A=s=>{let l=C(s);return s&&l?{text:l.about,el:s}:null},L=new ft({doc:t,win:e,stops:n.theme().stops,within:()=>n.sheet(),at:(s,l)=>A(S(ne(t,s,l))),step:(s,l)=>{let f=K(),v=f.indexOf(s?.el??b??t.body),w=f[v<0?l>0?0:f.length-1:Math.max(0,Math.min(f.length-1,v+l))];return w?.scrollIntoView({block:\"nearest\"}),A(w??null)},onPick:s=>{let l=C(s.el??null);l&&(b=s.el??null,L.hold(s),H(l))},onCancel:()=>E(),onKey:s=>n.status(s.text)});function F(){let s=i(\"div\");s.setAttribute(\"data-openidiom-note\",\"\"),s.setAttribute(\"data-openidiom-ui\",\"\");let l=s.attachShadow({mode:\"open\"}),f=i(\"style\");f.textContent=Ue;let v=i(\"div\",\"n\");l.append(f,v);let w=n.sheet()?e.getComputedStyle(n.sheet()):null;for(let R of[\"ink\",\"muted\",\"line\",\"card\",\"font\"])s.style.setProperty(`--${R}`,w?.getPropertyValue(`--${R}`)??\"\");return s.style.setProperty(\"--pen\",n.theme().pen),{card:s,box:v}}function D(s,l,f){let v=i(\"button\");return v.type=\"button\",v.title=s,v.setAttribute(\"aria-label\",s),v.append(o(l,16)),v.addEventListener(\"click\",f),v}function H(s,l){let{card:f,box:v}=F(),w=i(\"textarea\");w.rows=1,w.maxLength=B.note,w.value=l?.text??\"\",w.placeholder=\"What about this?\",w.setAttribute(\"aria-label\",`Note on ${s.about||\"this view\"}`);let R=i(\"button\",\"\",l?\"Change\":\"Add\");R.type=\"button\";let T=()=>{let P=V(w.value,B.note);if(!P)return N();c=null,M=new Set(n.list().map(O=>O.id)),l?n.edit(l.id,P):n.add(s,P),r?L.pick():n.sheet()?.querySelector(\".tray .main\")?.focus({preventScroll:!0})},N=()=>{c=null,h(),r&&L.pick()};R.addEventListener(\"click\",T),w.addEventListener(\"input\",()=>{w.style.height=\"auto\",w.style.height=`${w.scrollHeight+2}px`}),f.addEventListener(\"keydown\",P=>{P.stopPropagation(),!P.isComposing&&(P.key===\"Escape\"?N():P.key===\"Enter\"&&!P.shiftKey&&P.composedPath()[0]===w&&(P.preventDefault(),T()))});for(let P of[\"keyup\",\"keypress\"])f.addEventListener(P,O=>O.stopPropagation());v.append(o(re,20),i(\"div\",\"write\",w,R)),v.firstElementChild.setAttribute(\"class\",\"hook\"),c={spot:s,id:l?.id,card:f,field:w},h(),w.focus({preventScroll:!0}),f.scrollIntoView({block:\"nearest\"})}function W(s,l){let{card:f,box:v}=F();M.has(s.id)||v.classList.add(\"new\");let w=o(re,20);w.setAttribute(\"class\",\"hook\");let R=i(\"div\",\"body\");if(s.by&&R.append(i(\"div\",\"by\",s.by)),l&&s.about&&R.append(i(\"div\",\"quiet\",`On ${s.about}`)),R.append(i(\"p\",\"t\",s.text)),s.reply){let P=i(\"canvas\"),O=i(\"div\",\"a\",P,i(\"p\",\"\",s.reply.text));s.reply.chunk&&n.onSource&&O.append(D(\"Show where this answer comes from\",Ye,()=>n.onSource(s))),y.push(new it(P,{size:22,colors:n.theme().stops})),R.append(O)}else s.state===\"sent\"&&d.sent&&R.append(i(\"div\",\"quiet\",d.sent));let T=i(\"div\",\"acts\");return!s.by&&s.state===\"draft\"&&T.append(D(\"Change this note\",je,()=>H({block:s.block,row:s.row,about:s.about},s))),s.state!==\"sent\"&&(n.mayRemove?.(s)??!0)&&T.append(D(\"Remove this note\",ze,()=>n.remove([s.id]))),v.append(w,R,T),f}function u(s,l,f){if(l instanceof HTMLTableRowElement){let v=f.get(l);if(!v){v=t.createElement(\"tr\"),v.setAttribute(\"data-openidiom-note\",\"\");let w=t.createElement(\"td\");w.colSpan=Math.max(1,[...l.cells].reduce((T,N)=>T+N.colSpan,0)),w.style.cssText=\"padding-top:0;text-align:left;white-space:normal\";let R=l.closest(\"table\").parentElement;R.clientWidth&&(s.style.maxWidth=`${R.clientWidth}px`),v.append(w),l.after(v);for(let T of l.cells)T.style.borderBottomColor=\"transparent\";f.set(l,v)}v.firstElementChild.firstElementChild&&(s.style.maxWidth=v.firstElementChild.firstElementChild.style.maxWidth),v.firstElementChild.append(s);return}if(l.matches(\"section.bk\"))(f.get(l)??l.querySelector(\".bh\")).after(s),f.set(l,s);else if(l.tagName===\"H1\")(f.get(l)??l.closest(\"header\")).after(s),f.set(l,s);else if(k(l)){let v=l.parentElement;(f.get(v)??v).after(s),f.set(v,s)}else l.append(s)}let k=s=>s.matches(\"li,article,.tiles>*\")&&s.getBoundingClientRect().width<300;function h(){for(let T of y)T.destroy();y=[];let s=n.sheet();if(!s)return;let l=c&&{start:c.field.selectionStart,end:c.field.selectionEnd,had:g(c.field)};for(let T of s.querySelectorAll(\"[data-openidiom-note],.tray\"))T.remove();let f=K();for(let T of f){if(T.classList.remove(\"noted\"),T instanceof HTMLTableRowElement)for(let N of T.parentElement?.querySelectorAll(\":scope>[data-openidiom-note]\")??[])N.remove();if(T instanceof HTMLTableRowElement)for(let N of T.cells)N.style.removeProperty(\"border-bottom-color\")}let v=new Map,w=(T,N)=>f.find(P=>{let O=C(P);return O&&O.block===T&&O.row===N}),R=(T,N)=>{let P=w(N.block,N.row),O=P??w(N.block)??w(\"\");return O?(N.row&&P&&P.classList.add(\"noted\"),u(T,O,v),!!P):!1};for(let T of n.list()){if(c?.id===T.id){R(c.card,T);continue}let N=w(T.block,T.row);R(W(T,!N||k(N)),T)}c&&!c.id&&R(c.card,c.spot),c&&l?.had&&(c.field.focus({preventScroll:!0}),c.field.setSelectionRange(l.start,l.end)),m(s),s.classList.toggle(\"noting\",r),M=new Set(n.list().map(T=>T.id))}let g=s=>s.getRootNode().activeElement===s;function m(s){let l=n.list(),f=l.filter(z=>z.state===\"draft\").length,v=l.filter(z=>z.state===\"answered\");if(!r&&!f&&!a&&!v.length)return;let w=i(\"div\",\"tray\");w.setAttribute(\"data-openidiom-ui\",\"\"),w.setAttribute(\"role\",\"group\"),w.setAttribute(\"aria-label\",\"Notes\");let R=(z,_,U)=>{let ot=i(\"button\",_,z);return ot.type=\"button\",ot.setAttribute(\"data-openidiom-cancel\",\"\"),ot.addEventListener(\"click\",U),ot},T=i(\"canvas\"),N=new it(T,{size:28,colors:n.theme().stops});N.setState(a?\"thinking\":\"idle\"),y.push(N);let P=a?d.sending:f?p(l.filter(z=>z.state===\"draft\")):r?d.empty:`${mt(v.length,\"note\")} answered.`,O=i(\"span\",\"say\",P);if(O.setAttribute(\"role\",\"status\"),w.append(T,O),!a){let z=v.filter(U=>n.mayRemove?.(U)??!0);z.length&&!f&&w.append(R(z.length===1?\"Clear it\":\"Clear them\",\"b\",()=>n.remove(z.map(U=>U.id))));let _=!r&&!f?n.after?.():null;_&&w.append(R(_.label,\"b main\",_.run)),r?w.append(R(\"Done\",\"b\",E)):f&&w.append(R(\"Add another\",\"b\",x)),f&&w.append(R(d.send(f,l.filter(U=>U.state===\"draft\"&&U.by).length),\"b main\",()=>{E(),n.send()}))}s.querySelector(\"header\")?.after(w)}function p(s){let l=s.filter(w=>w.by),f=[...new Set(l.map(w=>w.by))],v=f.length>2?`${f.length} people`:f.join(\" and \");return l.length?l.length===s.length?`${v} left ${mt(s.length,\"note\")}.`:`${mt(s.length,\"note\")}, ${l.length} from ${v}.`:`${mt(s.length,\"note\")}, not sent yet.`}function x(){r||!n.sheet()||(r=!0,yt(t),L.setColors(n.theme().stops),n.sheet().style.setProperty(\"--cursor\",kt(n.theme().stops)),h(),L.pick())}function E(){if(L.clear(),!r&&!c)return;r=!1;let s=c;c=null;let l=s?V(s.field.value,B.note):\"\";s&&l&&s.id?n.edit(s.id,l):s&&l?n.add(s.spot,l):h()}return{get active(){return r},start:x,stop:E,draw(){n.list().length&&yt(t),h()},setSending(s){a=s,h()},dictate(s){if(!c)return!1;let{field:l}=c;return l.value=V(`${l.value} ${s}`,B.note),l.dispatchEvent(new Event(\"input\")),l.focus({preventScroll:!0}),!0},setTheme(){L.setColors(n.theme().stops),h()},destroy(){r=!1,c=null;for(let s of y)s.destroy();y=[],L.destroy()}}}var rt=document,Et=rt.getElementById(\"view\"),{el:I,button:St}=st(rt),ae=location.pathname.split(\"/\").filter(Boolean).pop()??\"\",le=new URL(`../v1/shares/${encodeURIComponent(ae)}`,location.href.replace(/\\/*(#.*)?$/,\"\")).href;function $(n){Et.replaceChildren(I(\"p\",\"say\",n))}var At={key:`openidiom-view:${ae}`,load(){try{let n=JSON.parse(localStorage.getItem(this.key)??\"{}\"),t=(Array.isArray(n.notes)?n.notes:[]).flatMap(e=>{let i=lt(e);return i?[{...i,state:e.state===\"sent\"?\"sent\":i.state}]:[]});return{name:V(n.name,dt),notes:t}}catch{return{name:\"\",notes:[]}}},save(n,t){try{localStorage.setItem(this.key,JSON.stringify({name:n,notes:t}))}catch{}}};function Je(n,t,e){let{name:i,notes:o}=At.load(),d=new Map(n.notes.map(h=>[h.id,h]));o=o.map(h=>d.has(h.id)?{...h,state:\"answered\",reply:d.get(h.id).reply}:h);let r=n.notes.filter(h=>!o.some(g=>g.id===h.id)),a=!1,c=\"\",b=I(\"div\");b.style.cssText=\"display:block;height:100%\";let y=b.attachShadow({mode:\"open\"}),M=I(\"style\");M.textContent=`${ie}\nheader>div:first-child{flex:1 1 260px}`;let S=I(\"div\",\"s\");S.setAttribute(\"role\",\"region\"),S.setAttribute(\"aria-label\",n.title);for(let[h,g]of Object.entries(n.look))S.style.setProperty(`--${h}`,g);y.append(M,S),Et.replaceChildren(b),rt.title=n.title;let C=I(\"p\");C.setAttribute(\"role\",\"status\"),C.style.cssText=\"position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)\",Et.append(C);let A=se({doc:rt,pageName:h=>n.pages[h]??h}),L={stops:pt(\"\"),pen:n.look.pen??\"#C2356F\"},F=oe({doc:rt,win:window,sheet:()=>S,spots:A.spots,theme:()=>L,list:()=>[...r,...o],add(h,g){if(o.length>=B.notes)return void(C.textContent=\"That is as many notes as one view can hold.\");let m=Array.from(crypto.getRandomValues(new Uint8Array(9)),p=>p.toString(36)).join(\"\");D([...o,{id:m,block:h.block,...h.row?{row:h.row}:{},about:V(h.about,200),text:g,at:new Date().toISOString(),state:\"draft\"}])},edit:(h,g)=>D(o.map(m=>m.id===h?{...m,text:g}:m)),remove:h=>D(o.filter(g=>!h.includes(g.id))),send:()=>{W()},status:h=>{C.textContent=h},mayRemove:h=>!h.by,words:{sending:\"Sending.\",sent:\"Sent\"}});function D(h){o=h,At.save(i,o),F.draw()}function H(){let h=I(\"input\");h.type=\"text\",h.maxLength=dt,h.value=i,h.autocomplete=\"given-name\",h.placeholder=\"Your name\",h.setAttribute(\"aria-label\",\"Your name\");let g=()=>{if(i=V(h.value,dt),!i)return h.focus();a=!1,W()};h.addEventListener(\"keydown\",x=>{x.key===\"Enter\"&&!x.isComposing&&g(),x.key===\"Escape\"&&m()});let m=()=>{a=!1,k()},p=I(\"div\",\"share\",I(\"p\",\"lead\",\"Who are the notes from?\"),I(\"p\",\"\",\"They go to the person who shared this view. If they answer, everyone with the link can read the note and the answer here.\"),I(\"div\",\"line\",h,St(\"Send\",\"b main\",g),St(\"Cancel\",\"b\",m)));return p.setAttribute(\"data-openidiom-ui\",\"\"),p}async function W(){let h=o.filter(g=>g.state===\"draft\");if(h.length){if(c=\"\",!i){a=!0,k(),S.querySelector(\".share input\")?.focus();return}k(),F.setSending(!0);for(let g of h){let m={id:g.id,block:g.block,...g.row?{row:g.row}:{},about:g.about,text:g.text,by:i},p=await fetch(`${le}/notes`,{method:\"POST\",cache:\"no-store\",credentials:\"omit\",headers:{authorization:`Bearer ${t.pass}`,\"content-type\":\"application/json\"},body:JSON.stringify({body:await t.seal(\"note\",m)})}).catch(()=>null);if(!p?.ok){c=p?.status===404?\"This link was turned off or has ended, so the notes could not be sent.\":p?.status===429?\"This view cannot take more notes.\":\"The notes could not be sent. Try again.\";break}o=o.map(x=>x.id===g.id?{...x,state:\"sent\"}:x),At.save(i,o)}F.setSending(!1),c&&k(),C.textContent=c||\"Your notes are sent.\"}}let u=!0;function k(){let h=S.scrollTop,g=I(\"h1\",\"\",n.title);A.spots.set(g,{block:\"\",about:n.title});let m=new Date(n.checked),p=Number.isNaN(m.getTime())?\"\":` As it was on ${m.toLocaleString([],{month:\"long\",day:\"numeric\",hour:\"numeric\",minute:\"2-digit\"})}.`,x=new Date(e).toLocaleDateString([],{month:\"long\",day:\"numeric\"}),E=I(\"p\",\"meta\",`Shared with you from ${n.app??\"an app\"}.${p} The link works until ${x}.`),s=I(\"div\",\"acts\",St(\"Add a note\",\"b main\",()=>F.start()));s.setAttribute(\"data-openidiom-ui\",\"\");let l=I(\"div\",\"grid\");n.blocks.forEach((v,w)=>l.append(A.drawBlock(v,w,u))),u=!1;let f=c?I(\"p\",\"note\",c):null;f?.setAttribute(\"role\",\"alert\"),S.replaceChildren(I(\"div\",\"in\",I(\"header\",\"\",I(\"div\",\"\",g,E),s),f,a?H():null,l)),F.draw(),S.scrollTop=a?0:h}k()}async function ce(){let n=location.hash.slice(1);if(!It(n))return $(\"This link is not whole. Ask the person who sent it to copy it again.\");if(!crypto.subtle)return $(\"This page can only unlock the view over a secure connection.\");let t=await Kt(n),e=await fetch(le,{cache:\"no-store\",credentials:\"omit\",headers:{authorization:`Bearer ${t.pass}`}}).catch(()=>null);if(!e)return $(\"The view could not be reached. Check your connection and open the link again.\");if(e.status===404)return $(\"There is no view here any more. The link may have been turned off or have ended. Ask the person who sent it for a new one.\");if(!e.ok)return $(\"The view could not be opened. Try again in a while.\");let{body:i,until:o}=await e.json(),d=Vt(await t.open(\"view\",i));if(!d)return $(\"This link does not unlock the view. Ask the person who sent it to copy it again.\");Je(d,t,o)}addEventListener(\"hashchange\",()=>{ce()});ce();})();\n</script>\n</body>\n</html>\n" ?? "";
   const days = [...opts.days ?? [1, 7, 30]].sort((a, b) => a - b);
   const longest = days[days.length - 1] ?? 30;
   const most = opts.most ?? 2e3;
@@ -41867,7 +42409,7 @@ function createShares(opts = {}) {
   async function tooMany(ip, install) {
     const day = now().toISOString().slice(0, 10);
     if (day !== today) [today, made] = [day, /* @__PURE__ */ new Map()];
-    const who = await Promise.all([`ip:${ip}`, ...install ? [`in:${install}`] : []].map(async (w) => base64url3(await digest(`${salt}${w}`))));
+    const who = await Promise.all([`ip:${ip}`, ...install ? [`in:${install}`] : []].map(async (w) => base64url3(await digest2(`${salt}${w}`))));
     if (who.some((w) => (made.get(w) ?? 0) >= perDay)) return true;
     for (const w of who) made.set(w, (made.get(w) ?? 0) + 1);
     return false;
@@ -41885,7 +42427,7 @@ function createShares(opts = {}) {
   async function open(req, id2, as) {
     const word2 = bearer(req);
     const record2 = SHARE_ID.test(id2) ? await store.get(id2) : null;
-    const hash = base64url3(await digest(word2 ?? ""));
+    const hash = base64url3(await digest2(word2 ?? ""));
     if (!record2 || !word2 || !same(hash, record2[as]) || Date.parse(record2.until) <= now().getTime()) return null;
     return record2;
   }
@@ -41906,7 +42448,7 @@ function createShares(opts = {}) {
   }
   const untilOf = (value) => {
     const n = value === void 0 ? days[Math.min(1, days.length - 1)] : value;
-    return typeof n === "number" && n > 0 && n <= longest ? new Date(now().getTime() + n * DAY).toISOString() : null;
+    return typeof n === "number" && n > 0 && n <= longest ? new Date(now().getTime() + n * DAY2).toISOString() : null;
   };
   async function create(req, call) {
     const who = await call.caller();
@@ -41930,7 +42472,7 @@ function createShares(opts = {}) {
   async function viewer() {
     shown ??= (async () => {
       const scripts = await Promise.all([...page2.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(async (m) => {
-        const bytes = await digest(m[1]);
+        const bytes = await digest2(m[1]);
         return `'sha256-${btoa(String.fromCharCode(...bytes))}'`;
       }));
       return new Response(page2, {
@@ -42080,6 +42622,7 @@ function advance(counters, decision) {
       counters.views++;
       break;
     case "fill":
+      countFill(counters, decision);
       if (decision.verdict === "allow" && decision.impliedGo) counters.page = decision.impliedGo;
       break;
     case "press":
@@ -42113,6 +42656,19 @@ function createOpenIdiomHandler(opts = {}) {
       if (first) return first;
     }
     return info?.ip ?? "unknown";
+  }
+  function settings() {
+    const p = basePolicy;
+    return {
+      "Answering": !p.enabled ? "Switched off in the policy" : opts.modelReady === false ? "No model key yet" : "On",
+      "Model": provider.model,
+      "Voice": opts.speech ? "On" : "The browser's own",
+      "Apps that may call": opts.allowedOrigins ?? [],
+      "May change things": p.mode === "act" ? "Yes, after approval where the rules ask for it" : "No, it only shows",
+      "Stops for approval": p.needs_say_so,
+      "Never allowed": p.never,
+      "Pages never read": p.never_read
+    };
   }
   async function register(req, info, done) {
     if (!allowance?.enabled) return failure(503, "allowance_off", "The free allowance is switched off on this server. Add your own key to keep going.");
@@ -42273,14 +42829,16 @@ function createOpenIdiomHandler(opts = {}) {
     const feeder = createLineFeeder((obj) => {
       let decision;
       try {
-        decision = checkAction(obj, { snapshot: filtered, policy, counters, withheld: cut.withheldControls });
+        decision = checkAction(obj, { snapshot: filtered, policy, counters, withheld: cut.withheldControls, ask: input.ask });
       } catch {
         write({ do: "_blocked", rule: "action.unknown", reason: "The server could not check this line." });
         return;
       }
       if (decision.verdict === "block" || !decision.action) {
         const missed = decision.action?.do === "highlight" ? { chunk: decision.action.chunk, quote: decision.action.quote } : {};
-        write({ do: "_blocked", rule: decision.rule, reason: decision.reason, ...missed });
+        const line3 = decision.line ? { line: decision.line } : {};
+        const verb = decision.action && (decision.action.do === "press" || decision.action.do === "fill") ? { verb: decision.action.do } : {};
+        write({ do: "_blocked", rule: decision.rule, reason: decision.reason, ...missed, ...verb, ...line3 });
         return;
       }
       answered = true;
@@ -42453,6 +43011,8 @@ function createOpenIdiomHandler(opts = {}) {
         res = method === "POST" ? await register(req, info, done) : failure(405, "method_not_allowed", "Use POST.", { allow: "POST" });
       } else if (route("/v1/allowance")) {
         res = method === "GET" ? await allowanceLeft(req, info, done) : failure(405, "method_not_allowed", "Use GET.", { allow: "GET" });
+      } else if (ACTIVITY_PATH.test(path3)) {
+        res = opts.activity ? await opts.activity.handle(req, path3, { caller: () => caller(req), ip: clientIp(req, info), settings: settings() }) : failure(503, "activity_off", "The activity page is switched off on this server.");
       } else if (/\/(v1\/shares|view)(\/|$)/.test(path3)) {
         res = opts.shares ? await opts.shares.handle(req, path3, { caller: () => caller(req), ip: clientIp(req, info) }) ?? failure(404, "not_found", "There is nothing at this path.") : failure(503, "sharing_off", "Sharing is switched off on this server.");
       } else {
@@ -42658,9 +43218,9 @@ function elevenLabs(opts) {
 }
 
 // packages/server/src/static.ts
-import { readFile, stat } from "node:fs/promises";
+import { readFile as readFile2, stat } from "node:fs/promises";
 import { extname, join, resolve, sep } from "node:path";
-var API = /(^|\/)(healthz(\/model)?|v1\/(plan|speak|register|allowance|shares(\/[^/]+(\/notes)?)?)|view\/[^/]+)\/*$/;
+var API = /(^|\/)(healthz(\/model)?|admin|v1\/(plan|speak|register|allowance|activity|admin|shares(\/[^/]+(\/notes)?)?)|view\/[^/]+)\/*$/;
 var TYPES = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -42717,7 +43277,7 @@ function withStatic(api, opts) {
       info = await stat(target).catch(() => null);
     }
     if (!info?.isFile()) return plain(404, "Not found");
-    const bytes = await readFile(target);
+    const bytes = await readFile2(target);
     const type = TYPES[extname(target).toLowerCase()] ?? "application/octet-stream";
     const headers = shared();
     headers.set("content-type", type);
@@ -42856,20 +43416,20 @@ function sameText2(a, b) {
   return x.length === y.length && timingSafeEqual(x, y);
 }
 async function tokenSecret(env, dataDir) {
-  const given = (env.OPENIDIOM_TOKEN_SECRET ?? "").trim();
-  if (given) {
-    if (given.length < 32) throw new ConfigError("OPENIDIOM_TOKEN_SECRET must be at least 32 characters.");
-    return given;
+  const given2 = (env.OPENIDIOM_TOKEN_SECRET ?? "").trim();
+  if (given2) {
+    if (given2.length < 32) throw new ConfigError("OPENIDIOM_TOKEN_SECRET must be at least 32 characters.");
+    return given2;
   }
   const file = join2(dataDir, "secret");
-  await mkdir(dataDir, { recursive: true });
+  await mkdir2(dataDir, { recursive: true });
   try {
-    await writeFile(file, randomBytes(32).toString("hex"), { mode: 384, flag: "wx" });
+    await writeFile2(file, randomBytes(32).toString("hex"), { mode: 384, flag: "wx" });
   } catch (err) {
     if (err.code !== "EEXIST") throw err;
   }
-  await chmod(file, 384).catch(() => void 0);
-  const secret = (await readFile2(file, "utf8")).trim();
+  await chmod2(file, 384).catch(() => void 0);
+  const secret = (await readFile3(file, "utf8")).trim();
   if (secret.length < 32) throw new ConfigError(`${file} holds a secret that is too short. Delete it to make a new one.`);
   return secret;
 }
@@ -42896,7 +43456,7 @@ async function startFromEnv(env = process.env, log = console.log) {
   const policyFile = (env.OPENIDIOM_POLICY ?? "").trim();
   if (policyFile) {
     try {
-      policy = await readFile2(policyFile, "utf8");
+      policy = await readFile3(policyFile, "utf8");
     } catch {
       throw new ConfigError(`OPENIDIOM_POLICY names a file that cannot be read: ${policyFile}`);
     }
@@ -42942,6 +43502,15 @@ async function startFromEnv(env = process.env, log = console.log) {
       perDay: amount(env, "OPENIDIOM_DAILY_SHARES_PER_IP", 20)
     });
   }
+  let activity;
+  const password = env.OPENIDIOM_ADMIN_PASSWORD ?? "";
+  if (password) {
+    if (password.length < MIN_PASSWORD) throw new ConfigError(`OPENIDIOM_ADMIN_PASSWORD must be at least ${MIN_PASSWORD} characters.`);
+    const days = amount(env, "OPENIDIOM_ACTIVITY_DAYS", 7);
+    if (days < 1) throw new ConfigError("OPENIDIOM_ACTIVITY_DAYS must be 1 or more.");
+    const dataDir = resolve2((env.OPENIDIOM_DATA_DIR ?? "").trim() || "data");
+    activity = createActivity({ password, days, store: activityFile(join2(dataDir, "activity.jsonl")) });
+  }
   const hasKey = Boolean(env.ANTHROPIC_API_KEY || env.ANTHROPIC_AUTH_TOKEN);
   let handler = createOpenIdiomHandler({
     model,
@@ -42952,6 +43521,7 @@ async function startFromEnv(env = process.env, log = console.log) {
     trustProxy: flag(env, "OPENIDIOM_TRUST_PROXY"),
     modelReady: hasKey,
     shares,
+    activity,
     speech,
     speechUsdPerDay: amount(env, "OPENIDIOM_DAILY_VOICE_USD_CAP", 1),
     log
@@ -42967,7 +43537,7 @@ async function startFromEnv(env = process.env, log = console.log) {
   const connectorDir = (env.OPENIDIOM_CONNECTOR_DIR ?? "").trim();
   if (connectorDir) {
     const dir = resolve2(connectorDir);
-    const read = (name) => readFile2(join2(dir, name), "utf8").catch(() => void 0);
+    const read = (name) => readFile3(join2(dir, name), "utf8").catch(() => void 0);
     const [app, reader, about] = await Promise.all([read("app.html"), read("reader.html"), read("connector.json")]);
     if (!app && !reader) throw new ConfigError(`OPENIDIOM_CONNECTOR_DIR has no app.html and no reader.html: ${connectorDir}`);
     const publicUrl = (env.OPENIDIOM_PUBLIC_URL ?? "").trim() || void 0;
@@ -42983,7 +43553,7 @@ async function startFromEnv(env = process.env, log = console.log) {
   }
   const plans = tokens.length ? "team tokens" : open ? "open" : "install tokens only";
   log(
-    `Open Idiom server on ${node.url}. Model ${model ?? "claude-haiku-5-5"}. Voice ${speech ? "on" : "off"}. Free allowance ${allowanceOn ? "on" : "off"}. Plans: ${plans}. Origins: ${origins.length ? origins.join(", ") : "none"}.` + (staticDir ? ` Pages from ${staticDir}.` : "") + (connector ? " Claude connector at /mcp." : "") + (shares ? " Sharing on." : "")
+    `Open Idiom server on ${node.url}. Model ${model ?? "claude-haiku-5-5"}. Voice ${speech ? "on" : "off"}. Free allowance ${allowanceOn ? "on" : "off"}. Plans: ${plans}. Origins: ${origins.length ? origins.join(", ") : "none"}.` + (staticDir ? ` Pages from ${staticDir}.` : "") + (connector ? " Claude connector at /mcp." : "") + (shares ? " Sharing on." : "") + (activity ? " Activity page at /admin." : "")
   );
   return {
     node,

@@ -2,6 +2,7 @@ import { relative, resolve } from 'node:path';
 import { runCheck } from './check';
 import type { AskCheck, CheckReport } from './check';
 import { SetupError, findChrome } from './chrome';
+import { formatMap } from './map';
 
 export const HELP = `openidiom-check: open your app in a real browser, ask Open Idiom something and see that the answer lands.
 
@@ -10,11 +11,13 @@ Usage: openidiom-check <address> [flags]        such as openidiom-check http://l
 It opens the address at a desktop and a phone size, clicks the Open Idiom button, types an ask and
 checks that words on the page were marked and are on screen. It saves a picture of each step.
 With no --ask it asks about a sentence it finds on the page.
+It also lists the controls Open Idiom cannot use, and what to do about each.
 
   --ask <words>       What to ask. Give it as often as you like.
   --expect <words>    For the ask before it: these words must be marked or said.
   --expect-approval   For the ask before it: it must stop at an approval card.
   --expect-nothing    For the ask before it: the app cannot answer, so nothing may be marked.
+  --map               Only list the controls. Open Idiom does not have to be in the app yet.
   --sign-in           Opens a window and waits for you to sign in to your app first.
   --no-phone          Only the desktop size.
   --timeout <s>       How long one answer may take (default 30).
@@ -33,6 +36,7 @@ Exit codes: 0 all good, 1 something did not land, 2 it could not run.
 export interface CheckFlags {
   url: string;
   asks: AskCheck[];
+  mapOnly: boolean;
   signIn: boolean;
   phone: boolean;
   timeoutMs: number;
@@ -48,7 +52,7 @@ export interface CheckIO {
 }
 
 export function parseArgs(argv: string[]): CheckFlags {
-  const flags: CheckFlags = { url: '', asks: [], signIn: false, phone: true, timeoutMs: 30_000, out: '.openidiom-check', json: false, help: false };
+  const flags: CheckFlags = { url: '', asks: [], mapOnly: false, signIn: false, phone: true, timeoutMs: 30_000, out: '.openidiom-check', json: false, help: false };
   const last = (flag: string): AskCheck => {
     const one = flags.asks.at(-1);
     if (!one) throw new SetupError(`${flag} goes after the --ask it is for.`);
@@ -69,6 +73,7 @@ export function parseArgs(argv: string[]): CheckFlags {
       case '--expect': last(name).expect = { kind: 'words', text: value() }; break;
       case '--expect-approval': last(name).expect = { kind: 'card' }; break;
       case '--expect-nothing': last(name).expect = { kind: 'nothing' }; break;
+      case '--map': flags.mapOnly = true; break;
       case '--sign-in': flags.signIn = true; break;
       case '--no-phone': flags.phone = false; break;
       case '--no-pictures': flags.out = null; break;
@@ -87,6 +92,7 @@ export function parseArgs(argv: string[]): CheckFlags {
     }
   }
   if (flags.help) return flags;
+  if (flags.mapOnly && flags.asks.length) throw new SetupError('--map asks nothing, so leave out --ask.');
   if (!flags.url) throw new SetupError('Give it the address of your app, such as openidiom-check http://localhost:5173. See --help.');
   if (!/^[a-z]+:\/\//i.test(flags.url)) flags.url = `http://${flags.url}`;
   if (!/^(?:https?|file):\/\//i.test(flags.url) || !URL.canParse(flags.url)) throw new SetupError(`${flags.url} is not an address a browser opens.`);
@@ -96,6 +102,8 @@ export function parseArgs(argv: string[]): CheckFlags {
 export function formatReport(r: CheckReport): string {
   const short = (file: string): string => relative(process.cwd(), file) || file;
   const out = [`Open Idiom check of ${r.url}`, r.browser, ''];
+  const mapped = r.map ? [...formatMap(r.map), ...(r.mapPage ? [`  See them on a picture of the page: ${short(r.mapPage)}`] : []), ''] : [];
+  if (!r.sizes.length) return `${[...out, ...mapped].join('\n').trimEnd()}\n`;
   let done = 0;
   let good = 0;
   const pictures: string[] = [];
@@ -119,6 +127,7 @@ export function formatReport(r: CheckReport): string {
     }
     out.push('');
   }
+  out.push(...mapped);
   if (r.keys.length) {
     done++;
     out.push(`✗ Something shaped like a model key is in ${r.keys.join(', ')}. Anyone who opens the page can read it. Move it to your server, and make a new key.`, '');

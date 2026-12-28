@@ -17,8 +17,27 @@ interface Rect { left: number; top: number; right: number; bottom: number }
 interface Paint { css: string; rgb: RGB | null }
 
 /** How a quote is marked. The person picks one, and every highlight on the page takes it. */
-export const MARK_STYLES = ['highlight', 'underline', 'circle', 'bracket', 'spotlight'] as const;
+export const MARK_STYLES = ['highlight-circle', 'highlight', 'highlight-line', 'underline', 'circle', 'bracket', 'spotlight', 'handwriting'] as const;
 export type MarkStyle = (typeof MARK_STYLES)[number];
+export const DEFAULT_MARK: MarkStyle = 'highlight-circle';
+
+/** What the marks are drawn with: a pen, and a highlighter that goes with it. */
+export const INKS = {
+  honey: { name: 'Honey', stroke: '#C2356F', fill: '#FFB54A' },
+  aurora: { name: 'Aurora', stroke: '#6D45D6', fill: '#2DD4BF' },
+  ocean: { name: 'Ocean', stroke: '#1D4ED8', fill: '#6CCBFF' },
+  blossom: { name: 'Blossom', stroke: '#B4237A', fill: '#FF9EC4' },
+  moss: { name: 'Moss', stroke: '#1F7A4D', fill: '#A9DB45' },
+  graphite: { name: 'Graphite', stroke: '#3B4150', fill: '#C5CAD3' },
+} as const;
+export type InkId = keyof typeof INKS;
+export const DEFAULT_INK: InkId = 'honey';
+
+/** The drawing a style adds round the words. */
+const SHAPE_OF: Partial<Record<MarkStyle, Shape>> = {
+  underline: 'underline', circle: 'circle', bracket: 'bracket', 'highlight-circle': 'circle', 'highlight-line': 'underline',
+};
+const hasFill = (style: MarkStyle): boolean => style.startsWith('highlight');
 
 type Shape = 'circle' | 'underline' | 'bracket';
 type Place = 'margin' | 'beside' | 'before' | 'above' | 'below';
@@ -51,8 +70,6 @@ interface Mark {
 
 const NAME = 'openidiom-hl';
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const DEFAULT_FILL = '#FFB54A';
-const DEFAULT_STROKE = '#C2356F';
 /** The highlight's opacity on a light page, and on a dark one, where light text must still read on it. */
 const FILL_ALPHA = 0.5;
 const FILL_ALPHA_DARK = 0.42;
@@ -69,20 +86,6 @@ const SETTLE_MS = 1000;
 const ZERO: Box = { x: 0, y: 0, w: 0, h: 0 };
 const WHITE: RGB = [255, 255, 255];
 const NIGHT: RGB = [20, 22, 31];
-
-/**
- * Theme colours, as in the design tokens. An ink that is one of a theme's colours highlights with
- * the theme's light stop and writes notes and strokes in its accent, so the default pairing is a
- * honey highlight with #C2356F notes. Any other colour is used for both.
- */
-const THEME_INKS: { colors: string[]; fill: string; stroke: string }[] = [
-  { colors: ['#ffb54a', '#ff7a59', '#c2356f'], fill: '#FFB54A', stroke: '#C2356F' },
-  { colors: ['#2dd4bf', '#3b82f6', '#8b5cf6', '#6d45d6'], fill: '#2DD4BF', stroke: '#6D45D6' },
-  { colors: ['#6ccbff', '#2f86f6', '#1e40af', '#1d4ed8'], fill: '#6CCBFF', stroke: '#1D4ED8' },
-  { colors: ['#ff9ec4', '#f0469b', '#9b3fd1', '#b4237a'], fill: '#FF9EC4', stroke: '#B4237A' },
-  { colors: ['#a9db45', '#4cb85c', '#1f7a4d'], fill: '#A9DB45', stroke: '#1F7A4D' },
-  { colors: ['#c5cad3', '#6b7385', '#23262f', '#3b4150'], fill: '#C5CAD3', stroke: '#3B4150' },
-];
 
 /* ------------------------------------------------------------------ */
 /* Colour                                                              */
@@ -162,9 +165,10 @@ function paint(css: string): Paint {
 function resolveInk(value: unknown): { fill: Paint; stroke: Paint } | null {
   if (typeof value !== 'string') return null;
   const s = value.trim();
+  // An ink by its name or its pen color comes with its highlighter. Any other color is used for both.
+  const known = Object.entries(INKS).find(([id, ink]) => id === s || ink.stroke === s.toUpperCase())?.[1];
+  if (known) return { fill: paint(known.fill), stroke: paint(known.stroke) };
   if (!validColor(s)) return null;
-  const theme = THEME_INKS.find((t) => t.colors.includes(s.toLowerCase()));
-  if (theme) return { fill: paint(theme.fill), stroke: paint(theme.stroke) };
   const p = paint(s);
   return { fill: p, stroke: p };
 }
@@ -483,8 +487,8 @@ export class Marks {
     this.win = this.doc?.defaultView ?? (typeof window !== 'undefined' ? window : null);
     this.native = hasHighlights();
     const ink = opts?.ink !== undefined ? resolveInk(opts.ink) : null;
-    this.fill = ink?.fill ?? paint(DEFAULT_FILL);
-    this.stroke = ink?.stroke ?? paint(DEFAULT_STROKE);
+    this.fill = ink?.fill ?? paint(INKS[DEFAULT_INK].fill);
+    this.stroke = ink?.stroke ?? paint(INKS[DEFAULT_INK].stroke);
     if (opts?.style && MARK_STYLES.includes(opts.style)) this.look = opts.style;
     this.notes = opts?.notes !== false;
     if (!this.doc || !this.win) this.dead = true;
@@ -581,7 +585,12 @@ export class Marks {
     }
   }
 
-  /** Notes and strokes take this colour. The highlight takes its theme's light stop, or this colour. */
+  /** Handwriting is nothing but the note. */
+  private noted(): boolean {
+    return this.notes || this.look === 'handwriting';
+  }
+
+  /** An ink by its name, or any colour: notes and strokes take it, and so does the highlight. */
   setInk(color: string): void {
     if (this.dead) return;
     try {
@@ -650,14 +659,15 @@ export class Marks {
 
   private dress(m: Mark): void {
     if (m.kind !== 'highlight') return;
-    if (this.look === 'highlight' || this.look === 'spotlight') delete m.shape;
-    else m.shape = this.look;
+    const shape = SHAPE_OF[this.look];
+    if (shape) m.shape = shape;
+    else delete m.shape;
   }
 
   /** The fill behind the words, where the style is one with a fill. */
   private tint(m: Mark): void {
     if (!this.native || m.kind !== 'highlight') return;
-    if (this.look !== 'highlight') {
+    if (!hasFill(this.look)) {
       this.hl?.delete(m.range);
       return;
     }
@@ -678,7 +688,7 @@ export class Marks {
           m.svg = null;
           delete m.inkKey;
         }
-        if (!this.notes) {
+        if (!this.noted()) {
           m.el?.remove();
           m.el = null;
           delete m.key;
@@ -913,9 +923,9 @@ export class Marks {
     const o = this.origin();
     const shown = lines.length > 0 && visibleIn(union(lines), m.clips);
     if (m.kind === 'highlight') {
-      if (!this.native) this.placeBoxes(m, this.look === 'highlight' ? lines : [], o);
+      if (!this.native) this.placeBoxes(m, hasFill(this.look) ? lines : [], o);
       if (m.shape && lines.length) this.placeInk(m, lines, o);
-      if (m.note && this.notes && lines.length) this.placeNote(m, lines, o, fresh || !m.el);
+      if (m.note && this.noted() && lines.length) this.placeNote(m, lines, o, fresh || !m.el);
     } else if (lines.length) {
       this.placeInk(m, lines, o);
     }
@@ -1117,7 +1127,10 @@ export class Marks {
     const hi = vw - o.left;
     const local = lines.map((l) => shift(l, -o.left, -o.top));
     let strokes: Pt[][];
-    if (m.shape === 'underline') strokes = local.map((l) => underlinePoints(l, rnd, lo, hi));
+    // A loop suits a figure or a few words. Round a sentence that wraps it runs through the text, so highlight and
+    // circle draws a line under each row there.
+    const wraps = m.kind === 'highlight' && this.look === 'highlight-circle' && local.length > 1;
+    if (m.shape === 'underline' || wraps) strokes = local.map((l) => underlinePoints(l, rnd, lo, hi));
     else if (m.shape === 'bracket') strokes = bracketPoints(union(local), rnd, lo, hi);
     else if (local.length === 1) strokes = [circlePoints(local[0]!, rnd, ...this.roomBeside(m.range, local[0]!, lo, hi, o))];
     // Once round both lines would swallow the words around a quote that wraps.

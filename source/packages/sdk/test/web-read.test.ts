@@ -949,7 +949,7 @@ describe('Marks', () => {
       m.ink(quote('a jar of honey'), 'circle');
       const d3 = document.querySelector('[data-openidiom-mark="circle"] path')!.getAttribute('d');
       const stroke = getComputedStyle(document.querySelector('[data-openidiom-mark="circle"] path')!).stroke;
-      m.setInk('#2F86F6');
+      m.setInk('ocean');
       const ocean = getComputedStyle(document.querySelector('[data-openidiom-mark="circle"] path')!).stroke;
       m.setInk('red;}body{display:none');
       const kept = getComputedStyle(document.querySelector('[data-openidiom-mark="circle"] path')!).stroke;

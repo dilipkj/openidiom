@@ -97,12 +97,36 @@ describe('POST /v1/plan', () => {
     const provider = scripted([LINE.press, { do: 'fill', control: 'send-quote', value: 'x' }, LINE.say]);
     const handler = createOpenIdiomHandler({ provider, policy: 'mode: show' });
     expect(await lines(await handler(planRequest()))).toEqual([
-      { do: '_blocked', rule: 'policy.verb', reason: 'Show mode does not allow press.' },
-      { do: '_blocked', rule: 'policy.verb', reason: 'Show mode does not allow fill.' },
+      { do: '_blocked', rule: 'policy.verb', reason: 'Show mode does not allow press.', verb: 'press' },
+      { do: '_blocked', rule: 'policy.verb', reason: 'Show mode does not allow fill.', verb: 'fill' },
       { do: 'say', text: 'The Acme renewal closes on March 3.' },
       { do: '_end', stop: 'end', usage, model },
     ]);
     expect(provider.prompts[0].user).not.toContain('Send quote');
+  });
+
+  it('passes on the app\u2019s reason when a button is not ready', async () => {
+    const provider = scripted([LINE.press]);
+    const body = planInput();
+    for (const c of body.snapshot.controls) c.notReady = 'Choose a customer first.';
+    const out = await lines(await createOpenIdiomHandler({ provider })(planRequest(body)));
+    expect(out[0]).toMatchObject({ do: '_blocked', rule: 'control.not_ready', verb: 'press', line: 'Choose a customer first.' });
+  });
+
+  it('blocks a spoken number that is nowhere in the text, and lets one from the ask through', async () => {
+    const provider = scripted([{ do: 'say', text: 'There are 987,654 results.' }, { do: 'say', text: 'Not above 5,500.' }]);
+    const out = await lines(await createOpenIdiomHandler({ provider })(planRequest(planInput({ ask: 'Is it above 5,500?' }))));
+    expect(out[0]).toMatchObject({ do: '_blocked', rule: 'say.figure' });
+    expect(out[1]).toEqual({ do: 'say', text: 'Not above 5,500.' });
+  });
+
+  it('lets the spoken line repeat a date the model has just filled in', async () => {
+    const say = { do: 'say', text: 'I set the close date to May 26.' };
+    const body = planInput({ ask: 'Push it by twelve weeks' });
+    body.snapshot.controls.push({ id: 'close', page: body.snapshot.page, kind: 'field', label: 'Close date', value: 'March 3', risk: 'runs' });
+    const run = async (script: object[]) => lines(await createOpenIdiomHandler({ provider: scripted(script) })(planRequest(body)));
+    expect((await run([{ do: 'fill', control: 'close', value: 'May 26' }, say]))[1]).toEqual(say);
+    expect((await run([say]))[0]).toMatchObject({ do: '_blocked', rule: 'say.figure' });
   });
 
   it('applies the role that the server auth returns, not the one in the body', async () => {
@@ -113,7 +137,7 @@ describe('POST /v1/plan', () => {
       authorize: () => ({ role: 'viewer' }),
     });
     const out = await lines(await handler(planRequest(planInput({ role: 'admin' }))));
-    expect(out[0]).toEqual({ do: '_blocked', rule: 'policy.verb', reason: 'Show mode does not allow press.' });
+    expect(out[0]).toEqual({ do: '_blocked', rule: 'policy.verb', reason: 'Show mode does not allow press.', verb: 'press' });
   });
 
   it('keeps pages the server policy never reads out of the prompt and blocks quotes from them', async () => {
@@ -156,7 +180,7 @@ describe('POST /v1/plan', () => {
     const snapshot = body.snapshot;
     snapshot.pages = [...Array.from({ length: 70 }, (_, i) => ({ id: `page-${i}`, name: `Page ${i}` })), { id: 'deals', name: 'Deals' }];
     snapshot.passages = Array.from({ length: 1000 }, (_, i) => ({ id: `q${i}`, page: 'deals', text: `Line ${i}.` }));
-    snapshot.controls = Array.from({ length: 50 }, (_, i) => ({ id: `c${i}`, page: 'deals', kind: 'button' as const, label: `Do ${i}`, risk: 'runs' as const }));
+    snapshot.controls = Array.from({ length: 250 }, (_, i) => ({ id: `c${i}`, page: 'deals', kind: 'button' as const, label: `Do ${i}`, risk: 'runs' as const }));
     const res = await handler(planRequest(body));
     expect(res.status).toBe(200);
     await res.text();
@@ -164,7 +188,8 @@ describe('POST /v1/plan', () => {
     expect(got.pages).toHaveLength(60);
     expect(got.pages.some((p) => p.id === 'deals')).toBe(true);
     expect(got.passages).toHaveLength(800);
-    expect(got.controls).toHaveLength(30);
+    // More than one prompt holds: the prompt keeps the ones the ask is about.
+    expect(got.controls).toHaveLength(200);
 
     const long = await handler(planRequest(planInput({ ask: 'a'.repeat(401) })));
     expect(long.status).toBe(400);

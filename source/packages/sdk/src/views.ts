@@ -1,11 +1,14 @@
-import type { SavedView, Snapshot, ViewKind } from './types';
+import type { Passage, SavedView, Snapshot, ViewKind } from './types';
 import { VIEW_KINDS } from './types';
+import { figuresHold, parseAmount } from './slates';
 import { clip, passageKey } from './text';
 
 const MAX_ROWS = 40;
 const MAX_COLUMNS = 8;
 const MAX_CELL = 200;
 const MAX_TITLE = 120;
+/** The number a list gives its own steps: "Step 2:", "3." */
+const ORDINAL = /^(?:step \d{1,2}\b[.:)]?|\d{1,2}[.)](?!\d))\s*/i;
 
 /** What each kind is called when the model gives no title. */
 export const VIEW_NAMES: Record<ViewKind, string> = {
@@ -44,28 +47,37 @@ function barValue(value: unknown): number | null {
   return Number.isFinite(n) ? n + 0 : null;
 }
 
+/** The figures in the value are in the passage, as written or as the same amount: 48000 for $48,000. */
+function holds(source: Passage, value: string): boolean {
+  const passage = String(source.text ?? '');
+  if (figuresHold(passage, value)) return true;
+  const amount = parseAmount(value)?.value;
+  return amount !== undefined && (passage.match(/[$\u20ac\u00a3\u00a5\u20b9]? ?\d[\d,]*(?:\.\d+)?(?: ?[KMB](?![A-Za-z]))?/g) ?? []).some((m) => parseAmount(m.trim())?.value === amount);
+}
+
 /**
- * Turns a view line into a view the app can keep: seven kinds, text only. A row or item that cites a
- * passage the snapshot does not hold keeps its text and loses the citation, and `dropped` counts it.
+ * Turns a view line into a view the app can keep: seven kinds, text only. It keeps to the rule of custom views:
+ * a row or item that names no passage the snapshot holds is left out, and so is a figure that is not in its passage.
+ * `dropped` counts both, and `leftOut` on the view counts the rows and items.
  * Caps: 40 rows or items, 8 columns, 200 characters a cell. Null when nothing is left to show.
  */
 export function normalizeView(action: unknown, snapshot: Snapshot): { view: Omit<SavedView, 'id' | 'ask' | 'at'>; dropped: number } | null {
   if (typeof action !== 'object' || action === null || Array.isArray(action)) return null;
-  const ids = new Map<string, string>();
+  const known = new Map<string, Passage>();
   const passages = typeof snapshot === 'object' && snapshot !== null && Array.isArray(snapshot.passages) ? snapshot.passages : [];
   for (const p of passages) {
     if (typeof p === 'object' && p !== null && typeof p.id === 'string') {
       const key = passageKey(p.id);
-      if (key && !ids.has(key)) ids.set(key, p.id);
+      if (key && !known.has(key)) known.set(key, p);
     }
   }
   let dropped = 0;
-  const cite = (value: unknown): string | undefined => {
-    if (value === undefined || value === null || value === '') return undefined;
-    const id = ids.get(passageKey(value));
-    if (!id) dropped++;
-    return id;
+  let leftOut = 0;
+  const lose = (): void => {
+    dropped++;
+    leftOut++;
   };
+  const out = (view: Omit<SavedView, 'id' | 'ask' | 'at'>) => ({ view: leftOut ? { ...view, leftOut } : view, dropped });
 
   const rawKind = own(action, 'kind');
   let kind = (typeof rawKind === 'string' ? rawKind.trim().toLowerCase() : '') as ViewKind;
@@ -85,56 +97,80 @@ export function normalizeView(action: unknown, snapshot: Snapshot): { view: Omit
       else if (columns.length && typeof row === 'object' && row !== null) cellsIn = columns.map((c) => own(row, c));
       const cells = cellsIn.slice(0, MAX_COLUMNS).map((c) => clip(c, MAX_CELL));
       if (!cells.some(Boolean)) continue;
-      const chunk = Array.isArray(row) ? undefined : cite(own(row, 'chunk'));
-      rows.push(chunk ? { cells, chunk } : { cells });
+      const source = Array.isArray(row) ? undefined : known.get(passageKey(own(row, 'chunk')));
+      if (!source) {
+        lose();
+        continue;
+      }
+      const held = cells.map((c) => (holds(source, c) ? c : ''));
+      dropped += held.filter((c, i) => c !== cells[i]).length;
+      if (held.some(Boolean)) rows.push({ cells: held, chunk: source.id });
+      else leftOut++;
     }
     if (!rows.length) return null;
     const view: Omit<SavedView, 'id' | 'ask' | 'at'> = { kind, title };
     if (columns.some(Boolean)) view.columns = columns;
     view.rows = rows;
-    return { view, dropped };
+    return out(view);
   }
 
   const itemsIn = own(action, 'items');
   const items: Item[] = [];
   for (const raw of (Array.isArray(itemsIn) ? itemsIn : []).slice(0, MAX_ROWS)) {
     const it: unknown = typeof raw === 'object' && raw !== null && !Array.isArray(raw) ? raw : { text: raw };
+    const source = known.get(passageKey(own(it, 'chunk')));
     const item: Item = {};
-    const put = (key: string, value: string | number) => {
+    let lost = 0;
+    /** The text of a field, or nothing when it has a figure that the passage does not. */
+    const fit = (...keys: string[]): string => {
+      const value = text(it, ...keys);
+      if (!source || holds(source, value.replace(ORDINAL, ''))) return value;
+      lost++;
+      return '';
+    };
+    const put = (key: string, value: string) => {
       if (value !== '') item[key] = value;
     };
+    let empty: boolean;
     if (kind === 'timeline') {
-      const what = text(it, 'what', 'text', 'title', 'detail');
-      if (!what) continue;
-      put('when', text(it, 'when', 'date'));
-      put('what', what);
+      put('when', fit('when', 'date'));
+      put('what', fit('what', 'text', 'title', 'detail'));
+      empty = !item.what;
     } else if (kind === 'steps' || kind === 'cards') {
-      const head = text(it, 'title', 'label', 'text');
-      const detail = text(it, 'detail', 'note', 'what', 'description');
-      if (!head && !detail) continue;
-      put('title', head);
-      put('detail', detail);
+      put('title', fit('title', 'label', 'text'));
+      put('detail', fit('detail', 'note', 'what', 'description'));
+      empty = !item.title && !item.detail;
     } else if (kind === 'checklist') {
-      const line = text(it, 'text', 'title', 'what', 'label');
-      if (!line) continue;
-      put('text', line);
+      put('text', fit('text', 'title', 'what', 'label'));
+      empty = !item.text;
     } else if (kind === 'numbers') {
-      const value = text(it, 'value');
-      if (!value) continue;
-      put('label', text(it, 'label', 'title'));
-      put('value', value);
-      put('note', text(it, 'note', 'detail'));
+      put('label', fit('label', 'title'));
+      put('value', fit('value'));
+      put('note', fit('note', 'detail'));
+      empty = !item.value;
     } else {
-      const value = barValue(own(it, 'value'));
-      if (value === null) continue;
-      put('label', text(it, 'label', 'title'));
-      item.value = value;
-      put('display', text(it, 'display') || clip(own(it, 'value'), MAX_CELL) || String(value));
+      let value = barValue(own(it, 'value'));
+      const display = fit('display') || (value === null ? '' : fit('value') || clip(own(it, 'value'), MAX_CELL) || String(value));
+      put('label', fit('label', 'title'));
+      // A length the passage does not give comes from the figure beside it, which it does.
+      if (value !== null && source && !holds(source, String(value))) value = holds(source, display) ? parseAmount(display)?.value ?? null : null;
+      if (value === null && barValue(own(it, 'value')) !== null) lost++;
+      if (value !== null) {
+        item.value = value;
+        put('display', display);
+      }
+      empty = value === null;
     }
-    const chunk = cite(own(it, 'chunk'));
-    if (chunk) item.chunk = chunk;
+    // Nothing in it to begin with is not a loss.
+    if (empty && !lost) continue;
+    if (!source || empty) {
+      lose();
+      continue;
+    }
+    dropped += lost;
+    item.chunk = source.id;
     items.push(item);
   }
   if (!items.length) return null;
-  return { view: { kind, title, items }, dropped };
+  return out({ kind, title, items });
 }

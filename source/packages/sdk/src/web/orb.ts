@@ -1,19 +1,20 @@
 import type { Box, OrbState } from '../types';
-import { DEFAULT_THEME, INK, themeStops } from './tokens';
+import { DEFAULT_THEME, themeStops } from './tokens';
 import type { ThemeStops } from './tokens';
 
 /*
- * The dot-matrix orb, ported from the design canvas.
+ * The orb: one solid colour, printed as dots like a halftone. Dots grow towards the viewer and towards the
+ * lower right, and only the near side is drawn. Each state is a shape the same dots can take, and a change
+ * of state walks every dot from the one shape to the other.
  *
  * Every moving thing is a body on a spring: frequency in Hz and damping ratio.
  * Travel 2.2 Hz, ratio 0.62: about 8% overshoot, the small thump of something arriving.
  * Landing squash 5 Hz, ratio 0.45: a quick wobble that dies in two cycles.
- * State blends 2.6 Hz, ratio 0.8: fast, with no visible bounce.
  * Each dot also trails the orb on its own small spring, which is where the tail comes from.
  */
 
 const TWO_PI = Math.PI * 2;
-const STATES: readonly OrbState[] = ['idle', 'listening', 'thinking', 'going', 'landed', 'speaking', 'ask', 'done', 'cant'];
+const STATES: readonly OrbState[] = ['idle', 'listening', 'thinking', 'going', 'landed', 'speaking', 'ask', 'done', 'cant', 'pointing', 'building'];
 
 export type RGB = [number, number, number];
 
@@ -53,107 +54,183 @@ export function parseColor(value: string | undefined): RGB | null {
   return null;
 }
 
-const luma = (c: RGB): number => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+/** The grey the orb turns when it cannot do something. */
+const GREY: RGB = [0x87, 0x90, 0x98];
 
-/**
- * The grey the orb turns when it cannot do something. Not a fixed colour: it sits at the
- * theme's own average lightness, washed out a little, and carries the ink's faint tint.
- * For Honey on the brand ink this lands within a step or two of the design's #9EA3AF.
- */
-function greyFor(stops: RGB[], ink: RGB): RGB {
-  const mean = stops.reduce((sum, s) => sum + luma(s), 0) / stops.length;
-  const y = clamp(mean + (255 - mean) * 0.12, 96, 200);
-  const base = luma(ink);
-  const spread = Math.max(...ink) - Math.min(...ink);
-  const k = spread > 0 ? 17 / spread : 0;
-  return [0, 1, 2].map((i) => Math.round(clamp(y + (ink[i]! - base) * k, 0, 255))) as RGB;
-}
-
-interface Palette { a: RGB; b: RGB; c: RGB; grey: RGB }
-
-function paletteOf(stops: readonly string[] | undefined, ink: string | undefined): Palette {
-  const fallback = themeStops(DEFAULT_THEME);
-  const [a, b, c] = [0, 1, 2].map((i) => parseColor(stops?.[i]) ?? parseColor(fallback[i])!) as [RGB, RGB, RGB];
-  return { a, b, c, grey: greyFor([a, b, c], parseColor(ink) ?? parseColor(INK)!) };
+function colorOf(stops: readonly string[] | undefined): RGB {
+  return parseColor(stops?.[1]) ?? parseColor(themeStops(DEFAULT_THEME)[1])!;
 }
 
 /* ------------------------------------------------------------------ */
-/* The orb itself: dots on a sphere, blends, and how they are drawn    */
+/* The shapes the dots take                                            */
 /* ------------------------------------------------------------------ */
 
+/** A dot's fixed place on the sphere, and three numbers of its own between 0 and 1. */
 export interface Dot {
-  lat: number; lon: number; cl: number; sl: number;
-  /** Phase, so no two dots breathe or bubble together. */
-  n: number;
-  /** How heavily it trails. */
-  w: number;
-  /** One dot in three opens into the ring when the orb asks. */
-  halo: boolean;
-  /** Where on the ring it goes. */
-  ring: number;
-  /** Trail offset and its velocity, in radii. */
-  lx: number; ly: number; lvx: number; lvy: number;
+  lat: number; flat: number; y: number; angle: number;
+  u: number; v: number; rand: number;
 }
 
-export function makeDots(rings: number): Dot[] {
+const grids = new Map<number, Dot[]>();
+
+/** Rows of dots from pole to pole, evenly spaced on the sphere. */
+export function grid(rows: number): Dot[] {
+  const had = grids.get(rows);
+  if (had) return had;
   const dots: Dot[] = [];
-  let i = 0;
-  for (let r = 0; r < rings; r++) {
-    const lat = -1.31 + (2.62 * r) / (rings - 1);
-    const n = Math.max(5, Math.round(rings * 1.9 * Math.cos(lat)));
-    for (let k = 0; k < n; k++) {
-      const lon = (TWO_PI * k) / n + r * 0.4;
+  for (let row = 0; row < rows; row++) {
+    const lat = Math.PI * ((row + 0.5) / rows - 0.5);
+    const flat = Math.cos(lat);
+    const count = Math.round(2 * rows * flat);
+    for (let k = 0; k < count; k++) {
+      const i = dots.length;
       dots.push({
-        lat, lon, cl: Math.cos(lat), sl: Math.sin(lat),
-        n: i * 2.399, w: 0.25 + ((i * 7919) % 100) / 80, halo: i % 3 === 0, ring: lon,
-        lx: 0, ly: 0, lvx: 0, lvy: 0,
+        lat, flat, y: Math.sin(lat), angle: (k / count) * TWO_PI,
+        u: (i * 0.618033989) % 1, v: (i * 0.754877666) % 1, rand: (i * 0.43857923) % 1,
       });
-      i++;
     }
   }
-  // The design sends each ring dot out along its own longitude. With few dots that leaves a wide gap in the ring,
-  // so space them evenly, in the same order around, and each still opens out close to where it sat.
-  const halo = dots.filter((d) => d.halo);
-  const at = (d: Dot): number => ((d.lon % TWO_PI) + TWO_PI) % TWO_PI;
-  halo.sort((a, b) => at(a) - at(b));
-  const start = halo.length ? at(halo[0]!) : 0;
-  halo.forEach((d, k) => { d.ring = start + (TWO_PI * k) / halo.length; });
+  grids.set(rows, dots);
   return dots;
 }
 
-/** 9 rings at a radius of 20 and 15 at 78, as drawn in the design, and sensible in between. */
-function ringsFor(radius: number): number {
-  return clamp(Math.round(1.31 * Math.sqrt(Math.max(1, radius)) + 3.4), 6, 18);
+/** Rows for an orb of this radius: few and bold when it is small, fine when it is large. */
+export function rowsFor(radius: number): number {
+  if (radius < 13) return 9;
+  if (radius < 28) return 11;
+  if (radius < 62) return 15;
+  return radius < 110 ? 25 : 33;
 }
 
-type Blend = 'bubble' | 'wave' | 'band' | 'halo' | 'sag' | 'grey' | 'glow';
-const BLENDS: readonly Blend[] = ['bubble', 'wave', 'band', 'halo', 'sag', 'grey', 'glow'];
+/** Dots are sized for 33 rows. Fewer rows get bigger dots, a touch bolder still when there are very few. */
+export function dotScale(rows: number): number {
+  return (rows <= 11 ? 38.5 : 33) / rows;
+}
 
-const TILT_COS = Math.cos(0.38);
-const TILT_SIN = Math.sin(0.38);
+/**
+ * sphere: at rest. bands: listening. digits: reading. coil: reading, held still. ring: waiting for a yes.
+ * check: done. halves: it cannot. wave: speaking. reach: pointing at something. bars: building a view.
+ */
+export type Shape = 'sphere' | 'bands' | 'digits' | 'coil' | 'ring' | 'check' | 'halves' | 'wave' | 'reach' | 'bars';
+
+/** What a shape needs besides the dot: the clock, how far the sphere has turned, and how loud it is. */
+export interface Beat { t: number; spin: number; level: number }
+
+/** Where a dot goes in a shape, and its size. All three are in radii. Size 0 is a dot on the far side. */
+export function place(shape: Shape, d: Dot, { t, spin, level }: Beat, out: [number, number, number]): void {
+  const { sin, cos } = Math;
+  const { u, v, lat, y, flat, angle } = d;
+  const breath = sin(t * 1.55);
+  const put = (x: number, h: number, r: number): void => { out[0] = x; out[1] = h; out[2] = r; };
+  switch (shape) {
+    case 'coil': {
+      const a = t * 1.45 + angle;
+      const coil = lat * 2 + a * 3 - t * 2.6;
+      return put((0.92 + 0.21 * cos(coil)) * cos(a), 0.53 * sin(2 * a) + 0.24 * sin(coil), 0.022 + 0.011 * cos(coil - 0.8));
+    }
+    case 'ring': {
+      const a = angle + 0.21 * t;
+      const tube = lat * 2 + 0.48 * sin(t + a * 3);
+      const r = 0.83 + 0.13 * cos(tube) + 0.03 * breath;
+      return put(r * cos(a), r * sin(a), 0.019 + 0.01 * sin(tube));
+    }
+    case 'bars': {
+      const column = Math.floor(u * 5);
+      const height = 1.72 * [0.49, 0.85, 0.62, 1, 0.77][column]! * (0.93 + 0.07 * sin(t * 3.3 - column * 1.25));
+      return put((column - 2) * 0.417 + 0.13 * cos(angle), 0.81 - v * height, 0.019 + 0.012 * sin(angle));
+    }
+    case 'check': {
+      const first = u < 0.36;
+      const q = first ? u / 0.36 : (u - 0.36) / 0.64;
+      const wide = 0.11 * sin(angle) + 0.02 * sin(u * 8 - t * 2);
+      return put(
+        (first ? -0.89 + q * 0.61 : -0.28 + q * 1.21) + wide,
+        (first ? 0.02 + q * 0.61 : 0.63 - q * 1.26) + (first ? -wide : wide),
+        0.018 + 0.011 * cos(angle),
+      );
+    }
+    case 'reach':
+      if (u < 0.47) {
+        const q = u / 0.47;
+        const r = 0.15 + 0.07 * sin(t * 3) + 0.04 * cos(angle);
+        if (q > 0.66) return put(0.88 + r * cos(TWO_PI * v), -0.43 + r * sin(TWO_PI * v), 0.018);
+        return put(-0.5 + q * 2.08, 0.07 + 0.17 * sin(q * 6) - q * 0.55 + (0.18 - q * 0.21) * cos(angle), 0.012 + 0.008 * sin(v * TWO_PI + t * 7));
+      }
+  }
+
+  const a = angle + spin;
+  const tilt = 0.32 * sin(t * 0.64);
+  const z = cos(a) * flat;
+  const dx = sin(a) * flat;
+  const dy = y * cos(tilt) - z * sin(tilt);
+  const depth = y * sin(tilt) + z * cos(tilt);
+  if (depth <= 0) return put(dx, dy, 0);
+  const dot = (0.015 + 0.025 * depth + 0.009 * dy + 0.006 * dx) * Math.min(1, depth * 14);
+  const r = 1 + 0.018 * breath + 0.032 * sin(3 * lat + 2 * a + 1.6 * t) * flat + 0.017 * sin(6 * dy - 2 * t);
+  const x = (dx * 0.97 + dy * 0.243) * r;
+  const h = (dy * 0.97 - dx * 0.243) * r;
+  switch (shape) {
+    // The digits are drawn over it. The dots themselves shrink away where they are.
+    case 'digits': return put(x, h, 0);
+    case 'bands': {
+      const pulse = 0.5 + 0.5 * cos(10 * h - 4 * t);
+      const deep = 0.17 + 0.09 * level;
+      return put(x * (1 - deep + deep * pulse), h * 1.05, dot * (0.42 - 0.2 * level + (0.81 + 0.3 * level) * pulse));
+    }
+    case 'wave': {
+      const loud = 0.52 + 0.2 * sin(t * 5) + 0.12 * cos(t * 8) + 0.2 * level;
+      const wave = 0.45 + 0.76 * (0.5 + 0.5 * cos(x * 17 + sin(t * 4) * 2)) ** 2 * loud;
+      return put(x * 1.22, h * wave + 0.056 * sin(t * 7 + 6 * x), dot);
+    }
+    case 'reach': return put(-0.57 + x * 0.52, 0.13 + h * 0.52, dot * 0.92);
+    case 'halves': {
+      const side = Math.sign(x);
+      return put(x * 0.86 + side * (0.12 + 0.05 * breath), h * 0.86 + 0.055 * side * sin(t * 2), dot * 1.1);
+    }
+    default: return put(x, h, dot);
+  }
+}
+
+const SHAPES: Record<OrbState, Shape> = {
+  idle: 'sphere', going: 'sphere', landed: 'sphere', listening: 'bands', thinking: 'digits', speaking: 'wave',
+  ask: 'ring', done: 'check', cant: 'halves', pointing: 'reach', building: 'bars',
+};
+
+/* ------------------------------------------------------------------ */
+/* The orb itself: its dots, the walk between shapes, how it is drawn  */
+/* ------------------------------------------------------------------ */
+
+/** Seconds a change of shape takes. */
+const MORPH = 0.27;
 const LAG_K = 410;
 const LAG_C = 20;
 const LAG_TAU = 0.045;
-/** Dot radius as a share of the gap between rings, so small orbs keep readable dots. */
-const DOT_SHARE = 0.504;
-const MIN_DOT = 0.75;
+const TURN = 0.49;
 
 interface DrawBounds {
   /** Nothing is drawn farther than this from (mx, my). 0 means no limit. */
   limit: number;
   mx: number;
   my: number;
-  /** Dots that trail far behind thin out, so a tail ends in the air and never at the canvas edge. */
-  fadeTail?: boolean;
 }
 
 class Core {
   dots: Dot[];
-  rings: number;
-  readonly p: Record<Blend, Body> = {
-    bubble: body(0, 2.6, 0.8), wave: body(0, 2.6, 0.8), band: body(0, 2.6, 0.8), halo: body(0, 2.2, 0.7),
-    sag: body(0, 2.6, 0.8), grey: body(0, 2.6, 0.8), glow: body(0, 1.6, 0.5),
-  };
+  rows: number;
+  /** Trail offset and its velocity for each dot: x, y, vx, vy, in radii. */
+  private lag: Float32Array;
+  /** Where each dot was when a change of shape cut into another: x, y, size. */
+  private held: Float32Array | null = null;
+  private seen: Float32Array;
+  shape: Shape = 'sphere';
+  private was: Shape = 'sphere';
+  /** 0 to 1 through the change of shape. */
+  private walk = 1;
+  /** How much of the digits shows, 0 to 1. */
+  private digits = 0;
+  /** 1 is grey. */
+  private grey = 0;
+  private greyTo = 0;
   readonly sq = body(0, 5, 0.45);
   spin = 0;
   /** Unit direction of the last travel. Stretch and squash run along it. */
@@ -164,187 +241,161 @@ class Core {
   ripple = 9;
   /** Voice or word energy, 0 to 1. Decays by itself. */
   energy = 0;
-  /** Smoothed energy while listening. */
+  /** Smoothed energy. */
   level = 0;
-  talk = false;
-  private buf = new Float32Array(0);
 
-  constructor(rings: number) {
-    this.rings = rings;
-    this.dots = makeDots(rings);
+  constructor(rows: number) {
+    this.rows = rows;
+    this.dots = grid(rows);
+    this.lag = new Float32Array(this.dots.length * 4);
+    this.seen = new Float32Array(this.dots.length * 3);
   }
 
-  setRings(rings: number): void {
-    if (rings === this.rings) return;
-    this.rings = rings;
-    this.dots = makeDots(rings);
+  setRows(rows: number): void {
+    if (rows === this.rows) return;
+    this.rows = rows;
+    this.dots = grid(rows);
+    this.lag = new Float32Array(this.dots.length * 4);
+    this.seen = new Float32Array(this.dots.length * 3);
+    this.held = null;
+    this.walk = 1;
   }
 
   aim(state: OrbState): void {
-    const p = this.p;
-    for (const k of BLENDS) p[k].t = 0;
-    this.talk = state === 'listening';
-    if (state === 'listening') p.wave.t = 1;
-    if (state === 'thinking') p.bubble.t = 1;
-    if (state === 'going') p.bubble.t = 0.12;
-    if (state === 'landed') p.glow.t = 0.45;
-    if (state === 'speaking') p.band.t = 1;
-    if (state === 'ask') p.halo.t = 1;
-    if (state === 'done') p.glow.t = 0.2;
-    if (state === 'cant') { p.sag.t = 1; p.grey.t = 1; }
+    const to = SHAPES[state];
+    this.greyTo = state === 'cant' ? 1 : 0;
+    if (to === this.shape) return;
+    // Cutting in half way: start from where the dots are, not from where they were headed.
+    this.held = this.walk < 1 ? this.seen.slice() : null;
+    this.was = this.shape;
+    this.shape = to;
+    this.walk = 0;
+  }
+
+  /** End every change where it was going. */
+  arrive(still = false): void {
+    if (still && this.shape === 'digits') this.shape = 'coil';
+    this.walk = 1;
+    this.held = null;
+    this.digits = this.shape === 'digits' ? 1 : 0;
+    this.grey = this.greyTo;
   }
 
   /** Advance by h seconds (at most 1/60). vx, vy is the velocity the dots trail behind, in radii per second. */
   step(h: number, spinBoost: number, vx: number, vy: number): void {
-    const p = this.p;
     const n = Math.max(1, Math.round(h * 240));
-    const hs = h / n;
-    for (let i = 0; i < n; i++) {
-      for (const k of BLENDS) stepBody(p[k], hs);
-      stepBody(this.sq, hs);
-    }
-    const want = this.talk ? 0.35 + 0.65 * this.energy : 0;
-    this.level += (want - this.level) * Math.min(1, h * 12);
+    for (let i = 0; i < n; i++) stepBody(this.sq, h / n);
+    this.walk = Math.min(1, this.walk + h / MORPH);
+    if (this.walk === 1) this.held = null;
+    const toward = (now: number, to: number): number => (now < to ? Math.min(to, now + h / 0.2) : Math.max(to, now - h / 0.2));
+    this.digits = toward(this.digits, this.shape === 'digits' ? 1 : 0);
+    this.grey = toward(this.grey, this.greyTo);
+    this.level += (this.energy - this.level) * Math.min(1, h * 12);
     this.energy *= Math.exp(-h * 6);
     this.ripple += h;
     this.t += h;
-    this.spin += h * (0.28 + 0.9 * p.bubble.x + 0.5 * p.halo.x + spinBoost);
-    for (const d of this.dots) {
-      const tx = -vx * LAG_TAU * d.w;
-      const ty = -vy * LAG_TAU * d.w;
-      d.lvx += (-LAG_K * (d.lx - tx) - LAG_C * d.lvx) * h; d.lx += d.lvx * h;
-      d.lvy += (-LAG_K * (d.ly - ty) - LAG_C * d.lvy) * h; d.ly += d.lvy * h;
+    this.spin += h * (TURN + spinBoost);
+    const lag = this.lag;
+    for (let i = 0; i < this.dots.length; i++) {
+      const w = -LAG_TAU * (0.13 + this.dots[i]!.rand * 0.75);
+      const o = i * 4;
+      lag[o + 2]! += (LAG_K * (vx * w - lag[o]!) - LAG_C * lag[o + 2]!) * h;
+      lag[o]! += lag[o + 2]! * h;
+      lag[o + 3]! += (LAG_K * (vy * w - lag[o + 1]!) - LAG_C * lag[o + 3]!) * h;
+      lag[o + 1]! += lag[o + 3]! * h;
     }
   }
 
   /** Put the dots where they would settle at a steady velocity. For still frames. */
   settle(vx: number, vy: number): void {
-    for (const d of this.dots) {
-      d.lx = -vx * LAG_TAU * d.w; d.ly = -vy * LAG_TAU * d.w;
-      d.lvx = 0; d.lvy = 0;
-    }
+    this.dots.forEach((d, i) => {
+      const w = -LAG_TAU * (0.13 + d.rand * 0.75);
+      this.lag.set([vx * w, vy * w, 0, 0], i * 4);
+    });
   }
 
-  draw(c: CanvasRenderingContext2D, pal: Palette, cx: number, cy: number, R: number, stretch: number, bounds: DrawBounds, alpha: number): void {
-    const p = this.p;
-    const t = this.t;
-    const su = 1 + stretch + this.sq.x * 0.5;
-    const sn = 1 - 0.5 * stretch - this.sq.x * 0.25;
-    const bubble = p.bubble.x, wave = p.wave.x, band = p.band.x, halo = p.halo.x, sag = p.sag.x;
-    const grey = clamp01(p.grey.x);
-    const glow = Math.max(0, p.glow.x);
-    const rip = 0.11 * Math.exp(-this.ripple * 3.2);
+  draw(c: CanvasRenderingContext2D, rgb: RGB, cx: number, cy: number, R: number, stretch: number, bounds: DrawBounds, alpha: number): void {
+    const { ux, uy, lag, seen, held } = this;
     const { limit, mx, my } = bounds;
-
-    this.drawGlow(c, pal, cx, cy, R, glow, grey, bounds, alpha);
-
-    const calm = clamp01(1 - bubble - wave - band - halo - sag);
-    const breath = 0.018 * calm * Math.sin(t * 1.3);
-    const shimmer = Math.max(0.012, 0.3 / R);
-    const dotR = (R * DOT_SHARE) / (this.rings - 1);
-    const fade = limit > 0 ? Math.max(1.5, limit * 0.06) : 0;
-    // A small orb needs a bolder ring and band than the design drew at full size, or they are lost.
-    const small = clamp01((40 - R) / 25);
-    // The ring is half as wide again as the orb. Where the canvas is tight it pulls in just enough to stay whole.
-    const ringDot = Math.max(MIN_DOT, dotR * 1.12 * (1 + 0.4 * small));
-    const ringW = limit > 0 ? clamp((limit - 0.75 - fade - ringDot) / R, 1.2, 1.5) : 1.5;
-    const ringH = ringW * (0.46 / 1.5);
-    const dots = this.dots;
-    if (this.buf.length < dots.length * 7) this.buf = new Float32Array(dots.length * 7);
-    const buf = this.buf;
-
-    for (let i = 0; i < dots.length; i++) {
-      const d = dots[i]!;
-      const lon = d.lon + this.spin;
-      const x = d.cl * Math.cos(lon), y = d.sl, z = d.cl * Math.sin(lon);
-      const y2 = y * TILT_COS - z * TILT_SIN, z2 = y * TILT_SIN + z * TILT_COS;
-      const pop = bubble * Math.max(0, Math.sin(d.n + t * 3.1) * Math.sin(d.n * 1.7 + t * 2.3));
-      const word = band * this.energy * Math.exp(-y2 * y2 * 5);
-      const rad = 1 + breath + shimmer * Math.sin(t * 1.6 + d.n) + 0.2 * pop
-        + wave * this.level * 0.13 * Math.sin(7 * y2 - t * 9)
-        + 0.16 * word
-        + rip * Math.sin(9 * (1 - y2) - this.ripple * 13);
-      let px = x * rad, py = y2 * rad, pz = z2;
-      let ring = 0;
-      if (halo > 0.001) {
-        if (d.halo) {
-          ring = clamp01(halo);
-          const a = d.ring + t * 0.9;
-          px += (ringW * Math.cos(a) - px) * halo;
-          py += (ringH * Math.sin(a) - py) * halo;
-          pz += (Math.sin(a) - pz) * halo;
-        } else {
-          px *= 1 - 0.24 * halo;
-          py *= 1 - 0.24 * halo;
-        }
-      }
-      py += sag * 0.2 * (0.6 + 0.4 * Math.sin(d.n * 3));
-      px *= 1 + 0.06 * sag;
-      const along = (px * this.ux + py * this.uy) * su;
-      const across = (-px * this.uy + py * this.ux) * sn;
-      px = along * this.ux - across * this.uy;
-      py = along * this.uy + across * this.ux;
-
-      const sx = cx + (px + d.lx) * R, sy = cy + (py + d.ly) * R;
-      const depth = (pz + 1) / 2;
-      const size = Math.max(MIN_DOT, dotR * (0.5 + 0.62 * depth) * (1 + 0.6 * pop) * (1 + 0.45 * word) * (1 + 0.4 * small * ring));
-      let al = (pz > 0 ? 0.55 + 0.45 * pz : 0.17 + 0.15 * small * ring) * alpha;
-      if (limit > 0) al *= clamp01((limit - 0.75 - Math.hypot(sx - mx, sy - my) - size) / fade);
-      if (bounds.fadeTail) al *= 1 - clamp01((Math.hypot(d.lx, d.ly) - 0.3) / 0.7);
-
-      const m = clamp01(((px + py) * 0.5 + 1) / 2);
-      const from = m < 0.5 ? pal.a : pal.b, to = m < 0.5 ? pal.b : pal.c;
-      const u = m < 0.5 ? m * 2 : (m - 0.5) * 2;
-      const o = i * 7;
-      buf[o] = sx; buf[o + 1] = sy; buf[o + 2] = size; buf[o + 3] = al;
-      for (let ch = 0; ch < 3; ch++) {
-        const tone = from[ch]! + (to[ch]! - from[ch]!) * u;
-        buf[o + 4 + ch] = tone + (pal.grey[ch]! - tone) * grey;
-      }
-      // The sign of the size marks the far side, which is painted first.
-      if (pz <= 0) buf[o + 2] = -size;
-    }
-
-    for (let pass = 0; pass < 2; pass++) {
-      for (let o = 0; o < dots.length * 7; o += 7) {
-        const size = buf[o + 2]!;
-        if ((pass === 0) !== (size < 0) || buf[o + 3]! <= 0.004) continue;
-        c.fillStyle = `rgba(${Math.round(buf[o + 4]!)},${Math.round(buf[o + 5]!)},${Math.round(buf[o + 6]!)},${buf[o + 3]!.toFixed(3)})`;
-        c.beginPath();
-        c.arc(buf[o]!, buf[o + 1]!, Math.abs(size), 0, TWO_PI);
-        c.fill();
-      }
-    }
-  }
-
-  private drawGlow(c: CanvasRenderingContext2D, pal: Palette, cx: number, cy: number, R: number, glow: number, grey: number, bounds: DrawBounds, alpha: number): void {
-    const inner = R * 0.2;
-    const outer = R * (1.7 + 0.25 * glow);
-    const strength = (0.2 + 0.3 * glow) * (1 - 0.7 * grey) * alpha;
-    const room = bounds.limit > 0 ? bounds.limit - Math.hypot(cx - bounds.mx, cy - bounds.my) : outer;
-    const edge = Math.min(outer, room);
-    if (edge <= inner || strength <= 0) return;
-    const rgb = `${pal.b[0]},${pal.b[1]},${pal.b[2]}`;
-    const g = c.createRadialGradient(cx, cy, inner, cx, cy, edge);
-    if (edge >= outer) {
-      g.addColorStop(0, `rgba(${rgb},${strength.toFixed(3)})`);
-      g.addColorStop(1, `rgba(${rgb},0)`);
-    } else {
-      // The design's glow reaches past a small canvas. Keep its falloff and ease it out before the edge.
-      const steps = 6;
-      for (let i = 0; i <= steps; i++) {
-        const r = inner + ((edge - inner) * i) / steps;
-        const u = clamp01((r / edge - 0.62) / 0.38);
-        const window = 1 - u * u * (3 - 2 * u);
-        const a = strength * (1 - (r - inner) / (outer - inner)) * window;
-        g.addColorStop(i / steps, `rgba(${rgb},${Math.max(0, a).toFixed(3)})`);
-      }
-    }
-    c.fillStyle = g;
+    const su = 1 + stretch + this.sq.x * 0.5;
+    const sn = 1 - 0.65 * stretch - this.sq.x * 0.3;
+    const rip = 0.11 * Math.exp(-this.ripple * 3.2);
+    const fade = Math.max(1.5, limit * 0.08);
+    const scale = dotScale(this.rows);
+    const beat: Beat = this;
+    const to: [number, number, number] = [0, 0, 0];
+    const from: [number, number, number] = [0, 0, 0];
+    c.fillStyle = `rgba(${rgb.map((v, i) => Math.round(v + (GREY[i]! - v) * this.grey)).join(',')},${alpha.toFixed(3)})`;
     c.beginPath();
-    c.arc(cx, cy, edge, 0, TWO_PI);
+    for (let i = 0; i < this.dots.length; i++) {
+      const d = this.dots[i]!;
+      place(this.shape, d, beat, to);
+      if (this.walk < 1) {
+        if (held) { from[0] = held[i * 3]!; from[1] = held[i * 3 + 1]!; from[2] = held[i * 3 + 2]!; } else place(this.was, d, beat, from);
+        // Dots do not set off together: the last leaves about a fifth of the way in.
+        const k = clamp01(this.walk * 1.22 - d.rand * 0.22);
+        const m = k * k * (3 - 2 * k);
+        for (let n = 0; n < 3; n++) to[n] = from[n]! + (to[n]! - from[n]!) * m;
+      }
+      const [x, y, r] = to;
+      seen[i * 3] = x; seen[i * 3 + 1] = y; seen[i * 3 + 2] = r;
+      if (r <= 0) continue;
+      const bump = 1 + rip * Math.sin(9 * (1 - y) - this.ripple * 13);
+      const along = (x * ux + y * uy) * su * bump;
+      const across = (-x * uy + y * ux) * sn * bump;
+      const sx = cx + (along * ux - across * uy + lag[i * 4]!) * R;
+      const sy = cy + (along * uy + across * ux + lag[i * 4 + 1]!) * R;
+      let size = r * R * scale;
+      // Close to the edge of the canvas a dot shrinks to nothing, so nothing is ever cut off.
+      if (limit > 0) size *= clamp01((limit - 0.75 - Math.hypot(sx - mx, sy - my) - size) / fade);
+      if (size < 0.12) continue;
+      c.moveTo(sx + size, sy);
+      c.arc(sx, sy, size, 0, TWO_PI);
+    }
     c.fill();
+    if (this.digits > 0.01) this.drawDigits(c, cx, cy, R, this.digits * alpha);
   }
+
+  /** Reading: ones and noughts falling through the circle, brightest at the head of each column. */
+  private drawDigits(c: CanvasRenderingContext2D, cx: number, cy: number, R: number, alpha: number): void {
+    const large = R > 45;
+    const fs = R * (large ? 0.165 : 0.34);
+    const lines = large ? 15 : 8;
+    const t = this.t;
+    c.save();
+    c.beginPath();
+    c.arc(cx, cy, R, 0, TWO_PI);
+    c.clip();
+    c.font = `bold ${fs}px ui-monospace,Menlo,Consolas,monospace`;
+    c.textAlign = 'center';
+    c.textBaseline = 'alphabetic';
+    for (let i = -lines; i <= lines; i++) {
+      const x = i * fs * 0.81;
+      if (Math.abs(x) > R + fs) continue;
+      for (let j = 0; j < lines; j++) {
+        c.globalAlpha = alpha * (1 - (j / lines) * 0.88);
+        const y = ((t * (3 + ((i + lines) % 4)) + j + i * 0.43 + 50) % lines) - lines / 2 + 0.5;
+        c.fillText((Math.floor(t * 2) + i * 5 + j) % 3 ? '0' : '1', cx + x, cy + y * fs);
+      }
+    }
+    c.restore();
+  }
+
+  /** One thin line widening from where the orb came down. */
+  drawLanding(c: CanvasRenderingContext2D, rgb: RGB, cx: number, cy: number, R: number, max: number, alpha: number): void {
+    if (this.ripple >= 0.5) return;
+    const radius = R * (1 + 1.8 * this.ripple);
+    const a = 0.48 * (1 - this.ripple * 2) * alpha * clamp01((max - 1 - radius) / 3);
+    if (a > 0.004) strokeRing(c, rgb, cx, cy, radius, a);
+  }
+}
+
+function strokeRing(c: CanvasRenderingContext2D, rgb: RGB, cx: number, cy: number, radius: number, alpha: number): void {
+  c.strokeStyle = `rgba(${rgb.join(',')},${alpha.toFixed(3)})`;
+  c.lineWidth = 1;
+  c.beginPath();
+  c.arc(cx, cy, radius, 0, TWO_PI);
+  c.stroke();
 }
 
 /* ------------------------------------------------------------------ */
@@ -381,21 +432,17 @@ export interface OrbEngineOptions {
   /** CSS pixels. Default 44. */
   size?: number;
   colors?: ThemeStops;
-  /** The neutral the "cant" grey takes its tint from. Default is the brand ink. */
-  ink?: string;
   /** False: nothing is scheduled until start(). Draw frames yourself with tick(). Default true. */
   autoplay?: boolean;
 }
 
 /** Orb radius as a share of the canvas, per state, so that nothing a state does can reach the edge. */
 const RADIUS: Record<OrbState, number> = {
-  idle: 0.4, listening: 0.385, thinking: 0.36, going: 0.31, landed: 0.385, speaking: 0.385, ask: 0.295, done: 0.39, cant: 0.36,
+  idle: 0.4, listening: 0.4, thinking: 0.4, going: 0.33, landed: 0.38, speaking: 0.345, ask: 0.435, done: 0.43, cant: 0.39, pointing: 0.37, building: 0.42,
 };
 
-/** In a small canvas the asking orb gives up a little of its own size, so its ring keeps its full width. */
 function radiusFor(state: OrbState, size: number): number {
-  const share = state === 'ask' ? RADIUS.ask - 0.045 * clamp01((64 - size) / 44) : RADIUS[state];
-  return size * share;
+  return size * RADIUS[state];
 }
 
 /** While going the orb stays in its canvas, so the trip is imagined: up and to the right, again and again. */
@@ -405,7 +452,6 @@ const TRIP_LAG = 2.2;
 const TRIP_DWELL = 0.14;
 const STILL_FADE_MS = 180;
 const PARK_MS = 250;
-const WORD_BEATS = [0.21, 0.19, 0.25, 0.18, 0.23];
 
 export class OrbEngine {
   private readonly canvas: HTMLCanvasElement;
@@ -413,9 +459,7 @@ export class OrbEngine {
   private readonly ctx: CanvasRenderingContext2D | null;
   private readonly mq: MediaQueryList | null;
   private readonly core: Core;
-  private pal: Palette;
-  private stops: ThemeStops;
-  private ink: string;
+  private rgb: RGB;
   private size: number;
   private current: OrbState = 'idle';
 
@@ -426,9 +470,6 @@ export class OrbEngine {
   private readonly go = body(0, 2.6, 0.8);
   private dwell = 0;
   private stretch = 0;
-  private fedAt = -1e9;
-  private beatAt = 0;
-  private beat = 0;
   private shotAt = -1e9;
 
   private running = false;
@@ -449,10 +490,8 @@ export class OrbEngine {
     this.win = (canvas.ownerDocument?.defaultView as Win | null | undefined) ?? (typeof window !== 'undefined' ? window : null);
     this.ctx = context2d(canvas);
     this.size = clampSize(opts.size ?? 44);
-    this.stops = opts.colors ?? themeStops(DEFAULT_THEME);
-    this.ink = opts.ink ?? INK;
-    this.pal = paletteOf(this.stops, this.ink);
-    this.core = new Core(ringsFor(radiusFor('idle', this.size)));
+    this.rgb = colorOf(opts.colors);
+    this.core = new Core(rowsFor(radiusFor('idle', this.size)));
     rest(this.r, radiusFor('idle', this.size));
     canvas.style.width = `${this.size}px`;
     canvas.style.height = `${this.size}px`;
@@ -488,9 +527,8 @@ export class OrbEngine {
         this.core.ripple = 0;
         this.core.sq.v -= 5;
       }
-      if (s === 'done') { this.core.p.glow.v += 9; this.r.v -= this.size * 0.5; }
+      if (s === 'done') this.r.v -= this.size * 0.5;
       if (s === 'cant') this.x.v += this.r.x * 6;
-      if (s === 'speaking') this.beatAt = this.core.t + 0.08;
     }
     if (this.reduced) this.changeStill(prev !== s);
     else if (!this.running) this.paint();
@@ -500,13 +538,11 @@ export class OrbEngine {
   setLevel(level: number): void {
     if (this.destroyed || !(level >= 0)) return;
     this.core.energy = Math.max(this.core.energy, clamp01(level));
-    this.fedAt = this.core.t;
   }
 
   setColors(c: ThemeStops): void {
     if (this.destroyed) return;
-    this.stops = c;
-    this.pal = paletteOf(c, this.ink);
+    this.rgb = colorOf(c);
     this.refresh();
   }
 
@@ -515,7 +551,7 @@ export class OrbEngine {
     this.size = clampSize(size);
     this.canvas.style.width = `${this.size}px`;
     this.canvas.style.height = `${this.size}px`;
-    this.core.setRings(ringsFor(radiusFor('idle', this.size)));
+    this.core.setRows(rowsFor(radiusFor('idle', this.size)));
     rest(this.r, radiusFor(this.current, this.size));
     rest(this.x, 0);
     rest(this.y, 0);
@@ -642,11 +678,6 @@ export class OrbEngine {
       this.dwell += h;
       if (this.dwell > TRIP_DWELL) { rest(trip, 0); trip.t = 1; this.dwell = 0; }
     }
-    if (this.current === 'speaking' && core.t - this.fedAt > 0.32 && core.t >= this.beatAt) {
-      // Nobody is feeding word energy, so keep time for ourselves, about one word every 210 ms.
-      core.energy = 1;
-      this.beatAt = core.t + WORD_BEATS[this.beat++ % WORD_BEATS.length]!;
-    }
     const n = Math.max(1, Math.round(h * 240));
     const hs = h / n;
     for (let i = 0; i < n; i++) {
@@ -701,7 +732,8 @@ export class OrbEngine {
 
   private drawLive(c: CanvasRenderingContext2D): void {
     const half = this.size / 2;
-    this.core.draw(c, this.pal, half + this.x.x, half + this.y.x, Math.max(1, this.r.x), this.stretch, { limit: half, mx: half, my: half, fadeTail: true }, 1);
+    const [x, y, R] = [half + this.x.x, half + this.y.x, Math.max(1, this.r.x)];
+    this.core.draw(c, this.rgb, x, y, R, this.stretch, { limit: half, mx: half, my: half }, 1);
   }
 
   private refresh(): void {
@@ -720,7 +752,7 @@ export class OrbEngine {
     const core = this.core;
     const s = this.current;
     core.aim(s);
-    for (const k of BLENDS) rest(core.p[k], core.p[k].t);
+    core.arrive(this.reduced);
     rest(core.sq, 0);
     rest(this.x, 0); rest(this.y, 0); rest(this.trip, 0); rest(this.go, s === 'going' ? 1 : 0);
     rest(this.r, radiusFor(s, this.size));
@@ -741,9 +773,8 @@ export class OrbEngine {
     core.spin = 0.7;
     const R = this.r.x;
     if (s === 'listening') core.level = 0.85;
-    if (s === 'speaking') core.energy = 0.9;
+    if (s === 'speaking') core.level = 0.6;
     if (s === 'landed') { core.sq.x = -0.34; core.ripple = 0.1; }
-    if (s === 'done') core.p.glow.x = 0.8;
     if (s === 'going') {
       const pace = 3.8;
       core.ux = HEADING_X; core.uy = HEADING_Y;
@@ -797,7 +828,6 @@ function clampSize(size: number): number {
 
 export interface OrbFlightOptions {
   colors?: ThemeStops;
-  ink?: string;
   /** False: nothing is scheduled. Step the flight yourself with tick(). Default true. */
   autoplay?: boolean;
 }
@@ -808,7 +838,6 @@ type FlightPhase = 'idle' | 'flying' | 'landed' | 'fading';
 const FLIGHT_CANVAS = 420;
 const FLIGHT_HOLD = 0.42;
 const FLIGHT_FADE = 0.22;
-const FLIGHT_RIPPLE = 0.6;
 const FLIGHT_FAILSAFE_MS = 3200;
 const STILL_RIPPLE = 0.5;
 const LANDED_SCALE = 1.15;
@@ -816,9 +845,8 @@ const LANDED_SCALE = 1.15;
 export class OrbFlight {
   private canvas: HTMLCanvasElement | null = null;
   private ctx: CanvasRenderingContext2D | null = null;
-  private readonly core = new Core(9);
-  private pal: Palette;
-  private ink: string;
+  private readonly core = new Core(11);
+  private rgb: RGB;
   private readonly autoplay: boolean;
 
   private readonly x = body(0, 2.2, 0.62);
@@ -828,7 +856,6 @@ export class OrbFlight {
   private phase: FlightPhase = 'idle';
   private clock = 0;
   private alpha = 1;
-  private ring = 9;
   private still = false;
   private waiters: (() => void)[] = [];
   private raf = 0;
@@ -837,13 +864,12 @@ export class OrbFlight {
   private destroyed = false;
 
   constructor(opts: OrbFlightOptions = {}) {
-    this.ink = opts.ink ?? INK;
-    this.pal = paletteOf(opts.colors ?? themeStops(DEFAULT_THEME), this.ink);
+    this.rgb = colorOf(opts.colors);
     this.autoplay = opts.autoplay !== false;
   }
 
   setColors(c: ThemeStops): void {
-    this.pal = paletteOf(c, this.ink);
+    this.rgb = colorOf(c);
   }
 
   /** Fly from one viewport box to another. A call during a flight sends the same orb to the new place. */
@@ -865,7 +891,8 @@ export class OrbFlight {
       this.base = flightBase(from);
       const sx = from.x + from.w / 2, sy = from.y + from.h / 2;
       rest(this.x, sx); rest(this.y, sy); rest(this.r, this.base);
-      for (const k of BLENDS) rest(core.p[k], 0);
+      core.aim('going');
+      core.arrive();
       rest(core.sq, 0);
       core.settle(0, 0);
       core.ripple = 9;
@@ -885,7 +912,6 @@ export class OrbFlight {
     this.phase = 'flying';
     this.still = false;
     this.alpha = 1;
-    this.ring = 9;
     this.clock = 0;
     this.show();
     this.draw();
@@ -967,7 +993,6 @@ export class OrbFlight {
   private sim(h: number): void {
     const core = this.core;
     this.clock += h;
-    this.ring += h;
     if (this.still) {
       this.alpha = clamp01(1 - this.clock / STILL_RIPPLE);
       if (this.clock >= STILL_RIPPLE) this.finish();
@@ -998,7 +1023,6 @@ export class OrbFlight {
     const core = this.core;
     this.phase = 'landed';
     this.clock = 0;
-    this.ring = 0;
     this.r.t = this.base * LANDED_SCALE;
     core.aim('landed');
     core.ripple = 0;
@@ -1012,7 +1036,7 @@ export class OrbFlight {
     this.base = flightBase(from);
     rest(this.x, spot.x); rest(this.y, spot.y); rest(this.r, this.base * LANDED_SCALE);
     core.aim('landed');
-    for (const k of BLENDS) rest(core.p[k], core.p[k].t);
+    core.arrive();
     rest(core.sq, 0);
     core.settle(0, 0);
     core.ripple = 9;
@@ -1064,32 +1088,9 @@ export class OrbFlight {
     const speed = Math.hypot(this.x.v, this.y.v);
     const stretch = this.still ? 0 : Math.min(0.3, (speed / 2600) * (22 / R));
     const bounds = { limit: half, mx: half, my: half };
-    if (this.still) this.drawRing(c, cx, cy, R * 1.9, 0.5 * this.alpha);
-    else if (this.ring < FLIGHT_RIPPLE) {
-      const u = this.ring / FLIGHT_RIPPLE;
-      this.drawRing(c, cx, cy, R * (1.2 + 1.5 * (1 - (1 - u) * (1 - u))), 0.6 * (1 - u) * (1 - u) * this.alpha);
-    }
-    core.draw(c, this.pal, cx, cy, R, stretch, bounds, this.alpha);
-  }
-
-  /** The ripple: a ring of dots in the orb's own colours, widening and thinning out. */
-  private drawRing(c: CanvasRenderingContext2D, cx: number, cy: number, radius: number, alpha: number): void {
-    if (alpha <= 0.004) return;
-    const pal = this.pal;
-    const count = 30;
-    const size = Math.max(1, this.base * 0.07);
-    for (let i = 0; i < count; i++) {
-      const a = (TWO_PI * i) / count + 0.3;
-      const ux = Math.cos(a), uy = Math.sin(a);
-      const m = clamp01(((ux + uy) * 0.5 + 1) / 2);
-      const from = m < 0.5 ? pal.a : pal.b, to = m < 0.5 ? pal.b : pal.c;
-      const u = m < 0.5 ? m * 2 : (m - 0.5) * 2;
-      const rgb = [0, 1, 2].map((ch) => Math.round(from[ch]! + (to[ch]! - from[ch]!) * u));
-      c.fillStyle = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${alpha.toFixed(3)})`;
-      c.beginPath();
-      c.arc(cx + ux * radius, cy + uy * radius, size, 0, TWO_PI);
-      c.fill();
-    }
+    if (this.still) strokeRing(c, this.rgb, cx, cy, R * 1.5, 0.48 * this.alpha);
+    else core.drawLanding(c, this.rgb, cx, cy, R, half, this.alpha);
+    core.draw(c, this.rgb, cx, cy, R, stretch, bounds, this.alpha);
   }
 }
 

@@ -22,7 +22,7 @@ export interface NotesOptions {
   /** The scrolling part the view is drawn in, or null when none is on screen. */
   sheet(): HTMLElement | null;
   spots: WeakMap<Element, Spot>;
-  theme(): { stops: ThemeStops; accent: string };
+  theme(): { stops: ThemeStops; pen: string };
   list(): SlateNote[];
   add(spot: Spot, text: string): void;
   edit(id: string, text: string): void;
@@ -187,7 +187,7 @@ export function createNotes(o: NotesOptions): NotesLayer {
     // A card can stand in the app's own table, which knows none of the sheet's colours.
     const css = o.sheet() ? win.getComputedStyle(o.sheet()!) : null;
     for (const name of ['ink', 'muted', 'line', 'card', 'font']) card.style.setProperty(`--${name}`, css?.getPropertyValue(`--${name}`) ?? '');
-    card.style.setProperty('--pen', o.theme().accent);
+    card.style.setProperty('--pen', o.theme().pen);
     return { card, box };
   }
 

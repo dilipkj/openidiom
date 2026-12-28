@@ -2,21 +2,27 @@ import type { ApprovalCard, Box, Finding, OrbState, TrailEntry } from '../types'
 import { ART_CSS, artFor, picture } from './art';
 import type { Picture } from './art';
 import { Liquid } from './liquid';
-import { loadHand } from './hand';
-import { MARK_STYLES } from './marks';
-import type { MarkStyle } from './marks';
+import { HAND, loadHand } from './hand';
+import { DEFAULT_INK, DEFAULT_MARK, INKS, MARK_STYLES } from './marks';
+import type { InkId, MarkStyle } from './marks';
 import { OrbEngine } from './orb';
-import { DEFAULT_THEME, INK, PAPER, THEMES, applyTheme } from './tokens';
+import { SANS, SERIF, loadSans } from './sans';
+import { DEFAULT_THEME, INK, PAPER, THEMES, applyTheme, themeId, themeStops } from './tokens';
 
 export interface OpenIdiomBarFeatures { mic?: boolean; handsFree?: boolean; voice?: boolean; themes?: boolean; trail?: boolean; marks?: boolean; point?: boolean }
 
+export type ColorScheme = 'light' | 'dark' | 'auto';
+
 export interface OpenIdiomBarOptions {
   theme?: string;
+  /** What the assistant is called. Default "Open Idiom". */
+  name?: string;
+  colorScheme?: ColorScheme;
   placeholder?: string;
   chips?: string[];
   /**
-   * Everything is on unless it is set to false, except themes and marks. The app picks the theme, so the
-   * colors are drawn only with themes: true. marks offers the person a mark style, and is there for whoever
+   * Everything is on unless it is set to false, except marks. themes is the choice of the orb's color: the
+   * app sets the first one, and themes: false keeps it at that. marks offers the person a mark style, and is there for whoever
    * draws the marks to turn on. point is the button for showing what "this" is, and needs whoever follows
    * the pointer. mic covers the microphone button and the talk key.
    */
@@ -45,7 +51,7 @@ export interface OpenIdiomBarToggles {
 }
 
 /** How marks look on the page, as this person likes them. */
-export interface OpenIdiomBarLook { style?: MarkStyle; note?: boolean }
+export interface OpenIdiomBarLook { style?: MarkStyle; note?: boolean; ink?: InkId }
 
 /** One saved custom view, as the settings list shows it. */
 export interface OpenIdiomBarView { id: string; title: string; changed?: number }
@@ -60,7 +66,7 @@ export interface OpenIdiomBarReplay { steps: { name: string; text: string }[]; a
 
 export interface OpenIdiomBarReplayEvent { do: 'open' | 'play' | 'pause' | 'prev' | 'next' | 'seek' | 'speed' | 'close'; at?: number }
 
-type Panel = 'list' | 'finds' | 'trail' | 'recent' | 'marks' | 'views' | 'replay';
+type Panel = 'list' | 'voice' | 'finds' | 'trail' | 'recent' | 'marks' | 'views' | 'replay';
 
 export interface OpenIdiomBarEvents {
   ask: string;
@@ -87,20 +93,20 @@ interface Line { words: string[]; said: number; done: boolean; els: HTMLElement[
 
 const NEED = 'Needs your say-so';
 const SVG = 'http://www.w3.org/2000/svg';
-const MIC = 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3';
+const MIC = 'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0ZM5 11a7 7 0 0 0 14 0M12 18v4M8 22h8';
 const SEND = 'M12 19V5M6 11l6-6 6 6';
-const POINT = 'M4.5 3.5l5.2 13.6 2.3-5.6 5.6-2.3zM15.6 17.2h.01M19.6 14.6h.01M19.4 19.6h.01';
+const POINT = 'M4 3l6 17 3-7 7-3ZM15 15l5 5';
 const CROSS = 'M7 7l10 10M17 7L7 17';
-const CHECK = 'M5 12.5l4.5 4.5L19 7.5';
-const GEAR = 'M4 8h9.4M18.6 8H20M4 16h1.4M10.6 16H20M18.6 8a2.6 2.6 0 1 1-5.2 0 2.6 2.6 0 0 1 5.2 0zM10.6 16a2.6 2.6 0 1 1-5.2 0 2.6 2.6 0 0 1 5.2 0z';
+const CHECK = 'M4 12l5 5L20 6';
+const GEAR = 'M4 7h6m4 0h6M4 17h3m4 0h9M14 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M11 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0';
 const DEVICE = 'M6.5 5h11A1.5 1.5 0 0 1 19 6.5V15H5V6.5A1.5 1.5 0 0 1 6.5 5zM3 18.5h18M10 10h.01M14 10h.01M12 8h.01M12 12h.01';
-const VOICE = 'M4 10v4h3.5L12 18V6L7.5 10zM15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10';
-const STEPS = 'M7.3 6a1.8 1.8 0 1 1-3.6 0 1.8 1.8 0 0 1 3.6 0zM7.3 12a1.8 1.8 0 1 1-3.6 0 1.8 1.8 0 0 1 3.6 0zM7.3 18a1.8 1.8 0 1 1-3.6 0 1.8 1.8 0 0 1 3.6 0zM10.5 6H20M10.5 12H20M10.5 18h6';
+const VOICE = 'M3 9h4l5-4v14l-5-4H3ZM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14';
+const STEPS = 'M8 5h12M8 12h12M8 19h12M3 5h.3M3 12h.3M3 19h.3';
 const AGAIN = 'M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5M10.5 9.2v5.6l4.4-2.8z';
-const CLOCK = 'M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0zM12 7.5V12l3 2';
-const PEN = 'M14.5 4.5l5 5L10 19H5v-5zM4 21.5h16';
-const VIEW = 'M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM4 10h16M11 10v10';
-const FOUND = 'M7 4h10v16l-5-3.6L7 20z';
+const CLOCK = 'M3 11a9 9 0 1 1 2 7M3 4v7h7';
+const PEN = 'M4 16 16 4l4 4L8 20H4ZM14 6l4 4M12 20h9';
+const VIEW = 'M3 4h18v16H3ZM3 10h18M10 10v10';
+const DOWN = 'M6 9l6 6 6-6';
 const LEFT = 'M14.5 6l-6 6 6 6';
 const RIGHT = 'M9.5 6l6 6-6 6';
 const PLAY = 'M8 5.5v13l10.5-6.5z';
@@ -108,8 +114,9 @@ const PAUSE = 'M8.5 6v12M15.5 6v12';
 const PREV = 'M18 6v12l-9-6zM6 6v12';
 const NEXT = 'M6 6v12l9-6zM18 6v12';
 const DOTS = 'M6 12h.01M12 12h.01M18 12h.01';
-const PANEL_NAMES: Record<Panel, string> = { list: 'Settings', finds: 'Found', trail: 'What it did', recent: 'Recent asks', marks: 'Marks', views: 'Custom views', replay: 'Watch it again' };
-const MARK_NAMES: Record<MarkStyle, string> = { highlight: 'Highlight', underline: 'Underline', circle: 'Circle', bracket: 'Brackets', spotlight: 'Spotlight' };
+const PANEL_NAMES: Record<Panel, string> = { list: 'Settings', voice: 'Voice options', finds: 'Findings', trail: 'What it did', recent: 'Recent asks', marks: 'On-screen ink', views: 'Custom views', replay: 'Watch it again' };
+const MARK_NAMES: Record<MarkStyle, string> = { highlight: 'Highlight', underline: 'Underline', circle: 'Circle', bracket: 'Brackets', spotlight: 'Spotlight', handwriting: 'Handwriting', 'highlight-circle': 'Both', 'highlight-line': 'With a line' };
+const MARK_TITLES: Partial<Record<MarkStyle, string>> = { 'highlight-circle': 'Highlight and circle', 'highlight-line': 'Highlight and line' };
 /** What cannot be undone is held down this long. Under a second, so a page that checks for a fresh press still sees one. */
 const HOLD_MS = 900;
 const HOLD_NOTE = 'Keep the button pressed for a second. A word is not enough for this one.';
@@ -128,14 +135,17 @@ const FIELD = 'input,textarea,select,[contenteditable]:not([contenteditable="fal
 const TYPING = `${FIELD},iframe`;
 const PRESSED = 'button,a[href],summary,audio,video,[role=button],[role=link],[role=checkbox],[role=switch],[role=radio],[role=tab],[role^=menuitem],[role=option],[role=slider],[role=spinbutton]';
 
+const DARK = '--ink:#FCFBF7;--ink2:#DCDBD4;--mut:#ABAAA2;--dim:#918F87;--line:#3B3B36;--sur:#21211E;--pap:#2D2D29;--soft:#2D2D29;--paper:#191916;--warn:#FF9B8A;--shade:0,0,0;--sig:var(--openidiom-reverse,#95B1FF);--acc:var(--openidiom-reverse,#95B1FF);--wash:color-mix(in srgb,var(--sig) 20%,var(--sur));--on:#191916;color-scheme:dark';
+
 const CSS = `
 :host{all:initial!important;position:fixed!important;z-index:2147483000!important;inset:auto 0 calc(14px + env(safe-area-inset-bottom,0px)) 0!important;width:fit-content!important;max-width:100%!important;margin:0 auto!important;display:block!important;pointer-events:none!important}
 :host([data-openidiom-pos=right]){left:auto!important;right:max(12px,env(safe-area-inset-right,0px))!important;margin:0!important}
 :host([hidden]){display:none!important}
 [hidden]{display:none!important}
 *,*::before,*::after{box-sizing:border-box}
-.dock{--ink:${INK};--ink2:#2B2F3A;--mut:#555B6B;--dim:#6C7180;--line:#DDE0E6;--sur:#FFFFFF;--pap:${PAPER};--warn:#B42318;--shade:20,22,31;--g1:var(--openidiom-g1,#FFB54A);--g2:var(--openidiom-g2,#FF7A59);--g3:var(--openidiom-g3,#C2356F);--acc:var(--openidiom-accent,#C2356F);--ease:cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;align-items:center;gap:8px;font:400 14px/1.4 "Figtree",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);text-align:start;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
-@media (prefers-color-scheme:dark){.dock{--ink:#F3F4F6;--ink2:#D9DCE3;--mut:#A9AFBD;--dim:#8C93A3;--line:#363A49;--sur:#1B1D27;--pap:#292C39;--warn:#FF9B8A;--shade:0,0,0;--acc:var(--openidiom-g1,#FFB54A);color-scheme:dark}}
+.dock{--ink:${INK};--ink2:#3E4148;--mut:#5B6472;--dim:#6B7482;--line:#DFE3E9;--sur:#FFFFFF;--pap:#F3F4F6;--soft:#F0F2F5;--paper:${PAPER};--warn:#B42318;--shade:27,37,56;--sig:var(--openidiom-g2,#3157EC);--acc:var(--openidiom-accent,#2846C6);--wash:var(--openidiom-wash,#DDE7FF);--on:#FFFFFF;--ease:cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;align-items:center;gap:8px;font:400 14px/1.4 ${SANS};color:var(--ink);text-align:start;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+@media (prefers-color-scheme:dark){:host(:not([data-openidiom-scheme=light])) .dock{${DARK}}}
+:host([data-openidiom-scheme=dark]) .dock{${DARK}}
 :host([data-openidiom-pos=right]) .dock{align-items:flex-end}
 button{appearance:none;margin:0;padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -146,20 +156,20 @@ button{appearance:none;margin:0;padding:0;border:0;background:none;font:inherit;
 .hit:focus-visible>span{outline:2px solid var(--acc);outline-offset:2px}
 
 .dock{position:relative;gap:10px}
-.goo{position:absolute;left:50%;bottom:0;width:1px;height:1px;overflow:visible;pointer-events:none;visibility:hidden;filter:drop-shadow(0 1px 1px rgba(var(--shade),.08)) drop-shadow(0 12px 16px rgba(var(--shade),.16))}
+.goo{position:absolute;left:50%;bottom:0;width:1px;height:1px;overflow:visible;pointer-events:none;visibility:hidden;filter:drop-shadow(0 2px 2px rgba(var(--shade),.04)) drop-shadow(0 8px 12px rgba(var(--shade),.09))}
 :host([data-openidiom-pos=right]) .goo{left:100%}
 .goo-edge{fill:var(--line)}
 .goo-skin{fill:var(--sur)}
 .dock[data-flow] .goo{visibility:visible}
-.sf{position:relative;pointer-events:auto;max-width:calc(100vw - 24px);border:1px solid var(--line);background:var(--sur);box-shadow:0 1px 2px rgba(var(--shade),.07),0 16px 36px -16px rgba(var(--shade),.34)}
+.sf{position:relative;pointer-events:auto;max-width:calc(100vw - 24px);border:1px solid var(--line);background:var(--sur);box-shadow:0 2px 4px rgba(var(--shade),.04),0 8px 26px rgba(var(--shade),.1)}
 /* While it moves the liquid layer paints every surface, and only what is on them stays here. */
 .dock[data-flow] .sf{border-color:transparent;background:none;box-shadow:none;will-change:transform}
 
 .base{position:relative;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 24px)}
-.shell{min-width:56px;border-radius:28px;overflow:hidden}
-.row{display:flex;align-items:center;min-width:0;min-height:54px;padding:5px}
-.orb{position:relative;flex:none;width:44px;height:44px;border-radius:50%}
-.fb{position:absolute;inset:5px;border-radius:50%;background:radial-gradient(circle,var(--g2) 1.1px,transparent 1.5px) 0 0/5px 5px;-webkit-mask-image:radial-gradient(circle,#000 58%,transparent 72%);mask-image:radial-gradient(circle,#000 58%,transparent 72%);animation:breathe 3.6s ease-in-out infinite}
+.shell{min-width:62px;border-radius:31px;overflow:hidden}
+.row{display:flex;align-items:center;min-width:0;min-height:60px;padding:6px}
+.orb{position:relative;flex:none;width:48px;height:48px;border-radius:50%}
+.fb{position:absolute;inset:5px;border-radius:50%;background:radial-gradient(circle,var(--sig) 1.1px,transparent 1.5px) 0 0/5px 5px;-webkit-mask-image:radial-gradient(circle,#000 58%,transparent 72%);mask-image:radial-gradient(circle,#000 58%,transparent 72%);animation:breathe 3.6s ease-in-out infinite}
 .live .fb{display:none}
 .orb canvas{position:absolute;inset:0;pointer-events:none}
 .dock[data-state=listening] .fb{animation-duration:1.1s}
@@ -170,15 +180,15 @@ button{appearance:none;margin:0;padding:0;border:0;background:none;font:inherit;
 @keyframes rise{from{opacity:0;transform:translateY(6px)}}
 @keyframes show{from{opacity:0}}
 @keyframes pop{from{transform:scale(0)}}
-@keyframes pulse{50%{box-shadow:0 0 0 2px var(--acc),0 0 0 7px rgba(var(--shade),.08)}}
+@keyframes pulse{50%{box-shadow:0 0 0 5px var(--wash)}}
 
 /* The caption stays in the page when it is not on show, because it is what a screen reader listens to. */
 .cap{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
-.dock[data-show=cap] .cap{position:static;display:flex;flex-direction:column;justify-content:center;flex:0 1 auto;width:auto;height:auto;min-width:0;max-width:min(340px,calc(100vw - 104px - var(--fw,0px)));margin:0 14px 0 10px;clip-path:none;overflow:visible;overflow-wrap:anywhere;animation:show .14s ease-out}
+.dock[data-show=cap] .cap{position:static;display:flex;flex-direction:column;justify-content:center;flex:0 1 auto;width:auto;height:auto;min-width:0;max-width:min(340px,calc(100vw - 110px - var(--fw,0px)));margin:0 14px 0 10px;clip-path:none;overflow:visible;overflow-wrap:anywhere;animation:show .14s ease-out}
 .dock[data-show=cap][data-busy=true]{--fw:62px}
 .k{display:block;font-size:13px;line-height:17px;font-weight:500;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.k.need{color:var(--mut);font-weight:600}
-.m{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:16px;line-height:21px;font-weight:600}
+.k.need{color:var(--acc);font-weight:700}
+.m{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:16px;line-height:21px;font-weight:500}
 /* A spoken line longer than the two lines rolls up as it is said, so the word being said stays in view. */
 .m.roll{display:block;max-height:42px;scroll-behavior:smooth}
 .w,.heard{color:var(--dim);transition:color .16s linear}
@@ -194,6 +204,9 @@ button{appearance:none;margin:0;padding:0;border:0;background:none;font:inherit;
 .dock[data-point=true] .end:not([hidden]){display:grid!important}
 .dock[data-point=true][data-show=cap]{--fw:76px}
 .dock[data-show=none] .stop{margin-left:4px}
+.fr{display:none;color:var(--mut);touch-action:none;-webkit-user-select:none;user-select:none}
+.dock[data-free=true]:is([data-show=cap],[data-show=none]):not([data-point=true]) .fr{display:grid}
+.dock[data-free=true][data-show=cap] .cap{max-width:min(340px,calc(100vw - 148px - var(--fw,0px)))}
 .badge{margin-left:-8px}
 .badge>span{min-width:26px;height:26px;padding:0 8px;border-radius:13px;border:1px solid transparent;background:var(--pap);font-size:12.5px;font-weight:600;line-height:24px;text-align:center;font-variant-numeric:tabular-nums}
 .stop{margin:0 3px 0 -6px}
@@ -201,21 +214,31 @@ button{appearance:none;margin:0;padding:0;border:0;background:none;font:inherit;
 .stop:hover>span,.badge:hover>span,.badge[aria-expanded=true]>span{border-color:var(--ink)}
 
 /* No box to type in: the words appear in the pill, and it grows with them. */
-.ask{display:none;align-items:center;flex:1 1 auto;min-width:0;margin-left:10px}
+.ask{display:none;align-items:center;flex:1 1 auto;min-width:0;margin:0 0 0 10px}
 .dock[data-show=field] .ask{display:flex;animation:show .14s ease-out}
 .field{display:inline-grid;align-items:center;flex:1 1 auto;min-width:0;height:44px;overflow:hidden}
 .field>*{grid-area:1/1;min-width:0;font:inherit;font-size:16px}
-.size{visibility:hidden;min-width:150px;max-width:min(460px,calc(100vw - 232px - var(--pw,0px)));padding-right:4px;overflow:hidden;white-space:pre;font-weight:600}
-.dock[data-typed=true] .size{max-width:min(520px,calc(100vw - 146px - var(--pw,0px)))}
-.box{width:100%;height:100%;margin:0;padding:0;border:0;border-radius:0;background:none;color:var(--ink);font-weight:600!important;caret-color:var(--acc);outline:0}
+.size{visibility:hidden;min-width:150px;max-width:min(460px,calc(100vw - 236px - var(--pw,0px) - var(--vw,0px)));padding-right:4px;overflow:hidden;white-space:pre;font-weight:500}
+.dock[data-typed=true] .size{max-width:min(520px,calc(100vw - 150px - var(--pw,0px)))}
+.box{width:100%;height:100%;margin:0;padding:0;border:0;border-radius:0;background:none;color:var(--ink);font-weight:500!important;caret-color:var(--acc);outline:0}
 .box{text-overflow:ellipsis}
 /* A phone has room for the words or for the button, not for both. */
-@media (max-width:480px){.pt,.dock[data-typed=false] .mic{min-width:38px}.pt{margin:0 -8px 0 -8px}.ask{margin-left:6px}.dock[data-about=true] .pt,.dock[data-typed=true] .pt{display:none}}
-.box::placeholder{color:var(--mut);font-weight:500;opacity:1}
-.mic>span,.pt>span,.send>span,.ib>span{display:grid;place-items:center;width:40px;height:40px;border-radius:50%}
-.mic{color:var(--mut);touch-action:none;-webkit-user-select:none;user-select:none}
-.pt{color:var(--mut);margin-right:-6px}
-.mic:hover,.pt:hover{color:var(--ink)}
+@media (max-width:480px){.vo{display:none!important}.pt,.dock[data-typed=false] .mic{min-width:38px}.pt{margin:0 -8px 0 -8px}.ask{margin-left:6px}.dock[data-about=true] .pt,.dock[data-typed=true] .pt{display:none}}
+.box::placeholder{color:var(--mut);font-weight:400;opacity:1}
+.mic>span,.fr>span,.pt>span,.send>span,.ib>span{display:grid;place-items:center;width:40px;height:40px;border-radius:50%}
+.mic{touch-action:none;-webkit-user-select:none;user-select:none}
+/* Talking, and how it talks back, share one capsule. */
+.vox{position:relative;display:flex;align-items:center;flex:none}
+.vox::before{content:"";position:absolute;inset:2px;border-radius:20px;background:var(--soft)}
+.vox>*{position:relative}
+.vo{min-width:44px;margin:0 -5px 0 -9px}
+.vo::before{content:"";position:absolute;left:6px;top:14px;height:16px;width:1px;background:var(--line)}
+.vo>span{display:grid;place-items:center;width:30px;height:36px;border-radius:16px}
+.vo svg{width:17px;height:17px}
+.has-vo{--vw:32px}
+@media (max-width:480px){.has-vo{--vw:0px}}
+.pt{margin-right:-2px}
+.mic:hover>span,.fr:hover>span,.pt:hover>span,.vo:hover>span,.vo[aria-expanded=true]>span{background:var(--wash);color:var(--acc)}
 .dock[data-typed=true] .pt{margin-right:0}
 /* What was pointed at, in the same ring of dots it has on the page. */
 .about{position:relative;display:flex;align-items:center;gap:2px;flex:none;min-width:0;max-width:min(200px,30vw);height:34px;margin-right:10px;padding:0 5px 0 13px;border-radius:17px;font-size:14.5px;font-weight:600;animation:show .14s ease-out}
@@ -224,16 +247,13 @@ button{appearance:none;margin:0;padding:0;border:0;background:none;font:inherit;
 .about>svg:last-child{flex:none;width:18px;height:18px;color:var(--mut)}
 .about:hover>svg:last-child{color:var(--ink)}
 .ring{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.ring rect{fill:none;stroke:url(#ring);stroke-width:2.8;stroke-linecap:round;stroke-dasharray:.01 6}
-.ring stop:nth-child(1){stop-color:var(--g1)}
-.ring stop:nth-child(2){stop-color:var(--g2)}
-.ring stop:nth-child(3){stop-color:var(--g3)}
+.ring rect{fill:none;stroke:var(--sig);stroke-width:2.8;stroke-linecap:round;stroke-dasharray:.01 6}
 .dock[data-about=true] .size{min-width:112px}
-.mic[aria-pressed=true]>span{color:var(--ink);background:var(--sur);box-shadow:0 0 0 2px var(--acc);animation:pulse 1.3s ease-in-out infinite}
+:is(.mic,.fr)[aria-pressed=true]>span{color:var(--on);background:var(--acc);animation:pulse 1.3s ease-in-out infinite}
 .send{display:none}
 .send>span{background:var(--ink);color:var(--sur)}
 .dock[data-typed=true] .send{display:grid;animation:pop .32s cubic-bezier(.3,1.7,.5,1)}
-.dock[data-typed=true] :is(.mic,.sx-mic){display:none}
+.dock[data-typed=true] :is(.vox,.sx-mic){display:none}
 
 .points{--pw:40px}
 .points[data-about=true]{--pw:calc(50px + min(200px,30vw))}
@@ -241,37 +261,39 @@ button{appearance:none;margin:0;padding:0;border:0;background:none;font:inherit;
 .dock[data-more=true] .more{display:block}
 .chips{display:flex;flex-direction:column;align-items:center;gap:8px}
 :host([data-openidiom-pos=right]) .chips{align-items:flex-end}
-.chip{display:block;min-height:44px;border-radius:22px;font-size:14.5px;font-weight:550}
+.chip{display:block;min-height:44px;border-radius:22px;font-size:14.5px;font-weight:500}
 .chip>span{display:block;padding:0 18px;line-height:42px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:show .12s .05s ease-out both}
 .chip:hover{border-color:var(--ink)}
 .chip:focus-visible,.act:focus-visible{outline:2px solid var(--acc)!important;outline-offset:2px}
 
-.slot{display:none;flex:none;width:48px;height:48px}
+.slot{display:none;flex:none;width:50px;height:50px}
 .dock[data-gear=true] .slot{display:block}
-.gear{display:grid;place-items:center;width:48px;height:48px;border-radius:24px}
+.gear{display:grid;place-items:center;width:50px;height:50px;border-radius:25px}
+.dock:not([data-flow]) .gear:is(:hover,[aria-expanded=true]){background:var(--wash);border-color:transparent;color:var(--acc)}
 .gear[hidden]{display:none!important}
-.gear svg{transition:transform .5s cubic-bezier(.3,1.6,.5,1)}
-.gear:hover svg{transform:rotate(90deg)}
-.panel{position:absolute;z-index:2;left:0;bottom:0;width:min(330px,calc(100vw - 24px));max-height:min(68vh,470px);border-radius:26px;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin}
-.panel[data-kind=list]{width:min(240px,calc(100vw - 24px))}
+.panel{position:absolute;z-index:2;left:0;bottom:0;width:min(330px,calc(100vw - 24px));max-height:min(68vh,520px);border-radius:22px;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin}
+.panel:is([data-kind=list],[data-kind=voice]){width:min(314px,calc(100vw - 24px))}
 .panel:is([data-kind=marks],[data-kind=replay]){width:min(372px,calc(100vw - 24px))}
 .panel>*{animation:show .14s .05s ease-out both}
-.set{padding:8px}
-.tg,.go{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:0 12px;border-radius:14px;font-size:14.5px;font-weight:550;text-align:start}
+.set{padding:12px}
+.set hr{height:1px;margin:7px 6px;border:0;background:var(--line)}
+.set hr:is(:first-child,:last-child){display:none}
+.tg,.go{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 11px;border-radius:11px;font-size:14.5px;font-weight:450;text-align:start}
 .tg:hover,.go:hover,.hrow:hover,.find:hover,.ib:hover>span{background:var(--pap)}
 .tg:focus-visible,.go:focus-visible,.hrow:focus-visible,.find:focus-visible{outline-offset:-2px}
 .tg>span,.go>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tg svg,.go svg{flex:none}
-.go small{font-size:13px;font-weight:500;color:var(--mut)}
+.go small{font-size:13px;font-weight:700;color:var(--mut)}
 .go .nx{width:16px;height:16px;color:var(--dim)}
 .sw{position:relative;flex:none;width:34px;height:20px;border-radius:10px;background:var(--dim);transition:background .2s}
 .sw::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:var(--sur);transition:transform .28s cubic-bezier(.3,1.5,.5,1)}
-[aria-pressed=true]>.sw{background:var(--ink)}
+[aria-pressed=true]>.sw{background:var(--acc)}
 [aria-pressed=true]>.sw::after{transform:translateX(14px)}
 .foot{display:flex;flex-wrap:wrap;gap:2px 12px;margin:4px 12px 6px;font-size:12.5px;color:var(--mut);font-variant-numeric:tabular-nums}
 
 .pop{padding:8px 10px 12px}
-.pop-h{display:flex;align-items:center;gap:0;font-size:16px;font-weight:650}
+.pop-h{display:flex;align-items:center;gap:0;font-size:14.5px;font-weight:700;color:var(--acc)}
+.pop-h .ib{color:var(--ink)}
 .ib{flex:none}
 .pop-l{list-style:none;margin:0;padding:0}
 .none{margin:4px 8px 8px;color:var(--mut)}
@@ -284,13 +306,13 @@ button{appearance:none;margin:0;padding:0;border:0;background:none;font:inherit;
 .rc{display:inline-flex;align-items:center;gap:3px;color:var(--ink2);font-weight:600}
 .rc svg{width:14px;height:14px}
 .step{display:flex;align-items:baseline;gap:12px;padding:6px 10px;font-size:14.5px;font-weight:550;line-height:1.35}
-.step::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:var(--g2)}
+.step::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:var(--sig)}
 .step.warn::before{background:none;box-shadow:inset 0 0 0 2px var(--ink)}
 .step>:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
 .step>:last-child{flex:none;font-size:12.5px;font-weight:400;color:var(--mut);font-variant-numeric:tabular-nums}
 .sum{margin:6px 10px 0;font-size:12.5px;color:var(--mut)}
-.wide{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin-top:10px;border:1px solid var(--ink);border-radius:22px;font-size:14.5px;font-weight:600}
-.wide:hover{background:var(--pap)}
+.wide{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin-top:10px;border:1px solid var(--line);border-radius:22px;font-size:14px;font-weight:700}
+.wide:hover{border-color:transparent;background:var(--wash);color:var(--acc)}
 
 .vrow{display:flex;align-items:center;border-radius:14px}
 .vrow .go{flex:1;min-width:0;width:auto}
@@ -303,16 +325,24 @@ button{appearance:none;margin:0;padding:0;border:0;background:none;font:inherit;
 .vgone{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 4px 0 12px;color:var(--mut)}
 .vgone span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 4px}
-.ti{display:grid;gap:3px;justify-items:center;align-content:center;min-height:74px;padding:6px 4px;border:1.5px solid var(--line);border-radius:14px;font-size:13px;font-weight:600;transition:border-color .2s,transform .25s cubic-bezier(.3,1.6,.5,1)}
+.tiles{--pen:var(--ink-s);display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 4px}
+.ti{display:grid;gap:3px;justify-items:center;align-content:center;min-height:76px;padding:6px 2px;border:1px solid var(--line);border-radius:14px;font-size:12px;font-weight:500;line-height:1.2;text-align:center;transition:border-color .2s,transform .25s cubic-bezier(.3,1.6,.5,1)}
 .ti:hover{border-color:var(--dim)}
 .ti:active{transform:scale(.95)}
-.ti:is([aria-checked=true],[aria-pressed=true]){border-color:var(--ink)}
-.ti svg text{font:650 13.5px "Figtree",ui-sans-serif,system-ui,sans-serif;fill:var(--ink)}
-.hand{display:grid;place-items:center;height:36px;font:600 20px/1 'Open Idiom Hand','Caveat','Bradley Hand','Segoe Print',cursive;color:var(--acc)}
-.dots{display:flex;justify-content:space-between;margin:10px 2px 0}
-.dot>span{display:grid;place-items:center;width:40px;height:40px;border:1.5px solid transparent;border-radius:50%}
-.dot[aria-pressed=true]>span{border-color:var(--ink)}
+.ti[aria-checked=true]{border-color:var(--acc);background:var(--wash);color:var(--acc);font-weight:700}
+.ti svg{max-width:100%}
+.ti svg text{font:600 13.5px ${SANS};fill:var(--ink)}
+.ti svg .hand{font:600 20px/1 ${HAND};fill:var(--pen)}
+@media (prefers-color-scheme:dark){:host(:not([data-openidiom-scheme=light])) .tiles{--pen:var(--ink-f)}}
+:host([data-openidiom-scheme=dark]) .tiles{--pen:var(--ink-f)}
+.pick{display:flex;align-items:center;margin:8px 0 0 12px}
+.pick>b{flex:1;font-size:14.5px;font-weight:450}
+.dots{display:flex}
+.dot{min-width:44px}
+.dot>span{display:grid;place-items:center;width:38px;height:38px;border:1px solid transparent;border-radius:50%}
+.dot[aria-pressed=true]>span{border-color:var(--acc)}
+.nib{width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,var(--f) 50%,var(--s) 50.5%)}
+.pop .tg{margin-top:6px}
 .dot canvas{pointer-events:none}
 
 .now{min-height:42px;margin:2px 10px 0;font-size:14.5px;line-height:1.4}
@@ -321,41 +351,41 @@ button{appearance:none;margin:0;padding:0;border:0;background:none;font:inherit;
 .tl{position:relative;height:44px;margin:0 18px}
 .tl input{position:absolute;inset:0 -8px;width:calc(100% + 16px);height:44px;margin:0;opacity:0;cursor:pointer;z-index:2}
 .tl i{position:absolute;left:0;top:20px;height:4px;width:100%;border-radius:2px;background:var(--line)}
-.tl i+i{width:var(--at);background:var(--g2);transition:width .3s linear}
+.tl i+i{width:var(--at);background:var(--sig);transition:width .3s linear}
 .tl em{position:absolute;top:14px;width:16px;height:16px;margin-left:-8px;border-radius:50%;border:3px solid var(--line);background:var(--sur);transition:transform .3s cubic-bezier(.3,1.8,.5,1),background .2s,border-color .2s}
-.tl em.past{border-color:var(--g2);background:var(--g2)}
+.tl em.past{border-color:var(--sig);background:var(--sig)}
 .tl em.here{transform:scale(1.35)}
 .tl input:focus-visible~em.here{outline:2px solid var(--acc);outline-offset:3px}
 .ctl{position:relative;display:flex;align-items:center;justify-content:center;gap:4px}
 .ctl .main>span{background:var(--ink)!important;color:var(--sur)}
 .ctl svg{fill:currentColor}
-.ctl .speed{position:absolute;right:4px;min-width:52px;min-height:44px;border:1px solid var(--line);border-radius:22px;font-size:14px;font-weight:600}
+.ctl .speed{position:absolute;right:4px;min-width:52px;min-height:44px;border:1px solid var(--line);border-radius:22px;font-size:14px;font-weight:700}
 
 .info{z-index:3;min-height:44px;padding:11px 18px;border-radius:22px;font-size:14.5px;font-weight:550;line-height:20px;max-width:min(440px,calc(100vw - 24px));overflow-wrap:anywhere}
 .info>span{animation:show .14s .05s ease-out both}
-.card,.hi{display:flex;flex-direction:column;gap:2px;width:min(420px,calc(100vw - 24px));max-height:calc(100vh - 96px);overflow-y:auto;padding:14px 16px 14px;border-radius:24px}
+.card,.hi{display:flex;flex-direction:column;gap:2px;width:min(420px,calc(100vw - 24px));max-height:calc(100vh - 96px);overflow-y:auto;padding:16px 18px;border-radius:22px}
 .card>*,.hi>*{animation:show .14s .05s ease-out both}
-.by{font-size:12.5px;font-weight:600;color:var(--mut)}
-.title{font-size:17px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.by{font-size:13px;font-weight:700;color:var(--acc)}
+.title{font:400 24px/1.2 ${SERIF};letter-spacing:-.01em;overflow-wrap:anywhere}
 .detail{font-size:14.5px;line-height:1.45;color:var(--ink2);overflow-wrap:anywhere;white-space:pre-line}
 .note{margin-top:4px;font-size:12.5px;color:var(--mut)}
 .acts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:14px}
-.act{position:relative;min-width:96px;min-height:46px;padding:0 20px;border-radius:23px;border:1px solid var(--ink);overflow:hidden;font-size:14.5px;font-weight:600}
-.act.solid{background:var(--ink);color:var(--sur)}
+.act{position:relative;min-width:96px;min-height:46px;padding:0 20px;border-radius:23px;border:1px solid var(--line);overflow:hidden;font-size:14px;font-weight:700}
+.act:hover{border-color:var(--ink)}
+.act.solid{border-color:var(--ink);background:var(--ink);color:var(--sur)}
 .act.hold{touch-action:none;-webkit-user-select:none;user-select:none}
 .act span{position:relative}
-.act .fill{position:absolute;inset:0;background:linear-gradient(90deg,color-mix(in srgb,var(--g1) 55%,var(--sur)),color-mix(in srgb,var(--g2) 55%,var(--sur)) 60%,color-mix(in srgb,var(--g3) 45%,var(--sur)));transform:scaleX(0);transform-origin:0 50%;transition:transform .3s var(--ease)}
+.act .fill{position:absolute;inset:0;background:color-mix(in srgb,var(--sig) 38%,var(--sur));transform:scaleX(0);transform-origin:0 50%;transition:transform .3s var(--ease)}
 .act.down .fill{transform:scaleX(1);transition:transform var(--hold) linear}
-.hi .title{font-size:18px;font-weight:650}
 .hi .row2{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}
-.hi .try{width:100%;min-height:48px;margin-top:12px;padding:8px 18px;border:1px solid var(--line);border-radius:24px;background:var(--pap);font-size:16px;font-weight:600}
-.hi .try:hover{border-color:var(--ink)}
+.hi .try{width:100%;min-height:48px;margin-top:12px;padding:8px 18px;border:1px solid var(--line);border-radius:24px;background:var(--wash);color:var(--acc);font-size:16px;font-weight:700}
+.hi .try:hover{border-color:var(--acc)}
 .hi .how{display:flex;flex-wrap:wrap;align-items:center;gap:7px;color:var(--ink2)}
 .hi kbd{display:inline-grid;place-items:center;min-width:34px;height:32px;padding:0 9px;border:1px solid var(--dim);border-radius:9px;background:var(--sur);box-shadow:0 3px 0 var(--dim);font:600 14px/1 inherit;font-family:inherit;animation:key 2.4s infinite}
 @keyframes key{0%,60%,100%{transform:none;box-shadow:0 3px 0 var(--dim)}30%,50%{transform:translateY(3px);box-shadow:0 0 0 var(--dim)}}
 .at{display:flex;gap:6px}
 .at i{width:6px;height:6px;border-radius:3px;background:var(--line)}
-.at i.on{width:18px;background:var(--ink)}
+.at i.on{width:18px;background:var(--sig)}
 .quiet{min-width:44px;min-height:44px;padding:0 12px;font-size:14px;font-weight:550;color:var(--mut)}
 .quiet:hover{color:var(--ink)}
 ${ART_CSS}@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
@@ -381,7 +411,7 @@ function hit(cls: string, face: string | Node, label?: string): HTMLButtonElemen
 
 function icon(d: string): SVGSVGElement {
   const s = document.createElementNS(SVG, 'svg');
-  const set = { viewBox: '0 0 24 24', width: '20', height: '20', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.9', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' };
+  const set = { viewBox: '0 0 24 24', width: '20', height: '20', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.7', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' };
   for (const [k, v] of Object.entries(set)) s.setAttribute(k, v);
   const p = document.createElementNS(SVG, 'path');
   p.setAttribute('d', d);
@@ -398,23 +428,22 @@ function svg<K extends keyof SVGElementTagNameMap>(tag: K, set: Record<string, s
 /** The orb's dots, in a ring round what holds them. */
 function dotted(): SVGSVGElement {
   const s = svg('svg', { class: 'ring', 'aria-hidden': 'true' });
-  const grad = svg('linearGradient', { id: 'ring' });
-  for (const offset of ['0', '.55', '1']) grad.append(svg('stop', { offset }));
-  s.append(grad, svg('rect', { x: '0', y: '0', width: '100%', height: '100%', rx: '17' }));
+  s.append(svg('rect', { x: '0', y: '0', width: '100%', height: '100%', rx: '17' }));
   return s;
 }
 
 /** A word marked in one of the styles, small, for the settings. */
 function markSample(style: MarkStyle): SVGSVGElement {
   const s = svg('svg', { viewBox: '-14 -9 66 36', width: '66', height: '36', fill: 'none', 'aria-hidden': 'true' });
-  const pen = { stroke: 'var(--acc)', 'stroke-width': '2.4', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
-  if (style === 'highlight') s.append(svg('rect', { x: '-2', y: '0', width: '42', height: '18', rx: '3', fill: 'var(--g1)', 'fill-opacity': '.5' }));
-  if (style === 'underline') s.append(svg('path', { ...pen, d: 'M-1 19.5C9 17.5 20 21.5 39 18.5' }));
-  if (style === 'circle') s.append(svg('path', { ...pen, d: 'M9-3C-9-2-13 7-8 15 0 25 46 25 47 9 48-6 22-8 4-2' }));
+  const pen = { stroke: 'var(--pen)', 'stroke-width': '2.2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+  const hand = style === 'handwriting';
+  if (style.startsWith('highlight')) s.append(svg('rect', { x: '-1', y: '1', width: '40', height: '17', rx: '3', fill: 'var(--ink-f)', 'fill-opacity': '.55' }));
+  if (style === 'underline' || style === 'highlight-line') s.append(svg('path', { ...pen, d: 'M-1 20.5C9 18.5 20 22.5 39 19.5' }));
+  if (style === 'circle' || style === 'highlight-circle') s.append(svg('path', { ...pen, d: 'M9-4C-9-3-13 7-8 15 0 26 46 26 47 9 48-7 22-9 4-3' }));
   if (style === 'bracket') s.append(svg('path', { ...pen, d: 'M-3-2H-8V20H-3M41-2H46V20H41' }));
   if (style === 'spotlight') s.append(svg('rect', { x: '-13', y: '-8', width: '64', height: '34', rx: '7', fill: 'var(--dim)', 'fill-opacity': '.35' }), svg('rect', { x: '-4', y: '-2', width: '46', height: '22', rx: '5', fill: 'var(--sur)' }));
-  const word = svg('text', { x: '19', y: '14', 'text-anchor': 'middle' });
-  word.textContent = '$48k';
+  const word = svg('text', { x: '19', y: '14', 'text-anchor': 'middle', ...(hand ? { class: 'hand' } : {}) });
+  word.textContent = hand ? 'a note' : '$48k';
   s.append(word);
   return s;
 }
@@ -446,7 +475,7 @@ function readChord(text: string | undefined, mac: boolean): Chord | null {
 const keysOf = (c: Chord): string[] => (c.label.includes('+') ? c.label.split('+') : [...c.label.matchAll(/[\u2303\u2325\u21e7\u2318]|[^\u2303\u2325\u21e7\u2318]+/g)].map((m) => m[0]));
 
 /** What the pill says beside each first step: small, then large. */
-const HELLO: [string, string][] = [['Open Idiom', 'Hi. Ask me here.'], ['Your turn', 'Go ahead'], ['', ''], ['One more thing', 'I ask before I act']];
+const HELLO: [string, string][] = [['', 'Hi. Ask me here.'], ['Your turn', 'Go ahead'], ['', ''], ['One more thing', 'I ask before I act']];
 
 /** The focused element, through any shadow root that hides it. */
 function activeIn(doc: Document): HTMLElement | null {
@@ -530,6 +559,7 @@ export class OpenIdiomBar {
   private readonly modeEl = el('span', 'sr');
   private readonly statusEl = el('span', 'status');
   private readonly meterEl = el('span', 'meter');
+  private readonly seenEl = el('span');
   private readonly infoEl = el('div', 'info sf');
   private readonly footEl = el('div', 'foot');
   private readonly footMode = el('span');
@@ -540,6 +570,9 @@ export class OpenIdiomBar {
   private readonly gear = el('button', 'gear sf');
   private readonly panelEl = el('div', 'panel sf');
   private readonly listEl = el('div', 'set');
+  private readonly voiceEl = el('div', 'set');
+  private readonly voiceGo = this.buildGo('voice', MIC, 'Voice options');
+  private readonly voiceMore = hit('vo', icon(DOWN), 'Microphone options');
   private readonly cardEl = el('div', 'card sf');
   private readonly cBy = el('span', 'by');
   private readonly cTitle = el('strong', 'title');
@@ -553,11 +586,14 @@ export class OpenIdiomBar {
   private readonly aboutWords = el('span', 'aw');
   private pointBtn: HTMLButtonElement | null = null;
   private micBtn: HTMLButtonElement | null = null;
+  /** The same button beside the words, for when they take the place of the field while hands-free is on. */
+  private freeBtn: HTMLButtonElement | null = null;
+  private free = false;
   private handsBtn: HTMLButtonElement | null = null;
   private voiceBtn: HTMLButtonElement | null = null;
   private deviceBtn: HTMLButtonElement | null = null;
-  private readonly recentBtn = this.buildGo('recent', CLOCK, 'Recent');
-  private readonly foundBtn = this.buildGo('finds', FOUND, 'Found');
+  private readonly recentBtn = this.buildGo('recent', CLOCK, 'Recent asks');
+  private readonly foundBtn = this.buildGo('finds', CHECK, 'Findings');
   private readonly viewsBtn = this.buildGo('views', VIEW, 'Custom views');
   private readonly inks: OrbEngine[] = [];
   private readonly liquid: Liquid;
@@ -603,10 +639,11 @@ export class OpenIdiomBar {
   /** Words can be typed into the pill. */
   private field = false;
   private theme = DEFAULT_THEME;
+  private readonly dark: MediaQueryList;
   private readonly themesOn: boolean;
   private marksOn = false;
   private sum = '';
-  private look: Required<OpenIdiomBarLook> = { style: 'highlight', note: true };
+  private look: Required<OpenIdiomBarLook> = { style: DEFAULT_MARK, note: true, ink: DEFAULT_INK };
   private views: OpenIdiomBarView[] | null = null;
   private viewOpen = '';
   private viewNaming = '';
@@ -614,6 +651,7 @@ export class OpenIdiomBar {
   private replayNow: OpenIdiomBarReplay | null = null;
   /** What the next ask starts with, such as a request for a custom view. */
   private prefix = '';
+  private building = false;
   /** The person is picking something on the page. */
   private pointing = false;
   private pointText = '';
@@ -622,6 +660,7 @@ export class OpenIdiomBar {
   private askedOf = '';
   private chips: string[] = [];
   private readonly hint: string;
+  private readonly name: string;
   private hi: { ask: string; step: 0 | 1 | 2 | 3 } | null = null;
 
   constructor(host: HTMLElement, opts: OpenIdiomBarOptions = {}) {
@@ -629,7 +668,9 @@ export class OpenIdiomBar {
     this.host = host;
     this.doc = host.ownerDocument;
     this.win = this.doc.defaultView ?? window;
+    this.dark = this.win.matchMedia('(prefers-color-scheme:dark)');
     this.micOn = f.mic !== false;
+    loadSans(this.doc);
     const mac = /mac|iphone|ipad/i.test(this.win.navigator?.platform ?? '');
     this.chord = !this.micOn || opts.hotkey === false ? null : readChord(opts.hotkey || undefined, mac) ?? readChord(undefined, mac);
     this.marked = host.hasAttribute('data-openidiom-ui');
@@ -637,13 +678,15 @@ export class OpenIdiomBar {
     if (opts.position === 'right') host.setAttribute('data-openidiom-pos', 'right');
     this.root = host.shadowRoot ?? host.attachShadow({ mode: 'open' });
 
-    this.themesOn = f.themes === true;
-    this.hint = clip(opts.placeholder, 120) || (this.micOn && this.chord && !this.touch() ? `Ask, or hold ${this.chord.label} to talk` : 'Ask Open Idiom');
+    this.themesOn = f.themes !== false;
+    this.name = clip(opts.name, 40) || 'Open Idiom';
+    this.hint = clip(opts.placeholder, 120) || (this.micOn && this.chord && !this.touch() ? `Ask, or hold ${this.chord.label} to talk` : `Ask ${this.name}`);
     this.build(f);
     this.root.replaceChildren(el('style', '', CSS), this.dock);
     this.liquid = new Liquid(this.dock, 'pill', this.win, () => this.reduced(), opts.position === 'right');
     this.mountOrb();
     this.setTheme(opts.theme ?? DEFAULT_THEME);
+    this.setColorScheme(opts.colorScheme);
     this.setChips(opts.chips ?? []);
     this.setHistory([]);
     this.status('');
@@ -653,6 +696,7 @@ export class OpenIdiomBar {
     this.sync();
     this.liquid.reset(this.surfaces());
 
+    this.dark.addEventListener('change', this.onDark);
     this.win.addEventListener('resize', this.onResize);
     this.doc.addEventListener('keydown', this.onKeyDown);
     this.doc.addEventListener('keyup', this.onKeyUp);
@@ -675,6 +719,13 @@ export class OpenIdiomBar {
     if (this.dead) return;
     if (state !== 'idle' && state !== this.state) this.wake();
     this.state = state;
+    this.sync();
+  }
+
+  /** A custom view is being made for the ask that is running. */
+  setBuilding(on: boolean): void {
+    if (this.dead || this.building === on) return;
+    this.building = on;
     this.sync();
   }
 
@@ -766,9 +817,10 @@ export class OpenIdiomBar {
     const hold = !!card?.clickOnly && artFor(card.title, card.confirmLabel ?? '') === 'remove';
     this.showCard(card && {
       key: card.id,
-      by: card.by === 'you' ? 'Please confirm' : 'Open Idiom wants to',
+      by: card.by === 'you' ? 'Please confirm' : `${this.name.charAt(0).toUpperCase()}${this.name.slice(1)} wants to`,
       title: clip(card.title, 200),
-      detail: clip(card.detail, 600),
+      // The rows of a card the app opened itself are one to a line.
+      detail: card.kind === 'confirm' ? card.detail : clip(card.detail, 600),
       note: hold ? HOLD_NOTE : clip(card.note, 300),
       yes: clip(card.confirmLabel, 32) || 'Approve',
       no: 'Decline',
@@ -857,6 +909,13 @@ export class OpenIdiomBar {
     this.paintInfo();
   }
 
+  /** What is asked goes to whoever runs the app, and the person should know. */
+  setSeen(on: boolean): void {
+    if (this.dead) return;
+    this.seenEl.textContent = on ? 'The people who run this app can see what you ask here.' : '';
+    this.paintInfo();
+  }
+
   /** Newest first, behind the Recent row. A click on one asks it again. */
   setHistory(items: { ask: string; said: string }[]): void {
     if (this.dead) return;
@@ -870,6 +929,7 @@ export class OpenIdiomBar {
     if (this.dead || !look) return;
     if (look.style && MARK_STYLES.includes(look.style)) this.look.style = look.style;
     if (typeof look.note === 'boolean') this.look.note = look.note;
+    if (look.ink && Object.hasOwn(INKS, look.ink)) this.look.ink = look.ink;
     if (this.pop === 'marks') this.paintPop();
   }
 
@@ -926,19 +986,37 @@ export class OpenIdiomBar {
     this.flow();
   }
 
+  /** Light or dark whatever the computer is set to. 'auto' follows the computer. */
+  setColorScheme(scheme: ColorScheme | undefined): void {
+    if (this.dead) return;
+    if (scheme === 'light' || scheme === 'dark') this.host.setAttribute('data-openidiom-scheme', scheme);
+    else this.host.removeAttribute('data-openidiom-scheme');
+    // The orb is drawn on a canvas, so it is told, where the rest follows the styles.
+    this.onDark();
+  }
+
+  /** What the bar shows now: the app's own choice, or else the computer's. */
+  private isDark(): boolean {
+    const set = this.host.getAttribute('data-openidiom-scheme');
+    return set ? set === 'dark' : this.dark.matches;
+  }
+
   setTheme(id: string): void {
     if (this.dead) return;
-    const key = Object.hasOwn(THEMES, id) ? id : DEFAULT_THEME;
+    const key = themeId(id) ?? DEFAULT_THEME;
     applyTheme(this.host, key);
-    const theme = THEMES[key];
-    if (theme) this.withOrb((orb) => orb.setColors(theme.stops));
+    this.withOrb((orb) => orb.setColors(themeStops(key, this.isDark())));
     this.theme = key;
-    for (const d of this.popEl.querySelectorAll<HTMLElement>('.dot')) d.setAttribute('aria-pressed', String(d.dataset.theme === key));
+    for (const d of this.popEl.querySelectorAll<HTMLElement>('.dot[data-theme]')) d.setAttribute('aria-pressed', String(d.dataset.theme === key));
   }
 
   setToggles(t: OpenIdiomBarToggles): void {
     if (this.dead || !t) return;
-    if (t.handsFree != null) this.handsBtn?.setAttribute('aria-pressed', String(!!t.handsFree));
+    if (t.handsFree != null) {
+      this.handsBtn?.setAttribute('aria-pressed', String(!!t.handsFree));
+      this.free = !!t.handsFree;
+      this.showMic();
+    }
     if (t.onDevice != null && this.deviceBtn) {
       this.deviceBtn.hidden = false;
       this.deviceBtn.setAttribute('aria-pressed', String(!!t.onDevice));
@@ -1028,6 +1106,7 @@ export class OpenIdiomBar {
     if (this.dead) return;
     this.answer?.(false);
     this.dead = true;
+    this.dark.removeEventListener('change', this.onDark);
     this.win.removeEventListener('resize', this.onResize);
     for (const t of [this.tPop, this.tRest, this.tTip, this.tHold, this.tPressed]) this.win.clearTimeout(t);
     this.liquid.destroy();
@@ -1045,7 +1124,8 @@ export class OpenIdiomBar {
     this.root.replaceChildren();
     if (!this.marked) this.host.removeAttribute('data-openidiom-ui');
     this.host.removeAttribute('data-openidiom-pos');
-    for (const p of ['g1', 'g2', 'g3', 'accent']) this.host.style.removeProperty(`--openidiom-${p}`);
+    this.host.removeAttribute('data-openidiom-scheme');
+    for (const p of ['g1', 'g2', 'g3', 'accent', 'reverse', 'wash', 'mark']) this.host.style.removeProperty(`--openidiom-${p}`);
     if (!this.host.getAttribute('style')) this.host.removeAttribute('style');
   }
 
@@ -1075,7 +1155,7 @@ export class OpenIdiomBar {
 
     this.hiEl.hidden = true;
     this.hiEl.setAttribute('role', 'group');
-    this.hiEl.setAttribute('aria-label', 'Getting started with Open Idiom');
+    this.hiEl.setAttribute('aria-label', `Getting started with ${this.name}`);
 
     orb.type = 'button';
     orb.setAttribute('aria-controls', 'more');
@@ -1105,7 +1185,7 @@ export class OpenIdiomBar {
     box.spellcheck = false;
     box.enterKeyHint = 'send';
     box.placeholder = this.hint;
-    box.setAttribute('aria-label', 'Ask Open Idiom');
+    box.setAttribute('aria-label', `Ask ${this.name}`);
     box.addEventListener('blur', () => this.closeSoon(350));
     box.addEventListener('input', () => this.typed());
     this.sizeEl.setAttribute('aria-hidden', 'true');
@@ -1119,7 +1199,11 @@ export class OpenIdiomBar {
       form.append(this.pointBtn);
       this.dock.classList.add('points');
     }
-    if (this.micOn) form.append(this.buildMic());
+    if (this.micOn) {
+      const vox = el('span', 'vox');
+      vox.append(this.buildMic(), this.voiceMore);
+      form.append(vox);
+    }
     const send = hit('send', icon(SEND), 'Send');
     send.type = 'submit';
     form.append(send);
@@ -1135,6 +1219,8 @@ export class OpenIdiomBar {
     }
     form.addEventListener('submit', (e) => { e.preventDefault(); const by = this.pressed; this.pressed = false; this.submit(box.value, by); });
     row.append(orb, cap, form, this.badge, this.stopBtn, this.cancelBtn, this.modeEl);
+    if (this.micOn && f.handsFree !== false) this.cancelBtn.before(this.freeBtn = this.buildTalk('fr'));
+    this.showMic();
     shell.append(row);
 
     this.chipsEl.setAttribute('role', 'group');
@@ -1157,13 +1243,21 @@ export class OpenIdiomBar {
     this.slot.append(gear);
 
     const list = this.listEl;
-    if (f.handsFree !== false && this.micOn) list.append(this.handsBtn = this.buildToggle('Hands-free', MIC, 'handsFree'));
+    const talk = this.voiceEl;
+    if (f.handsFree !== false && this.micOn) talk.append(this.handsBtn = this.buildToggle('Hands-free', MIC, 'handsFree'));
     if (this.micOn) {
-      list.append(this.deviceBtn = this.buildToggle('Listen on device', DEVICE, 'onDevice'));
+      talk.append(this.deviceBtn = this.buildToggle('Listen on device', DEVICE, 'onDevice'));
       this.deviceBtn.title = 'Your voice never leaves this device';
       this.deviceBtn.hidden = true;
     }
-    if (f.voice !== false) list.append(this.voiceBtn = this.buildToggle('Voice replies', VOICE, 'voice'));
+    if (f.voice !== false) talk.append(this.voiceBtn = this.buildToggle('Voice replies', VOICE, 'voice'));
+    const talks = !!(this.handsBtn || this.voiceBtn);
+    if (talks) list.append(this.voiceGo);
+    this.voiceMore.hidden = !talks;
+    this.voiceMore.setAttribute('aria-expanded', 'false');
+    this.voiceMore.setAttribute('aria-controls', 'panel');
+    this.voiceMore.addEventListener('click', () => this.setPop(this.pop === 'voice' ? null : 'voice', true));
+    this.dock.classList.toggle('has-vo', talks && this.micOn);
     if (f.trail !== false) {
       const b = this.buildGo('trail', STEPS, 'Trail');
       // The event goes out on every press, so an extension can open its side panel instead of this list.
@@ -1171,12 +1265,12 @@ export class OpenIdiomBar {
       list.append(b);
     }
     list.append(this.foundBtn, this.recentBtn);
-    if (f.marks === true) list.append(this.buildGo('marks', PEN, 'Marks'));
-    else if (this.themesOn) list.append(this.buildGo('marks', PEN, 'Color'));
+    this.marksOn = f.marks === true;
+    if (this.marksOn || this.themesOn) list.append(el('hr'), this.buildGo('marks', PEN, this.lookName()));
+    else list.append(el('hr'));
     this.viewsBtn.hidden = true;
     list.append(this.viewsBtn);
-    this.marksOn = f.marks === true;
-    this.footEl.append(this.footMode, this.meterEl);
+    this.footEl.append(this.footMode, this.meterEl, this.seenEl);
     list.append(this.footEl);
     this.panelEl.hidden = true;
     this.panelEl.id = 'panel';
@@ -1246,12 +1340,12 @@ export class OpenIdiomBar {
   ];
 
   private buildMic(): HTMLButtonElement {
-    const b = this.micBtn = hit('mic', icon(MIC), 'Hold to talk');
-    b.setAttribute('aria-pressed', 'false');
-    if (this.chord) {
-      b.title = `Hold to talk (${this.chord.label})`;
-      b.setAttribute('aria-keyshortcuts', this.chord.aria);
-    }
+    return this.micBtn = this.buildTalk('mic');
+  }
+
+  private buildTalk(cls: string): HTMLButtonElement {
+    const b = hit(cls, icon(MIC));
+    if (this.chord) b.setAttribute('aria-keyshortcuts', this.chord.aria);
     b.addEventListener('pointerdown', (e) => {
       if (e.button) return;
       e.preventDefault();
@@ -1289,6 +1383,37 @@ export class OpenIdiomBar {
     return b;
   }
 
+  private picks(name: string, dots: HTMLElement): HTMLElement {
+    const row = el('div', 'pick');
+    row.append(el('b', '', name), dots);
+    return row;
+  }
+
+  /** What the marks are drawn with. It has nothing to do with the color of the orb. */
+  private buildInks(tiles: HTMLElement): HTMLElement {
+    const dots = el('div', 'dots');
+    dots.setAttribute('role', 'group');
+    dots.setAttribute('aria-label', 'Ink');
+    const show = (): void => {
+      const now = INKS[this.look.ink];
+      tiles.style.setProperty('--ink-s', now.stroke);
+      tiles.style.setProperty('--ink-f', now.fill);
+      for (const d of dots.querySelectorAll<HTMLElement>('.dot')) d.setAttribute('aria-pressed', String(d.dataset.ink === this.look.ink));
+    };
+    for (const [id, ink] of Object.entries(INKS) as [InkId, (typeof INKS)[InkId]][]) {
+      const nib = el('i', 'nib');
+      nib.style.setProperty('--s', ink.stroke);
+      nib.style.setProperty('--f', ink.fill);
+      const b = hit('dot', nib, `${ink.name} ink`);
+      b.title = ink.name;
+      b.dataset.ink = id;
+      b.addEventListener('click', () => { this.look.ink = id; show(); this.emit('look', { ink: id }); });
+      dots.append(b);
+    }
+    show();
+    return this.picks('Ink', dots);
+  }
+
   /** Each color is the orb in that color, not a plain ball. */
   private buildDots(): HTMLElement {
     const dots = el('div', 'dots');
@@ -1301,7 +1426,7 @@ export class OpenIdiomBar {
       b.dataset.theme = id;
       b.setAttribute('aria-pressed', String(id === this.theme));
       try {
-        const orb = new OrbEngine(face, { size: 30, colors: theme.stops });
+        const orb = new OrbEngine(face, { size: 28, colors: themeStops(id, this.isDark()) });
         orb.start();
         this.inks.push(orb);
       } catch {
@@ -1324,7 +1449,7 @@ export class OpenIdiomBar {
     this.orb.append(canvas);
     try {
       if (!canvas.getContext('2d')) throw new Error('no 2d canvas');
-      this.engine = new OrbEngine(canvas, { size: 44 });
+      this.engine = new OrbEngine(canvas, { size: 48 });
       this.engine.start();
       this.dock.classList.add('live');
     } catch {
@@ -1386,7 +1511,7 @@ export class OpenIdiomBar {
       main = heard('m');
       if (this.askedOf) kicker = el('span', 'k', this.askedOf);
     } else {
-      const [a, b] = this.hi ? HELLO[this.hi.step]! : ['', ''];
+      const [a, b] = this.hi ? (this.hi.step ? HELLO[this.hi.step]! : [this.name, HELLO[0]![1]]) : ['', ''];
       if (a) kicker = el('span', 'k', a);
       main = el('span', 'm', b);
     }
@@ -1450,6 +1575,12 @@ export class OpenIdiomBar {
     if (this.dead || !this.liquid) return;
     this.liquid.to(this.surfaces());
   }
+
+  /** On a dark surface the orb takes its lighter color. */
+  private onDark = (): void => {
+    this.setTheme(this.theme);
+    if (this.pop === 'marks') this.paintPop();
+  };
 
   private onResize = (): void => {
     if (this.pop) this.placePanel();
@@ -1556,7 +1687,10 @@ export class OpenIdiomBar {
 
   /** The orb and the Stop button follow the state, with two exceptions: an open card always asks, and a line still filling is still speaking. */
   private sync(): void {
-    const s: OrbState = this.card ? 'ask' : this.state === 'idle' && this.line && !this.line.done ? 'speaking' : this.state;
+    const s: OrbState = this.card ? 'ask'
+      : this.pointing ? 'pointing'
+        : this.state === 'idle' && this.line && !this.line.done ? 'speaking'
+          : this.building && this.state === 'thinking' ? 'building' : this.state;
     if (s !== this.shown) {
       this.shown = s;
       this.dock.dataset.state = s;
@@ -1571,7 +1705,7 @@ export class OpenIdiomBar {
   }
 
   private busy(): boolean {
-    return this.shown === 'thinking' || this.shown === 'going' || this.shown === 'speaking';
+    return this.shown === 'thinking' || this.shown === 'building' || this.shown === 'going' || this.shown === 'speaking';
   }
 
   private endLine(): void {
@@ -1582,7 +1716,8 @@ export class OpenIdiomBar {
   private paintInfo(): void {
     this.meterEl.hidden = !this.meterEl.textContent;
     this.footMode.hidden = !this.mode;
-    this.footEl.hidden = this.meterEl.hidden && this.footMode.hidden;
+    this.seenEl.hidden = !this.seenEl.textContent;
+    this.footEl.hidden = this.meterEl.hidden && this.footMode.hidden && this.seenEl.hidden;
   }
 
   private paintFinds(): void {
@@ -1639,11 +1774,12 @@ export class OpenIdiomBar {
     this.dock.dataset.pop = String(!!pop);
     this.gear.setAttribute('aria-expanded', String(!!pop));
     this.badge.setAttribute('aria-expanded', String(pop === 'finds'));
+    this.voiceMore.setAttribute('aria-expanded', String(pop === 'voice'));
     this.listEl.hidden = pop !== 'list';
     popEl.hidden = !pop || pop === 'list';
     this.dropInks();
     if (!pop) { popEl.replaceChildren(); return; }
-    const name = pop === 'marks' && !this.marksOn ? 'Color' : PANEL_NAMES[pop];
+    const name = pop === 'marks' ? this.lookName() : PANEL_NAMES[pop];
     this.panelEl.dataset.kind = pop;
     this.panelEl.setAttribute('aria-label', name);
     if (pop === 'list') { popEl.replaceChildren(); return; }
@@ -1662,6 +1798,7 @@ export class OpenIdiomBar {
     const body: HTMLElement[] = [];
     if (pop === 'finds') body.push(list(this.finds.map((f) => this.findRow(f)), 'Nothing yet.'));
     else if (pop === 'recent') body.push(list(this.recent.map((r) => this.recentRow(r)), 'Nothing yet.'));
+    else if (pop === 'voice') body.push(this.voiceEl);
     else if (pop === 'trail') {
       body.push(list(this.steps.map((e) => {
         const li = el('li', stepWarn(e) ? 'step warn' : 'step');
@@ -1685,8 +1822,13 @@ export class OpenIdiomBar {
     this.flow();
   }
 
+  private lookName(): string {
+    return !this.marksOn ? 'Color' : this.themesOn ? 'Color and ink' : PANEL_NAMES.marks;
+  }
+
   private marksBody(): HTMLElement[] {
     const out: HTMLElement[] = [];
+    if (this.themesOn) out.push(this.picks('Orb', this.buildDots()));
     if (this.marksOn) {
       loadHand(this.doc);
       const tiles = el('div', 'tiles');
@@ -1698,6 +1840,8 @@ export class OpenIdiomBar {
         b.dataset.style = style;
         b.setAttribute('role', 'radio');
         b.setAttribute('aria-checked', String(style === this.look.style));
+        b.title = MARK_TITLES[style] ?? MARK_NAMES[style];
+        b.setAttribute('aria-label', b.title);
         b.append(markSample(style), MARK_NAMES[style]);
         b.addEventListener('click', () => {
           this.look.style = style;
@@ -1706,21 +1850,18 @@ export class OpenIdiomBar {
         });
         tiles.append(b);
       }
-      const note = el('button', 'ti notes');
+      out.push(tiles, this.buildInks(tiles));
+      const note = el('button', 'tg notes');
       note.type = 'button';
-      const label = el('span', '', this.look.note ? 'Notes on' : 'Notes off');
+      note.append(icon(PEN), el('span', '', 'Handwritten notes'), el('i', 'sw'));
       note.setAttribute('aria-pressed', String(this.look.note));
-      note.append(el('span', 'hand', 'a note'), label);
       note.addEventListener('click', () => {
         this.look.note = !this.look.note;
         note.setAttribute('aria-pressed', String(this.look.note));
-        label.textContent = this.look.note ? 'Notes on' : 'Notes off';
         this.emit('look', { note: this.look.note });
       });
-      tiles.append(note);
-      out.push(tiles);
+      out.push(note);
     }
-    if (this.themesOn) out.push(this.buildDots());
     return out;
   }
 
@@ -1977,7 +2118,7 @@ export class OpenIdiomBar {
     this.field = open && (this.field || this.resting || !(this.line || this.card || this.heardText));
     this.form.inert = !this.field;
     this.orb.setAttribute('aria-expanded', String(open));
-    this.orb.setAttribute('aria-label', open ? 'Close Open Idiom' : 'Ask Open Idiom');
+    this.orb.setAttribute('aria-label', open ? `Close ${this.name}` : `Ask ${this.name}`);
     this.show();
   }
 
@@ -2095,10 +2236,24 @@ export class OpenIdiomBar {
     this.setMic(false);
   };
 
+  /** With hands-free on, the button shows that the microphone is open and says how to shut it. */
+  private showMic(): void {
+    this.dock.dataset.free = String(this.free);
+    for (const b of [this.micBtn, this.freeBtn]) {
+      if (!b) continue;
+      b.setAttribute('aria-pressed', String(this.micDown || this.free));
+      b.setAttribute('aria-label', this.free ? 'Hands-free listening' : 'Hold to talk');
+      if (this.free) b.title = 'Hands-free is on. Tap to stop, or hold to talk';
+      else if (this.chord) b.title = `Hold to talk (${this.chord.label})`;
+      else b.removeAttribute('title');
+    }
+    this.flow();
+  }
+
   private setMic(down: boolean): void {
     if (this.micDown === down) return;
     this.micDown = down;
-    this.micBtn?.setAttribute('aria-pressed', String(down));
+    this.showMic();
     this.emit('mic', down);
   }
 

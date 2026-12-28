@@ -2,32 +2,39 @@ import type { Box, OrbState } from '../types.js';
 import type { ThemeStops } from './tokens.js';
 export type RGB = [number, number, number];
 export declare function parseColor(value: string | undefined): RGB | null;
+/** A dot's fixed place on the sphere, and three numbers of its own between 0 and 1. */
 export interface Dot {
     lat: number;
-    lon: number;
-    cl: number;
-    sl: number;
-    /** Phase, so no two dots breathe or bubble together. */
-    n: number;
-    /** How heavily it trails. */
-    w: number;
-    /** One dot in three opens into the ring when the orb asks. */
-    halo: boolean;
-    /** Where on the ring it goes. */
-    ring: number;
-    /** Trail offset and its velocity, in radii. */
-    lx: number;
-    ly: number;
-    lvx: number;
-    lvy: number;
+    flat: number;
+    y: number;
+    angle: number;
+    u: number;
+    v: number;
+    rand: number;
 }
-export declare function makeDots(rings: number): Dot[];
+/** Rows of dots from pole to pole, evenly spaced on the sphere. */
+export declare function grid(rows: number): Dot[];
+/** Rows for an orb of this radius: few and bold when it is small, fine when it is large. */
+export declare function rowsFor(radius: number): number;
+/** Dots are sized for 33 rows. Fewer rows get bigger dots, a touch bolder still when there are very few. */
+export declare function dotScale(rows: number): number;
+/**
+ * sphere: at rest. bands: listening. digits: reading. coil: reading, held still. ring: waiting for a yes.
+ * check: done. halves: it cannot. wave: speaking. reach: pointing at something. bars: building a view.
+ */
+export type Shape = 'sphere' | 'bands' | 'digits' | 'coil' | 'ring' | 'check' | 'halves' | 'wave' | 'reach' | 'bars';
+/** What a shape needs besides the dot: the clock, how far the sphere has turned, and how loud it is. */
+export interface Beat {
+    t: number;
+    spin: number;
+    level: number;
+}
+/** Where a dot goes in a shape, and its size. All three are in radii. Size 0 is a dot on the far side. */
+export declare function place(shape: Shape, d: Dot, { t, spin, level }: Beat, out: [number, number, number]): void;
 export interface OrbEngineOptions {
     /** CSS pixels. Default 44. */
     size?: number;
     colors?: ThemeStops;
-    /** The neutral the "cant" grey takes its tint from. Default is the brand ink. */
-    ink?: string;
     /** False: nothing is scheduled until start(). Draw frames yourself with tick(). Default true. */
     autoplay?: boolean;
 }
@@ -37,9 +44,7 @@ export declare class OrbEngine {
     private readonly ctx;
     private readonly mq;
     private readonly core;
-    private pal;
-    private stops;
-    private ink;
+    private rgb;
     private size;
     private current;
     private readonly x;
@@ -49,9 +54,6 @@ export declare class OrbEngine {
     private readonly go;
     private dwell;
     private stretch;
-    private fedAt;
-    private beatAt;
-    private beat;
     private shotAt;
     private running;
     private destroyed;
@@ -98,7 +100,6 @@ export declare class OrbEngine {
 }
 export interface OrbFlightOptions {
     colors?: ThemeStops;
-    ink?: string;
     /** False: nothing is scheduled. Step the flight yourself with tick(). Default true. */
     autoplay?: boolean;
 }
@@ -106,8 +107,7 @@ export declare class OrbFlight {
     private canvas;
     private ctx;
     private readonly core;
-    private pal;
-    private ink;
+    private rgb;
     private readonly autoplay;
     private readonly x;
     private readonly y;
@@ -116,7 +116,6 @@ export declare class OrbFlight {
     private phase;
     private clock;
     private alpha;
-    private ring;
     private still;
     private waiters;
     private raf;
@@ -143,8 +142,6 @@ export declare class OrbFlight {
     private settleWaiters;
     private finish;
     private draw;
-    /** The ripple: a ring of dots in the orb's own colours, widening and thinning out. */
-    private drawRing;
 }
 /**
  * Registers the optional custom element. Attributes: state, size, theme.

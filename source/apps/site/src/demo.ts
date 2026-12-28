@@ -4,7 +4,7 @@
  * the same instant. Orbs are the SDK's own engine, stepped by the page's single frame loop.
  */
 import { OrbEngine, OrbFlight } from '../../../packages/sdk/src/web/orb';
-import { DEFAULT_THEME, THEMES, themeStops } from '../../../packages/sdk/src/web/tokens';
+import { DEFAULT_THEME, themeOf, themeStops } from '../../../packages/sdk/src/web/tokens';
 import { ASKS, CARD, CARD_MOMENT, EMPTY, NEW_DATE, SAYS, STATE_NAMES, STATE_NOTES, fold, moments, starts } from './script';
 import type { Branch, Ev, Moment, OrbState, Target, View } from './script';
 import { row, runs, type Entry, type TrailData } from './trail-view';
@@ -59,9 +59,9 @@ export function themeOrbs(theme: string): void {
   }
 }
 
-/** The page's own colors for a theme: the three gradient stops and the accent. */
+/** The page's own colors for a theme: the three stops and the accent. */
 export function themeColors(theme: string): [string, string, string, string] {
-  const t = (Object.hasOwn(THEMES, theme) ? THEMES[theme] : undefined) ?? THEMES[DEFAULT_THEME]!;
+  const t = themeOf(theme);
   return [t.stops[0], t.stops[1], t.stops[2], t.accent];
 }
 

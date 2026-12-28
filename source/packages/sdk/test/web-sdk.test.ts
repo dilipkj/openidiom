@@ -13,7 +13,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright';
 import type { Browser, BrowserContext, Locator, Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { AskResult, Finding, PlanRequest, SavedView, Slate, TrailCheck, TrailEntry } from '../src/types';
+import type { AskResult, ConfirmRequest, ConfirmResult, Finding, PlanRequest, SavedView, Slate, TrailCheck, TrailEntry } from '../src/types';
 import fixture from '../../../fixtures/northbeam.json';
 
 const root = resolve(fileURLToPath(new URL('../../..', import.meta.url)));
@@ -31,6 +31,7 @@ interface Northbeam {
     readonly views: SavedView[];
     readonly slates: { sendNotes(): Promise<boolean>; readonly saved: Slate[]; readonly open: Slate | null; show(id: string): Promise<boolean>; refresh(): Promise<{ changed: number } | null> } | null;
     decide(approve: boolean, how: 'click'): Promise<void>;
+    confirm(request: ConfirmRequest): Promise<ConfirmResult>;
     setPolicy(policy: unknown): unknown;
     readonly policy: Record<string, unknown>;
     readonly trail: { entries(): Promise<TrailEntry[]>; verify(): Promise<TrailCheck> };
@@ -379,6 +380,25 @@ describe('the Northbeam sample with OpenIdiom.init', () => {
     expect(await caption(page)).toContain('Left the Acme renewal as it was.');
   });
 
+  it('confirm() shows the app\'s own change on the card, and only a press on it runs the change', async () => {
+    const page = await open('deals');
+    await page.evaluate(() => {
+      const w = window as unknown as Win & { sent: number; answer: unknown };
+      w.sent = 0;
+      void w.northbeam.openidiom.confirm({ title: 'Send the grant letter?', rows: [{ label: 'To', value: 'Dana' }, { label: 'Amount', value: '$48,000' }], confirmLabel: 'Send letter', run: () => ++w.sent }).then((a) => { w.answer = a; });
+    });
+    const yes = page.locator('button.act.yes', { hasText: 'Send letter' });
+    await yes.waitFor();
+    await page.evaluate(async () => {
+      const { openidiom } = (window as unknown as Win).northbeam;
+      await openidiom.decide(true, 'click');
+      await openidiom.ask('yes');
+    });
+    expect(await page.evaluate(() => (window as unknown as { sent: number }).sent)).toBe(0);
+    await yes.click();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { answer: unknown }).answer)).toEqual({ outcome: 'approved', result: 1 });
+  });
+
   it('answers who, when and how much about a deal from its row, with no model', async () => {
     const page = await open('home');
     const answer = (text: string): Promise<{ said: string[]; marks: string[]; keyword: boolean }> => page.evaluate(async (t) => {
@@ -698,10 +718,10 @@ describe('first use and replay', () => {
     const pick = async (): Promise<void> => {
       await page.getByRole('button', { name: 'Ask Open Idiom' }).click();
       await page.getByRole('button', { name: 'Settings' }).click();
-      await page.getByRole('button', { name: /^Marks/ }).click();
+      await page.getByRole('button', { name: 'Color and ink' }).click();
     };
     await pick();
-    await page.getByRole('radio', { name: 'Circle' }).click();
+    await page.getByRole('radio', { name: 'Circle', exact: true }).click();
     await page.reload();
     await page.waitForFunction(() => !!(window as unknown as Partial<Win>).northbeam?.openidiom);
     await page.evaluate(() => (window as unknown as Win).northbeam.openidiom.ask('What is the Acme renewal worth?', { via: 'typed' }));
@@ -857,6 +877,97 @@ describe('pointing', () => {
   });
 });
 
+describe('hands-free', () => {
+  /** A recognizer that the test speaks through, and that can stop by itself as browsers do. */
+  const HEARD = `
+(() => {
+  const all = [];
+  class Heard {
+    constructor() { all.push(this); }
+    start() { this.open = true; }
+    stop() { this.open = false; setTimeout(() => this.onend && this.onend(), 0); }
+    abort() { this.open = false; }
+  }
+  window.SpeechRecognition = window.webkitSpeechRecognition = Heard;
+  window.__mics = () => all.filter((r) => r.open).length;
+  window.__hear = (text) => all.at(-1).onresult({ resultIndex: 0, results: [Object.assign([{ transcript: text }], { isFinal: true })] });
+  window.__quit = () => { for (let i = 0; i < 8; i++) { const r = all.at(-1); if (r.open) { r.open = false; r.onend(); } } };
+})();`;
+  interface Mic { __mics(): number; __hear(text: string): void; __quit(): void }
+  const mics = (page: Page): Promise<number> => page.evaluate(() => (window as unknown as Mic).__mics());
+  const hear = (page: Page, text: string): Promise<void> => page.evaluate((t) => (window as unknown as Mic).__hear(t), text);
+  const pending = (page: Page): Promise<string | null> => page.evaluate(() => (window as unknown as Win).northbeam.openidiom.pending?.target ?? null);
+  const approvals = async (page: Page): Promise<string[]> => (await trailOf(page)).filter((e) => e.type === 'approval').map((e) => String(e.data.decision));
+
+  async function free(hash = 'home'): Promise<Page> {
+    const page = await open(hash, [HEARD]);
+    await page.getByRole('button', { name: 'Skip' }).click();
+    await page.getByRole('button', { name: 'Ask Open Idiom' }).click();
+    await page.getByRole('button', { name: 'Settings' }).click();
+    await page.getByRole('button', { name: 'Voice options' }).click();
+    const hands = page.getByRole('button', { name: 'Hands-free', exact: true });
+    // The switch leaves the page with its panel, so a test that needs it later keeps hold of it.
+    await hands.evaluate((b) => { (window as unknown as { __hands: Element }).__hands = b; });
+    await hands.click();
+    await expect.poll(() => mics(page)).toBe(1);
+    return page;
+  }
+
+  it('shows on the microphone button that it is listening, and a tap there ends it', async () => {
+    const page = await free();
+    const mic = page.getByRole('button', { name: 'Hands-free listening' });
+    expect(await mic.getAttribute('aria-pressed')).toBe('true');
+    await mic.click();
+    await expect.poll(() => mics(page)).toBe(0);
+    const hold = page.getByRole('button', { name: 'Hold to talk' });
+    expect(await hold.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('goes off and says so when the browser stops listening', async () => {
+    const page = await free();
+    await page.evaluate(() => (window as unknown as Mic).__quit());
+    await page.getByText(/I stopped listening/).waitFor({ timeout: 3000 });
+    expect(await mics(page)).toBe(0);
+    await page.getByRole('button', { name: 'Hold to talk' }).waitFor({ timeout: 3000 });
+  });
+
+  async function card(): Promise<Page> {
+    const page = await free();
+    await page.evaluate(() => { void (window as unknown as Win).northbeam.openidiom.ask('Push Acme to the 30th'); });
+    await expect.poll(() => pending(page), { timeout: 5000 }).toBe('acme-save');
+    // The microphone is shut while Open Idiom speaks, and opens again after its line.
+    await expect.poll(() => caption(page)).toContain('say-so');
+    await page.waitForTimeout(700);
+    await expect.poll(() => mics(page)).toBe(1);
+    return page;
+  }
+
+  it('takes a spoken yes while the button is held, then goes on listening', async () => {
+    const page = await card();
+    await hear(page, 'yes');
+    await expect.poll(() => approvals(page), { timeout: 5000 }).toContain('held');
+    expect(await pending(page)).toBe('acme-save');
+    await expect.poll(() => mics(page)).toBe(1);
+    await page.getByRole('button', { name: 'Hands-free listening' }).hover();
+    await page.mouse.down();
+    await page.waitForTimeout(400);
+    await hear(page, 'yes');
+    await page.mouse.up();
+    await expect.poll(() => approvals(page), { timeout: 5000 }).toContain('approved');
+    await expect.poll(() => mics(page)).toBe(1);
+    await page.getByRole('button', { name: 'Hands-free listening' }).waitFor({ timeout: 3000 });
+  });
+
+  it('does not take a yes heard hands-free as held when hands-free is switched off', async () => {
+    const page = await card();
+    await hear(page, 'yes');
+    await page.evaluate(() => (window as unknown as { __hands: HTMLElement }).__hands.click());
+    await expect.poll(() => approvals(page), { timeout: 5000 }).toContain('held');
+    expect(await approvals(page)).not.toContain('approved');
+    expect(await pending(page)).toBe('acme-save');
+  });
+});
+
 describe('listening on this device', () => {
   const LOCAL_VOICE = `
 (() => {
@@ -874,6 +985,7 @@ describe('listening on this device', () => {
     await page.getByRole('button', { name: 'Skip' }).click();
     await page.getByRole('button', { name: 'Ask Open Idiom' }).click();
     await page.getByRole('button', { name: 'Settings' }).click();
+    await page.getByRole('button', { name: 'Voice options' }).click();
     const toggle = page.getByRole('button', { name: 'Listen on device' });
     expect(await toggle.getAttribute('aria-pressed')).toBe('false');
     // Nothing is asked of the browser before the person asks for it: some builds crash on the question.
@@ -901,6 +1013,7 @@ describe('listening on this device', () => {
     await page.getByRole('button', { name: 'Skip' }).click();
     await page.getByRole('button', { name: 'Ask Open Idiom' }).click();
     await page.getByRole('button', { name: 'Settings' }).click();
+    await page.getByRole('button', { name: 'Voice options' }).click();
     expect(await page.getByRole('button', { name: 'Hands-free' }).isVisible()).toBe(true);
     expect(await page.getByRole('button', { name: 'Listen on device' }).isVisible()).toBe(false);
   });

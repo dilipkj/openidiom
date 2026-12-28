@@ -6,7 +6,7 @@
  * packages/sdk/src/claude uses this for a Claude chat, and packages/sdk/src/agent/index.ts for the rest.
  */
 import { buildPrompt, clip, filterSnapshot, hostAllowed, ProviderError } from '../index';
-import type { ApprovalCard, AskResult, PlanCallOptions, PlanInput, PlanRequest, PlanResult, Provider, OpenIdiom, Snapshot, TrailEntry } from '../types';
+import type { ApprovalCard, AskResult, PlanCallOptions, PlanInput, PlanRequest, PlanResult, Provider, OpenIdiom, Snapshot, SnapshotRequest, TrailEntry } from '../types';
 
 /** The person may have to agree to the message in the chat first, so this is long. */
 const ANSWER_MS = 3 * 60_000;
@@ -22,7 +22,7 @@ export type Line = Record<string, unknown>;
 
 /** The part of the Open Idiom handle an assistant needs. */
 export type LinkedOpenIdiom = Pick<OpenIdiom, 'ask' | 'on' | 'policy' | 'pending' | 'history' | 'trail'> & {
-  adapter: { snapshot(): Promise<Snapshot> };
+  adapter: { snapshot(request?: SnapshotRequest): Promise<Snapshot> };
   bar?: { status(text: string): void };
 };
 
@@ -227,7 +227,7 @@ export function createRelay(parts: RelayParts): Relay {
       const policy = openidiom.policy;
       if (!policy.enabled) return "Open Idiom is switched off by this app's policy, so nothing here can be read or shown.";
       if (!hostAllowed(policy, parts.host)) return `This app's policy does not let text go to ${parts.host}, so nothing here can be read or shown.`;
-      const f = filterSnapshot(policy, await openidiom.adapter.snapshot());
+      const f = filterSnapshot(policy, await openidiom.adapter.snapshot(ask ? { ask, reason: 'ask' } : { reason: 'ask' }));
       const built = buildPrompt({ ask: ask || 'What is on this screen?', snapshot: f.snapshot, history: openidiom.history.slice(-5), hop: 0 }, { policy });
       // Text left the page, so it goes in the trail like any other read.
       void openidiom.trail.append('look', 'read', {

@@ -1,0 +1,22 @@
+<!doctype html>
+<title>Invoice 4711</title>
+<body>
+<form name="aspnetForm" onsubmit="return false">
+<table>
+  <tr><td>Invoice number:</td><td><input name="ctl00$Main$txt01" value="4711"></td></tr>
+  <tr><td>Vendor: *</td><td><input name="ctl00$Main$txt02" value="Acme" onchange="log.push('vendor:' + value)"></td></tr>
+  <tr><td>Status:</td><td><select name="ctl00$Main$ddl1" onchange="log.push('status:' + value)"><option>Open<option>Paid</select></td></tr>
+  <tr><td>Urgent:</td><td><input type="checkbox" name="ctl00$Main$chk1" onchange="log.push('urgent:' + checked)"></td></tr>
+  <tr><td>Terms:</td><td><input type="radio" name="t" value="30" checked>Net 30 <input type="radio" name="t" value="60" onchange="log.push('terms:' + value)">Net 60</td></tr>
+</table>
+<input type="image" src="/img/save.gif" width="40" height="20" name="ctl00$Main$btnSave">
+<a href="javascript:void log.push('approve')">Approve</a>
+<img src="/img/trash.gif" width="16" height="16" onclick="del()">
+<div onclick="event.stopPropagation()">Not a button</div>
+<div onclick="return false">Not one either</div>
+<table><tr><td onclick="tab(2)">History</td><td onclick="return tab(3)">Notes</td></tr></table>
+<table><tr><th>Item</th><th>Quantity</th></tr><tr><td>Paper</td><td><input name="q$1"></td></tr><tr><td>Ink</td><td><input name="q$2"></td></tr></table>
+<div role="combobox" id="owner" tabindex="0">Sam Rivera</div>
+</form>
+<script>var log = []; function del() { log.push('del'); } function tab(n) { log.push('tab:' + n); }</script>
+</body>

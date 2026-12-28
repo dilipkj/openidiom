@@ -14,6 +14,8 @@ import { closeSettings, createModelChoice, openSettings } from './settings';
 import { avatar, h, icon, toast } from './ui';
 
 const S = sdk();
+/** Shown inside the site's Home page, which opens it as crm/?in=play: the page around it says what this is, so the banner is left out. */
+const inPlay = new URLSearchParams(location.search).get('in') === 'play';
 
 const NAV: { id: string; label: string; icon: string }[] = [
   { id: 'home', label: 'Home', icon: 'home' },
@@ -103,7 +105,8 @@ function buildShell(): HTMLElement {
   });
 
   const main = h('main', { id: 'main', 'data-openidiom-read': true, tabindex: '-1' });
-  return h('div', { class: 'app' }, banner, h('div', { class: 'frame' }, side, scrim, h('div', { class: 'col' }, top, main)));
+  if (inPlay) document.documentElement.style.setProperty('--banner-h', '0px');
+  return h('div', { class: 'app' }, inPlay ? null : banner, h('div', { class: 'frame' }, side, scrim, h('div', { class: 'col' }, top, main)));
 }
 
 /** Fills the window, when Claude opened this page in a chat that can do it. */
@@ -544,7 +547,7 @@ openidiom = S.init({
   voice: { speak: true, handsFree: true, source: () => choice.voice() },
   welcome: { ask: 'What is the Acme renewal worth?' },
   // The Share button shows only where the server beside the app has sharing on. A copy inside Claude has no such server.
-  slates: { nav: '#nav-slates', components: { table: slateTable }, ...(claudeLink() ? {} : { share: { endpoint: '/' } }) },
+  customViews: { nav: '#nav-slates', components: { table: slateTable }, ...(claudeLink() ? {} : { share: { endpoint: '/' } }) },
   chips: {
     home: ['Put every payment and date in one place', 'What is the Acme renewal worth?', 'Who is the decision maker at Acme?'],
     deals: ['What is the Acme renewal worth?', 'Push Acme to the 30th', 'Put every payment and date in one place'],

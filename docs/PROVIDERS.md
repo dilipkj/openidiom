@@ -195,7 +195,7 @@ authorization: Bearer <token>        (when there is one)
 - `snapshot.point` (optional) is what the person points at: `{ passage?, control?, text, loose? }`.
 
 - The body is a `PlanInput` (a type `openidiom` exports), at most 256 KB.
-- The server keeps at most 60 pages (always the current one), 30 controls and 800 passages. An ask longer than 400 characters is refused.
+- The server keeps at most 60 pages (always the current one), 200 controls and 800 passages. The prompt describes 40 controls, the ones closest to the ask. An ask longer than 400 characters is refused.
 - Fields that are not part of `PlanInput`, such as a `prompt`, are ignored. The server builds the prompt itself from the input and its own policy, so the endpoint cannot be used as a general model proxy.
 - The server ignores the client's `role`. A role comes only from the server's own auth.
 

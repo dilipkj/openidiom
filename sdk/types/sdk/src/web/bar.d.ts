@@ -1,5 +1,5 @@
 import type { ApprovalCard, Box, Finding, OrbState, TrailEntry } from '../types.js';
-import type { MarkStyle } from './marks.js';
+import type { InkId, MarkStyle } from './marks.js';
 export interface OpenIdiomBarFeatures {
     mic?: boolean;
     handsFree?: boolean;
@@ -9,13 +9,17 @@ export interface OpenIdiomBarFeatures {
     marks?: boolean;
     point?: boolean;
 }
+export type ColorScheme = 'light' | 'dark' | 'auto';
 export interface OpenIdiomBarOptions {
     theme?: string;
+    /** What the assistant is called. Default "Open Idiom". */
+    name?: string;
+    colorScheme?: ColorScheme;
     placeholder?: string;
     chips?: string[];
     /**
-     * Everything is on unless it is set to false, except themes and marks. The app picks the theme, so the
-     * colors are drawn only with themes: true. marks offers the person a mark style, and is there for whoever
+     * Everything is on unless it is set to false, except marks. themes is the choice of the orb's color: the
+     * app sets the first one, and themes: false keeps it at that. marks offers the person a mark style, and is there for whoever
      * draws the marks to turn on. point is the button for showing what "this" is, and needs whoever follows
      * the pointer. mic covers the microphone button and the talk key.
      */
@@ -46,6 +50,7 @@ export interface OpenIdiomBarToggles {
 export interface OpenIdiomBarLook {
     style?: MarkStyle;
     note?: boolean;
+    ink?: InkId;
 }
 /** One saved custom view, as the settings list shows it. */
 export interface OpenIdiomBarView {
@@ -126,6 +131,7 @@ export declare class OpenIdiomBar {
     private readonly modeEl;
     private readonly statusEl;
     private readonly meterEl;
+    private readonly seenEl;
     private readonly infoEl;
     private readonly footEl;
     private readonly footMode;
@@ -136,6 +142,9 @@ export declare class OpenIdiomBar {
     private readonly gear;
     private readonly panelEl;
     private readonly listEl;
+    private readonly voiceEl;
+    private readonly voiceGo;
+    private readonly voiceMore;
     private readonly cardEl;
     private readonly cBy;
     private readonly cTitle;
@@ -149,6 +158,9 @@ export declare class OpenIdiomBar {
     private readonly aboutWords;
     private pointBtn;
     private micBtn;
+    /** The same button beside the words, for when they take the place of the field while hands-free is on. */
+    private freeBtn;
+    private free;
     private handsBtn;
     private voiceBtn;
     private deviceBtn;
@@ -198,6 +210,7 @@ export declare class OpenIdiomBar {
     /** Words can be typed into the pill. */
     private field;
     private theme;
+    private readonly dark;
     private readonly themesOn;
     private marksOn;
     private sum;
@@ -209,6 +222,7 @@ export declare class OpenIdiomBar {
     private replayNow;
     /** What the next ask starts with, such as a request for a custom view. */
     private prefix;
+    private building;
     /** The person is picking something on the page. */
     private pointing;
     private pointText;
@@ -217,10 +231,13 @@ export declare class OpenIdiomBar {
     private askedOf;
     private chips;
     private readonly hint;
+    private readonly name;
     private hi;
     constructor(host: HTMLElement, opts?: OpenIdiomBarOptions);
     on<K extends keyof OpenIdiomBarEvents>(event: K, fn: (payload: OpenIdiomBarEvents[K]) => void): () => void;
     setState(state: OrbState): void;
+    /** A custom view is being made for the ask that is running. */
+    setBuilding(on: boolean): void;
     setLevel(n: number): void;
     /** The person's own words. Dim while they are still talking, full ink once settled. Empty text clears the pill. */
     heard(text: string, final: boolean): void;
@@ -242,6 +259,8 @@ export declare class OpenIdiomBar {
     /** How the last ask went, in numbers. It is kept under the trail, for whoever looks. */
     summary(text: string): void;
     setMeter(text: string | null): void;
+    /** What is asked goes to whoever runs the app, and the person should know. */
+    setSeen(on: boolean): void;
     /** Newest first, behind the Recent row. A click on one asks it again. */
     setHistory(items: {
         ask: string;
@@ -260,6 +279,10 @@ export declare class OpenIdiomBar {
     setChips(chips: string[]): void;
     /** What the person points at has suggestions of its own. */
     private paintChips;
+    /** Light or dark whatever the computer is set to. 'auto' follows the computer. */
+    setColorScheme(scheme: ColorScheme | undefined): void;
+    /** What the bar shows now: the app's own choice, or else the computer's. */
+    private isDark;
     setTheme(id: string): void;
     setToggles(t: OpenIdiomBarToggles): void;
     /** Whether there is anything to point at now. */
@@ -286,8 +309,12 @@ export declare class OpenIdiomBar {
     /** On the shadow root, which outlives the bar on its host, so destroy() takes them off again. */
     private readonly rootListeners;
     private buildMic;
+    private buildTalk;
     private buildToggle;
     private buildGo;
+    private picks;
+    /** What the marks are drawn with. It has nothing to do with the color of the orb. */
+    private buildInks;
     /** Each color is the orb in that color, not a plain ball. */
     private buildDots;
     private dropInks;
@@ -309,6 +336,8 @@ export declare class OpenIdiomBar {
     /** Every surface on screen, for the liquid between them. */
     private surfaces;
     private flow;
+    /** On a dark surface the orb takes its lighter color. */
+    private onDark;
     private onResize;
     /** Something new to show: the pill opens up again, and stays that way for a while after it is done. */
     private wake;
@@ -328,6 +357,7 @@ export declare class OpenIdiomBar {
     /** Beside the pill where there is room for it, else over it. Always whole on the screen. */
     private placePanel;
     private paintPop;
+    private lookName;
     private marksBody;
     private viewsBody;
     private replayBody;
@@ -352,6 +382,8 @@ export declare class OpenIdiomBar {
     private mayTalk;
     private onKeyUp;
     private onWinBlur;
+    /** With hands-free on, the button shows that the microphone is open and says how to shut it. */
+    private showMic;
     private setMic;
     private emit;
 }

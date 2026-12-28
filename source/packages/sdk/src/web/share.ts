@@ -58,9 +58,21 @@ export interface Sharing {
 export class ShareError extends Error {}
 const ENDED = 'That link no longer works. You can make a new one.';
 
+/** A page inside another page (about:srcdoc) has no address to work from. Links are then not offered; the rest still runs. */
+function homeOf(endpoint: string, win: Window): string {
+  for (const from of [win.location.href, win.document.baseURI]) {
+    try {
+      return new URL(endpoint, from).href.replace(/\/+$/, '');
+    } catch {
+      // Not an address other addresses can hang on.
+    }
+  }
+  return '';
+}
+
 export function createSharing(o: SharingParts): Sharing {
   const { win } = o;
-  const base = new URL(o.config.endpoint || '.', win.location.href).href.replace(/\/+$/, '');
+  const base = homeOf(o.config.endpoint || '.', win);
   const at = `${o.key}:shares`;
   let days: number[] | null = null;
   let asked: Promise<boolean> | null = null;

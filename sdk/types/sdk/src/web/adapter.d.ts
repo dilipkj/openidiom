@@ -2,7 +2,7 @@
  * The adapter for an app that owns its pages. It reads the app as passages, operates the controls the
  * app declares, and marks verified quotes. It never decides anything: the runner and its gate do.
  */
-import type { AppAdapter, ApprovalInfo, ControlKind, PageInfo, Passage, Risk, RunOutcome, SavedView } from '../types.js';
+import type { AppAdapter, ApprovalInfo, ControlKind, PageInfo, Passage, Risk, RunOutcome, SavedView, SnapshotRequest } from '../types.js';
 import type { PointTarget } from './pointing.js';
 import { Marks } from './marks.js';
 type Maybe<T> = T | Promise<T>;
@@ -60,8 +60,11 @@ export interface DomAdapterConfig {
     current(): string;
     /** Navigate with the app's own router. */
     go(pageId: string): Maybe<void>;
-    /** Passages of a page that is not on screen. Leave it out and such pages are "not loaded". */
-    read?(pageId: string): Maybe<ReadPassage[] | null | undefined>;
+    /**
+     * Passages of a page that is not on screen. Leave it out and such pages are "not loaded". `request.ask` is what
+     * the person asked, so a long list can hand over only the rows that match. Without it, hand over everything.
+     */
+    read?(pageId: string, request: SnapshotRequest): Maybe<ReadPassage[] | null | undefined>;
     controls?: DomControl[] | (() => DomControl[]);
     /** Where the current page is read. Default: [data-openidiom-read], then main, then the body. */
     root?: ElementLookup;

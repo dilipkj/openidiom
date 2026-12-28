@@ -2,6 +2,7 @@
 //   packages/sdk/dist/openidiom.js            script tag, global Open Idiom (engine, web layer, fetch providers)
 //   packages/sdk/dist/openidiom.esm.js        the same as an ES module
 //   packages/sdk/dist/openidiom-engine.esm.js the engine alone, no DOM
+//   packages/sdk/dist/openidiom-engine.js     script tag, for a page with a prompt box of its own: engine, DOM adapter, orb. Not minified, so it can be read
 // The script build must never carry @anthropic-ai/sdk: a page that holds a team's key is the wrong place for it.
 import { build } from 'esbuild';
 import { mkdir, readFile, stat } from 'node:fs/promises';
@@ -45,6 +46,7 @@ export const outputs = {
   script: join(dist, 'openidiom.js'),
   esm: join(dist, 'openidiom.esm.js'),
   engine: join(dist, 'openidiom-engine.esm.js'),
+  readable: join(dist, 'openidiom-engine.js'),
 };
 
 /** Markers that only appear when the Claude SDK's own code is in a file. */
@@ -84,9 +86,20 @@ export async function buildSdk({ quiet = false } = {}) {
     // The engine bundle may name the Claude provider, but never carries the SDK itself.
     external: ['@anthropic-ai/sdk'],
   });
+  await build({
+    ...common,
+    minify: false,
+    entryPoints: [join(sdk, 'src/web/engine.ts')],
+    format: 'iife',
+    globalName: 'OpenIdiom',
+    outfile: outputs.readable,
+    plugins: [noClaudeSdk],
+  });
 
-  const leaked = await claudeSdkMarkers(outputs.script);
-  if (leaked.length) throw new Error(`openidiom.js carries Claude SDK code (${leaked.join(', ')}).`);
+  for (const file of [outputs.script, outputs.readable]) {
+    const leaked = await claudeSdkMarkers(file);
+    if (leaked.length) throw new Error(`${relative(dist, file)} carries Claude SDK code (${leaked.join(', ')}).`);
+  }
 
   const report = {};
   for (const [name, file] of Object.entries(outputs)) report[name] = { file: relative(root, file), ...(await sizes(file)) };

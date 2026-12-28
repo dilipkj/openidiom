@@ -72,7 +72,7 @@ All functions are pure unless noted. No module here touches `window`, `document`
 - `hostAllowed(policy, host)`, `siteAllowed(policy, url)`.
 
 ### `gate.ts`
-`checkAction(raw: unknown, ctx: { snapshot: Snapshot; policy: Policy; counters: RunCounters; withheld?: WithheldControl[] }): Decision`
+`checkAction(raw: unknown, ctx: { snapshot: Snapshot; policy: Policy; counters: RunCounters; withheld?: WithheldControl[]; ask?: string }): Decision`
 
 `ctx.snapshot` is the filtered snapshot, exactly what the model saw. `ctx.withheld` is `filterSnapshot(...).withheldControls`: the controls the policy kept from the model (`{ id, intent?, rule }`), so a line that names one is refused under the policy's rule instead of reading as a made-up id. It never goes to a model. Rules, in order. Rule ids are part of the contract; the trail and the evals key on them.
 
@@ -103,6 +103,7 @@ All functions are pure unless noted. No module here touches `window`, `document`
 | `finding.ok` | | allow |
 | `finding.empty` | A finding with no claim left after cleaning | block |
 | `say.empty` | Nothing left after cleaning | block |
+| `say.figure` | A number in the line is in no passage, control or slate the model was given, nor in the ask, nor a value it has just filled in. Rounding, whole numbers up to 12 and years near now are let through; numbers written as words are not checked | block |
 | `say.ok` | Text cleaned and clamped to `say_max_words`; `trimmed` set when cut | allow |
 | `view.empty` | Nothing to show after normalizing | block |
 | `view.ok` | Sets `view` and `dropped` | allow |
@@ -114,7 +115,7 @@ All functions are pure unless noted. No module here touches `window`, `document`
 Passage ids are matched after stripping brackets and spaces and upper-casing. Page and control ids are matched lower-cased and trimmed. Strings are clamped: say 600 characters before word clamp, note 60, claim 260, fill value 200. A control or passage on another page sets `impliedGo`, and the implied move is checked against the navigation rules first (`nav.blocked` when they refuse it). A blocked press never navigates. Behind the proxy, a line the server blocks is logged as `server.<rule>`.
 
 ### `views.ts`
-`normalizeView(action, snapshot): { view: Omit<SavedView,'id'|'ask'|'at'>; dropped: number } | null`. Seven kinds, text only. A row or item citing an unknown passage keeps its text and loses the citation. Caps: 40 rows, 8 columns, 200 characters a cell.
+`normalizeView(action, snapshot): { view: Omit<SavedView,'id'|'ask'|'at'>; dropped: number } | null`. Seven kinds, text only. A row or item that names no known passage is left out, and so is a figure that is not in the passage it names. `leftOut` on the view counts the rows. Caps: 40 rows, 8 columns, 200 characters a cell.
 
 ### `slates.ts`
 People see these as custom views; the code says slate. A slate is up to six blocks, and a block is rows plus a layout (`table`, `timeline`, `cards`, `numbers`, `bars`, `list`). Pure: no DOM, no storage. The `slate` action is allowed by the policy verb `view` and is in the prompt only when `snapshot.slates` is present.
@@ -151,9 +152,9 @@ What a shared copy of a slate holds and how it is locked. `packView(slate, opts)
 ask(text):
   policy off                -> speak lines.off, trail policy, stop 'policy'
   instant command           -> run it through the adapter (open goes through the gate), trail instant, stop 'instant'
-  clear highlights, state thinking, trail ask
+  clear the marks of the ask before, state thinking, trail ask
   loop hop = 0..limits.hops:
-    snap     = adapter.snapshot()
+    snap     = adapter.snapshot({ ask, reason: 'ask' })
     filtered = filterSnapshot(policy, snap)      trail read (page ids, counts, chars, redactions, withheld)
     nothing readable        -> speak lines.nothingToRead, stop 'policy'
     provider = resolve       none -> offlinePlan when offlineFallback, else lines.noModel
@@ -165,6 +166,7 @@ ask(text):
     a go to a page whose passages were not loaded -> finish reading this stream for a say line, drop other lines, then loop
     a highlight missed and nothing landed -> ask once more for only those lines (`retry: false` turns it off).
                                              The answer is spoken by then, and only pointer lines count
+  nothing shown             -> opts.onUnanswered(ask) first; when it returns true, nothing is said
   no say happened           -> speak lines.notFound
   trail done, emit done, state idle
 ```
@@ -249,13 +251,13 @@ All model text is set with `textContent`. Never `innerHTML` with anything that c
 - `highlight` scrolls the quote to about a third of the way down the viewport, smoothly unless reduced motion is on, and returns its box.
 
 ### `web/orb.ts`
-The dot-matrix orb, ported from the design canvas (see "Reference material"), with spring physics.
-- `class OrbEngine { constructor(canvas: HTMLCanvasElement, opts?: { size?: number; colors?: [string, string, string]; ink?: string }); setState(s: OrbState): void; setLevel(level: number): void; setColors(c: [string, string, string]): void; resize(size: number): void; start(): void; stop(): void; destroy(): void; readonly state: OrbState }`. `setLevel` is voice or word energy from 0 to 1 and decays by itself. Nine states: idle, listening, thinking, going, landed (squash, ripple), speaking, ask (halo ring: needs your say-so), done, cant (sag, grey, shake). Draws at device pixel ratio. Under reduced motion it holds still shapes and only changes them between states.
+The dot-matrix orb, one solid color, no gradient and no outline.
+- `class OrbEngine { constructor(canvas: HTMLCanvasElement, opts?: { size?: number; colors?: [string, string, string]}); setState(s: OrbState): void; setLevel(level: number): void; setColors(c: [string, string, string]): void; resize(size: number): void; start(): void; stop(): void; destroy(): void; readonly state: OrbState }`. `setLevel` is voice or word energy from 0 to 1 and decays by itself. Eleven states: idle, listening (bands), thinking (falling digits), going, landed (ripple), speaking, ask (a ring: needs your say-so), done (a check), cant (two grey halves), pointing and building. Every change is a 0.27 second morph of the same dots. Draws at device pixel ratio. Under reduced motion it holds still shapes and only changes them between states.
 - `class OrbFlight { constructor(opts?: { colors?: [string, string, string] }); fly(from: Box, to: Box): Promise<void>; destroy(): void }` sends a small orb from the pill to where the answer is, on a spring, lands with a squash and a ripple, then fades. Fixed overlay, `pointer-events: none`, `data-openidiom-ui`.
 - `defineOrbElement(tag = 'openidiom-orb')` registers the optional wrapper (attributes `state`, `size`, `theme`).
 
 ### `web/tokens.ts`
-`THEMES: Record<string, { name: string; stops: [string, string, string]; accent: string }>` with `honey` (default, `#FFB54A`, `#FF7A59`, `#C2356F`), `aurora`, `ocean`, `blossom`, `moss`, `graphite`. `INK = '#14161F'`, `PAPER = '#F3F4F6'`. `applyTheme(host, id)` sets `--openidiom-g1..g3`, `--openidiom-accent`.
+`THEMES: Record<string, Theme>`, one solid orb color each: `cobalt` (default, `#3157EC`), `vermilion`, `oxide`, `olive`, `petrol`, `juniper`. A theme holds the orb color (`signal`, and `reverse` on dark), a text-safe `accent`, a pale `wash` and `stops` (the signal three times, for callers that pass three colors). The first names (`honey` and the rest) map to the closest new one through `themeId(id)`. `INK = '#191916'`, `PAPER = '#FCFBF7'`. `applyTheme(host, id)` sets `--openidiom-g1..g3`, `--openidiom-accent`, `--openidiom-reverse`, `--openidiom-wash` and `--openidiom-mark`.
 
 ### `web/voice.ts`
 - `createListener(opts): Listener` wraps the Web Speech recognizer. `{ supported: boolean; start(mode: 'hold' | 'handsfree'): void; stop(): void; pause(): void; resume(): void; on(event, fn) }` with events `partial(text)`, `final(text)`, `submit(text)`, `state('idle' | 'listening' | 'denied' | 'unsupported')`. Hold: `submit` on `stop()`. Hands-free: `submit` about 1.1 s after the last settled phrase.
@@ -299,7 +301,7 @@ The dot-matrix orb, ported from the design canvas (see "Reference material"), wi
 - `readLook(element, overrides?)` reads fonts, grounds, borders, corners, table heads, quiet text and the main button from computed styles. Text colours under 4.5 to 1 are not taken.
 
 ### `web/discover.ts`, `web/auto.ts`, `web/bookmarklet.ts`
-- `discoverControls(opts: { page: string; root?: Element; offLimits?: string[]; safe?: string[]; max?: number }): DomControl[]` finds buttons (`button`, submit and button inputs, `[role=button]`, `[role=menuitem]`, anchors that go nowhere), fields, selects, checkboxes and switches. It skips secrets (`password`, `cc-*`, one-time codes), read-only and hidden elements, `off_limits`, Open Idiom's own UI and anything it cannot name. Names come from `data-openidiom-label`, `aria-labelledby`, `aria-label`, the label element, the text, the placeholder, the title, then the name attribute. Two controls with one name get "(second)", "(third)". Ids (`c1`, `c2`, ...) stay with their element. Buttons and toggles are `asks` unless marked `data-openidiom-risk="runs"` or matched by `safe`; fields and choices are `runs`. A button's `intent` is read from its name. Each found button and toggle has its own `describe()`: the section it is in and the filled-in values of its form. When a page has more than `max`, the page's content beats its menus, an open dialog beats both, and on screen beats off screen.
+- `discoverControls(opts: { page: string; root?: Element; offLimits?: string[]; safe?: string[]; max?: number }): DomControl[]` finds buttons (`button`, submit and button inputs, `[role=button]`, `[role=menuitem]`, anchors that go nowhere), fields, selects, checkboxes and switches. It also finds tabs, radio groups (as one choice), elements with an `onclick`, and controls in same-site frames. It skips secrets (`password`, `cc-*`, one-time codes), read-only and hidden elements, `off_limits`, Open Idiom's own UI and anything it cannot name; `surveyControls` returns those as `gaps`. Names come from `names`, `data-openidiom-label`, `aria-labelledby`, `aria-label`, the label element, the text, the placeholder, the title, the widget library (`toolkits.ts`), the words beside a field, then the name attribute when it reads like words. The bundled browser check carries the same finder as text (`scripts/build-finder.mjs`). Two controls with one name get "(second)", "(third)". Ids (`c1`, `c2`, ...) stay with their element. Buttons and toggles are `asks` unless marked `data-openidiom-risk="runs"` or matched by `safe`; fields and choices are `runs`. A button's `intent` is read from its name. Each found button and toggle has its own `describe()`: the section it is in and the filled-in values of its form. When a page has more than `max`, the page's content beats its menus, an open dialog beats both, and on screen beats off screen.
 - `auto(config?: AutoConfig): OpenIdiomHandle` is `init` with the pages, `current`, `go` and controls worked out from the page: the page on screen plus `collectLinks()`, ids per address; `go` presses the page's own link and waits for the address to change; an ask cut off by a full page load is kept in `sessionStorage` (`openidiom:resume`) on `pagehide` and asked again on the next start, at most twice in a row.
 - `bookmarklet.ts` is the entry of `openidiom-bookmarklet.js`: it reads `window.__openidiomBookmarklet.config` (`server`, or `base` and `model` on localhost only, or `builtin` for the browser's own model, `show`, `theme`), calls `auto`, and toggles on a second run. No key is ever read from the config.
 
@@ -308,7 +310,7 @@ The dot-matrix orb, ported from the design canvas (see "Reference material"), wi
 `createOpenIdiomHandler(opts): (req: Request) => Promise<Response>` on web-standard `Request` and `Response`, so it runs on Node, Workers, Deno, Bun and inside a framework route.
 
 - `POST /v1/plan`: body is a `PlanInput`. The server **rebuilds the prompt itself** with `buildPrompt` (the client's text is never trusted as a prompt, so the endpoint cannot be used as a general model proxy), calls the provider with the server's key, and **re-runs the gate** on every line before passing it on. Lines that fail are replaced by a `{"do":"_blocked","rule":"...","reason":"..."}` marker. The stream is plain text, one JSON object per line, and ends with `{"do":"_end","stop":"end","usage":{"input":0,"output":0},"model":"..."}`. The `proxy` provider consumes `_end` and passes everything else to `onText`; the runner logs a `_blocked` line in the trail as a blocked action with rule `server.<rule>` and never treats it as an unknown action. The client then runs its own gate again on every other line.
-- Caps: ask 400 characters, snapshot text `prompt_chars`, 60 pages, 30 controls, `max_tokens` 700 (2400 when the request says slates are on).
+- Caps: ask 400 characters, snapshot text `prompt_chars`, 60 pages, 200 controls (the prompt keeps 40), `max_tokens` 700 (2400 when the request says slates are on).
 - `authorize(req)` hook for the team's own auth. CORS allow-list.
 - Nothing about the content is logged or stored. Counts only.
 
@@ -349,7 +351,7 @@ One command, 66 asks, pass or fail in CI. Mix: 20 locate and highlight, 8 build 
 
 ## House rules
 
-- Brand: Open Idiom. Honey gradient `#FFB54A` to `#FF7A59` to `#C2356F`, ink `#14161F`, paper `#F3F4F6`, typeface Figtree (bundled from `@fontsource-variable/figtree`, never fetched from a font CDN). Light surfaces. The phrase for approval is "needs your say-so".
+- Brand: Open Idiom. One solid signal color, cobalt `#3157EC`, ink `#191916`, paper `#FCFBF7`, typeface DM Sans with a serif for card titles (DM Sans is bundled from `@fontsource-variable/dm-sans`, never fetched from a font CDN). The pen and highlighter are separate from the brand color. Light surfaces. The phrase for approval is "needs your say-so".
 - Copy: lead with the conclusion, plain words, no em dashes, no invented customers, numbers or quotes. Unreleased things are marked as coming.
 - Privacy: no analytics, no remote fonts, no call to any host the person did not choose. Never put a real key, token, name or email in code, tests, fixtures or logs. Tests use stand-ins and local servers.
 - Nothing here is published, deployed or pushed anywhere.

@@ -1,8 +1,9 @@
 import type { PlanInput } from './engine.js';
+/** More controls than one prompt holds may come in: buildPrompt keeps the ones the ask is about. */
 export declare const CAPS: {
     readonly ask: 400;
     readonly pages: 60;
-    readonly controls: 30;
+    readonly controls: 200;
     readonly passages: 800;
     readonly history: 10;
     readonly hop: 10;

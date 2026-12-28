@@ -105,27 +105,32 @@ saveButton.addEventListener('click', () => openidiom.personPress('acme-save'));
 | `pages` | The pages Open Idiom may name. An array, or a function that returns one. |
 | `current()` | Id of the page on screen now. |
 | `go(id)` | Opens a page with your router. Open Idiom waits for the page to settle before reading it. |
-| `read(id)` | Passages of a page that is not on screen. Leave it out and such pages are listed as not loaded. |
+| `read(id, { ask, reason })` | Passages of a page that is not on screen. `ask` is what the person asked, so a long list can hand over [only the rows that match](#long-lists). Leave it out and such pages are listed as not loaded. |
 | `controls` | Fields, choices, switches and buttons Open Idiom may use. An array, or a function. |
+| `unlisted` | What to do with a button on the page that `controls` does not list. `'ask'` (default): the model may name it, and an approval card asks "Are you sure?" every time. `'off'`: it is never offered. See [Buttons you did not list](#buttons-you-did-not-list). |
 | `policy` | A policy object, or the text of a policy file in JSON or the YAML subset. |
 | `provider` | Where the model call goes. A provider, `null` for the offline matcher, or a function called on each ask. |
 | `app` | One line about the app, for the planner. |
 | `actor`, `role` | Who is asking, for the trail, and which policy role applies. |
 | `voice` | `{ speak, handsFree, lang, onDevice, localOnly, source }`. See [Voice](#voice). |
-| `slates` | Lets people ask for pages of their own, made from what the app shows. `true`, or options. Default off. See [Custom views](#custom-views). |
-| `chips` | Suggested asks per page id. `'*'` covers pages with none of their own, and `slate` covers an open slate. |
-| `theme` | `honey` (default), `aurora`, `ocean`, `blossom`, `moss` or `graphite`. |
+| `customViews` | Lets people ask for pages of their own, made from what the app shows. `true`, or options. Default off. See [Custom views](#custom-views). `slates` is its earlier name and still works. |
+| `onUnanswered(ask, about)` | Called when nothing on the pages answered, before anything is said. Return `true` to take the ask. See [When the pages do not answer](#when-the-pages-do-not-answer). |
+| `chips` | Suggested asks per page id. `'*'` covers pages with none of their own, and `slate` covers an open custom view. |
+| `theme` | `cobalt` (default), `vermilion`, `oxide`, `olive`, `petrol` or `juniper`, the color of the orb and the accents. The person can pick another in Settings, and their pick wins. `features: { themes: false }` keeps everyone on yours. The older names still work and give the closest new one. |
+| `colorScheme` | `'light'`, `'dark'` or `'auto'` (default), which follows the computer. An app with its own switch passes what it is set to, and calls `setColorScheme()` when it changes. |
 | `position` | `'center'` (default) or `'right'` for the bar. |
-| `placeholder`, `name`, `lines` | The input's placeholder, the assistant's name in the prompt (default "Open Idiom"), and any of the lines Open Idiom speaks itself. |
+| `placeholder`, `name`, `lines` | The input's placeholder, what the assistant is called in the prompt, the bar, its own lines and the trail (default "Open Idiom"), and any of the lines Open Idiom speaks itself. |
 | `showView(view)` | Draws a saved view, such as a table. Left out, a small built-in panel shows it. |
 | `root`, `scroller` | Where the current page is read (default `[data-openidiom-read]`, then `main`, then the body) and the element that scrolls, when it is not the document. |
 | `back()` | Your router's back. Without it, Open Idiom goes back through the pages it opened, with `go`. |
+| `activity` | `{ url, token }`: sends what is asked here to your Open Idiom server, for its [activity page](MANAGE.md#3-see-what-people-ask). The bar's settings tell the person. Default: nothing is sent. |
 | `trail` | Where the trail is kept. Default: this browser's localStorage, or memory when that is refused. |
 | `storageKey` | Prefix of the localStorage keys. Default `openidiom`. |
 | `mount` | The bar's host element. Default: a new element at the end of the body. |
-| `features` | `{ mic, handsFree, voice, themes, trail, marks, point }`. Set one to `false` to hide it. `marks` is the choice of how answers are marked, `point` is [pointing](#pointing). |
+| `features` | `{ mic, handsFree, voice, themes, trail, marks, point }`. Set one to `false` to hide it. `themes` is the choice of color. `marks` is the choice of how answers are marked, `point` is [pointing](#pointing). |
 | `retry` | When a highlight misses and nothing is marked, ask the model once more with the closest words on the page. At most one extra call per ask. Default `true`. |
-| `markStyle` | How answers are marked: `highlight` (default), `underline`, `circle`, `bracket` or `spotlight`. The person can pick another in the settings, and turn margin notes off. |
+| `markStyle` | How answers are marked: `highlight-circle` (default), `highlight`, `highlight-line`, `underline`, `circle`, `bracket`, `spotlight` or `handwriting`. The person can pick another in the settings, and turn margin notes off. |
+| `markInk` | The pen and highlighter: `honey` (default), `aurora`, `ocean`, `blossom`, `moss` or `graphite`. It does not follow the theme, and the person can pick another. |
 | `hotkey` | The key that talks while it is held. Default `'Alt+S'`. `false` leaves only the microphone button. |
 | `mode` | What is answering, shown beside each answer, such as `'Live model'`. Text, or a function that returns it. Default: nothing, or "Keyword matcher" with no model. |
 | `reserve` | Leaves room at the end of the page, so the orb never covers the last line. Default `true`. |
@@ -139,6 +144,7 @@ saveButton.addEventListener('click', () => openidiom.personPress('acme-save'));
 | --- | --- |
 | `ask(text, { via })` | Asks, as if the person typed it (`via: 'typed'`) or said it (`'voice'`). Resolves with what happened: lines said, passages pointed at, gate decisions, timings. |
 | `perform(action)` | Runs one action from your own code under the same gate as a model's line. A press on an `asks` control only opens the card. |
+| `confirm(request)` | Shows the card for something your own code does, and resolves with how it ended. See [Ask before your own code acts](#ask-before-your-own-code-acts). |
 | `personPress(id)` | The person pressed an `asks` control by hand. Shows the same card. |
 | `decide(approve, how)` | `decide(false, 'click')` declines the open card. `decide(true, …)` does nothing here and returns `false`, because any script on the page could call it: the person approves on the card, or by typing or saying yes in the bar. A yes sent through `ask()` is held back the same way. For a card of your own, use the engine, `createOpenIdiom`, and keep it out of reach of other scripts. |
 | `stop()` | Stops the current ask and the voice. |
@@ -147,7 +153,8 @@ saveButton.addEventListener('click', () => openidiom.personPress('acme-save'));
 | `policy`, `pending`, `history`, `findings`, `views`, `trail`, `busy` | The live state: the policy in force, the open card, recent turns, kept findings and receipts, saved views, the trail, and whether an ask is running. |
 | `bar` | The bar, for `bar.status(text)` and the like. |
 | `adapter` | The DOM adapter. `adapter.reveal(passageId)` scrolls to a passage and flashes it. `adapter.running(id)` is true while Open Idiom is carrying out that control. |
-| `slates` | The slates on this page, or `null` when they are off. See [Custom views](#custom-views). |
+| `customViews` | The custom views on this page, or `null` when they are off. `slates` is the same thing. See [Custom views](#custom-views). |
+| `setColorScheme(scheme)` | Turns the bar `'light'` or `'dark'`, or back to `'auto'`. |
 | `destroy()` | Removes the bar, the marks and every listener. |
 
 ## The bar
@@ -159,12 +166,12 @@ The settings hold:
 | Setting | What it does |
 | --- | --- |
 | Hands-free, Listen on device, Voice replies | The voice switches. See [Voice](#voice). |
-| Marks | How answers are marked (highlighter, underline, circle, bracket or spotlight) and whether they carry a margin note. The app sets the first choice with `markStyle`. |
+| Marks | How answers are marked (highlight and circle, highlight, highlight and line, underline, circle, brackets, spotlight or handwriting), the ink color, and whether they carry a margin note. The app sets the first choice with `markStyle` and `markInk`. |
 | Custom views | The saved ones: open, rename, copy, reorder, remove, and undo a removal. |
 | Recent, Found | The last asks, to ask again, and what Open Idiom found, to go back to it. |
 | Trail | What was read, sent, done and approved, in plain words. Play goes through the last ask again, step by step, with no model call, and Next goes one step on. |
 
-`features` turns any part off, `theme` sets the colors, `position` moves it to the right. What the person picks is kept in their browser under `storageKey`.
+`features` turns any part off, `theme` sets the first color, `position` moves it to the right. What the person picks is kept in their browser under `storageKey`.
 
 ## Pages
 
@@ -212,6 +219,16 @@ Never read, whatever else is set:
 - Anything under `[data-openidiom="off"]`, and Open Idiom's own interface.
 - Whatever the policy's `off_limits` names. The defaults cover password fields, card fields (`autocomplete="cc-..."`) and `[data-private]`.
 - Pages in the policy's `never_read`. Their text is not even gathered: `read` is not called for them, and when such a page is on screen the snapshot names the page and nothing on it.
+
+### Long lists
+
+A list of 1,500 rows is too much for one prompt. Open Idiom keeps the best-ranked passages when a request goes over the policy's `prompt_chars`, but your app knows its data better. `read` is told what was asked:
+
+```js
+read: (page, { ask }) => store.passagesFor(page, { matching: ask }),   // ask is missing when nobody asked: hand over everything
+```
+
+A row keeps the same id whatever is asked. `reason` is `'ask'` when a model is about to answer and `'check'` when Open Idiom looks again before or after a change. When you are not sure that a row matters, hand it over: one you leave out cannot be found.
 
 ## Controls
 
@@ -277,11 +294,49 @@ Open Idiom fills fields before the card opens, so a decline has to undo that. Be
 
 This works by itself for plain fields, selects and switches. A control with its own `get` and `set` needs both, and `set(get())` must leave it unchanged.
 
+### Buttons you did not list
+
+A button on the page that `controls` leaves out can still be asked for: "Start the next paper". Open Idiom never presses it on its own. It opens an approval card with the button's name, the values in its form and "Are you sure?", and presses it only after a yes, every time. A button whose name says delete, pay, send or share takes a click under the default policy, like a listed one.
+
+- Only buttons are found this way, on the page on screen. Fields and switches have to be listed.
+- `unlisted: 'off'` turns it off. A policy in `mode: show` offers no button at all.
+- To keep one button out, put `data-openidiom="off"` on it, or its name in the policy: `never: [export-marks]` covers a button called "Export marks".
+- List the buttons people use often. A listed one has a card made from real values, a reason when it is not ready, and can be found from any page.
+
 ### A person's own clicks
 
 Wire your `asks` buttons to `openidiom.personPress(id)`, as in the example. Then a click by hand and a press by Open Idiom show the same card, and the work happens once, in `run()`, after approval.
 
 If a control has no `run`, Open Idiom's press clicks the element instead. `personPress` ignores that click, and your own handler can tell it from the person's with `openidiom.adapter.running(id)`.
+
+### How many controls
+
+One request describes up to 40 controls. With more, Open Idiom sends the ones closest to the ask, then those of the page on screen, and tells the model that there are more. The first time this happens it says so in the browser's console, and the trail's `model` entry has the number as `controls_left_out`. Pass `controls` as a function that returns those of the page on screen when your app has hundreds.
+
+### Ask before your own code acts
+
+`confirm` puts something your own code does behind the same card, for example a tool of the assistant your app already has:
+
+```js
+const answer = await openidiom.confirm({
+  id: 'send-letter', intent: 'send',             // names the policy can use
+  title: 'Send the grant letter?',
+  rows: [{ label: 'To', value: letter.to }, { label: 'Amount', value: letter.amount }],
+  confirmLabel: 'Send letter',
+  run: () => mail.send(letter),                  // only after the person approved
+});
+if (answer.outcome === 'approved') show(answer.result);
+```
+
+| `outcome` | What happened |
+| --- | --- |
+| `approved` | The person approved and `run` finished. `result` is what it returned. |
+| `declined` | The person said no. |
+| `dropped` | A new ask, a changed policy or your `signal` took the card away first. |
+| `blocked` | No card was shown. `rule` and `reason` say why: the policy, or another card that is open (`approval.busy`). |
+| `failed` | The person approved and `run` threw. `error` is what it threw. |
+
+It never throws. It also takes `detail`, `askLine`, `noLine`, `clickOnly` and `signal`. Build `title` and `rows` from the values that will be used, never from what a model wrote. A card shows 12 rows and says how many more there are. The policy counts as it does for a control: `never`, `click_only`, `mode: show` and the kill switch all hold. Nothing you call from code can approve it.
 
 ## Risk levels
 
@@ -369,8 +424,8 @@ There is no Claude provider in the browser builds. The `anthropic` provider impo
 ## Voice
 
 - **Hold Alt+S** (⌥S on a Mac) to talk, and let go to send. `hotkey` changes it, for example `hotkey: 'Ctrl+Shift+K'`, and `hotkey: false` turns it off. `hotkey: 'Space'` is there for apps that do not use Space for anything else; it does nothing while an approval card is open or while a control has focus.
-- **The microphone button** in the bar does the same.
-- **Hands-free** is a toggle in the bar, always off when the page opens. When the person turns it on, the microphone stays open and each pause sends the ask. It closes while Open Idiom speaks, so Open Idiom does not hear itself.
+- **The microphone button** in the bar does the same. With hands-free on it is lit, and a tap on it ends hands-free.
+- **Hands-free** is a toggle in the bar, always off when the page opens. When the person turns it on, the microphone stays open and each pause sends the ask. It closes while Open Idiom speaks, so Open Idiom does not hear itself. Holding the button or the key talks as usual, and hands-free goes on after it. When the browser stops listening by itself, the switch goes off and the bar says so.
 - **Spoken replies** are on by default (`voice.speak`). The person can turn them off in the bar, and the choice is kept in this browser.
 - **Language**: `voice.lang`, a BCP 47 tag. Default: the page's `lang` attribute.
 
@@ -426,7 +481,7 @@ off();
 | `say` | `{ id, ask, text, source }`: a line Open Idiom says, from the model or from your app. |
 | `hush` | Speech was cut off. |
 | `action` | `{ ask, ms, decision }`: every gate decision, with its verdict and rule. |
-| `approval` | `{ card }` when a card opens or changes, `{ card: null }` when it closes. |
+| `approval` | `{ card }` when a card opens or changes. When it closes, `{ card: null, closed: { id, target, outcome } }`, with `approved`, `declined` or `dropped`. The decision that opened a card has the same id in `card`. |
 | `finding` | A kept finding or a receipt. |
 | `view` | A saved view. |
 | `trail` | Each trail entry as it is written. |
@@ -434,15 +489,31 @@ off();
 | `done` | The result of an ask. |
 | `error` | `{ message, code }`. |
 
+### When the pages do not answer
+
+An app that has a bigger assistant can let it take over, without Open Idiom saying first that it found nothing:
+
+```js
+OpenIdiom.init({
+  // ...
+  onUnanswered(ask, { said }) {     // said: what the model would have said. Nobody has heard it
+    chat.ask(ask);
+    return true;                    // false, and Open Idiom says it could not find that
+  },
+});
+```
+
+It is called when nothing was marked, made or changed. It is not called when the policy refused the ask, the model refused or failed, or a change was blocked, because those have an answer of their own. While it is set, a spoken line waits until something has been shown, so the voice starts a moment later than it would. The result of the ask has `handedOff: true`.
+
 ## Findings and views
 
 A finding is a claim Open Idiom kept, tied to the passage that supports it. A receipt is a finding your `run()` returns after an approved action, such as "Saved the Acme Corp renewal. Close date from January 15, 2027 to January 30, 2027." Both are in `openidiom.findings` and in the bar, and clicking one opens its page and flashes the passage.
 
-A view is a table, timeline, list or set of figures the model saved, built only from passages. Give `showView` to draw it in your own design. Without it, a small built-in panel shows it.
+A view is a table, timeline, list or set of figures the model saved, built only from passages. A row that names no passage is left out, and so is a figure that is not in the passage it names. `leftOut` on the view says how many. Give `showView` to draw it in your own design. Without it, a small built-in panel shows it.
 
 ## Custom views
 
-The code calls a custom view a slate; the product never shows that word. A slate is a page the app never had. A person says "put every payment and date in one place", and Open Idiom builds it over the app's own content area, from the pages it can read. They change it by asking ("make the deals cards", "group by owner", "only show Acme"), undo, and save it. A saved slate gets a link in the app's menu, and so does the last one that is not saved yet.
+A custom view is a page the app never had. The option and the handle were called `slates` before 0.1.2, and that name still works. Types, events in the trail and the model's own lines still say slate. A person says "put every payment and date in one place", and Open Idiom builds it over the app's own content area, from the pages it can read. They change it by asking ("make the deals cards", "group by owner", "only show Acme"), undo, and save it. A saved view gets a link in the app's menu, and so does the last one that is not saved yet.
 
 One ask leads to the next: "put the open deals in a table", "add the contact for each one", "only the ones closing in January", "now add today's tasks". Each changes the view the person has. When a question in between takes them to another page, the next change opens the view again, with its values read afresh.
 
@@ -451,21 +522,21 @@ When the app tells about one thing on several pages, the view has one row for it
 ```js
 OpenIdiom.init({
   // ...
-  slates: true,
+  customViews: true,
 });
 ```
 
-With slates on, a request for a table, timeline or view builds a slate and the small view panel is not used. Slates need a `read(id)` to draw on more than the page on screen. The policy verb `view` allows or stops them, and `never_read`, `off_limits` and `redact` apply as they do everywhere else.
+With this on, a request for a table, timeline or view builds a custom view and the small view panel is not used. Custom views need a `read(id)` to draw on more than the page on screen. The policy verb `view` allows or stops them, and `never_read`, `off_limits` and `redact` apply as they do everywhere else.
 
 ### Options
 
 | Option | What it does |
 | --- | --- |
-| `mount` | The part of the app a slate takes the place of. Default: where Open Idiom reads the page. |
-| `nav` | Selector of the menu that gets a link for each saved slate, and one to ask for a new view. The link is a copy of one that is already there, so it has your classes. With or without it, they are in the bar's settings under Custom views, where the person can rename, copy, reorder and remove them, and undo a removal. People read "view" everywhere; "slate" is the name in code. |
+| `mount` | The part of the app a view takes the place of. Default: where Open Idiom reads the page. |
+| `nav` | Selector of the menu that gets a link for each saved view, and one to ask for a new view. The link is a copy of one that is already there, so it has your classes. With or without it, they are in the bar's settings under Custom views, where the person can rename, copy, reorder and remove them, and undo a removal. |
 | `components` | Your own components by kind: `table`, `timeline`, `cards`, `numbers`, `bars`, `list`. Any kind you leave out is drawn by Open Idiom. |
 | `look` | Corrects what Open Idiom read off your page, such as `{ accent: '#0A66C2' }`. |
-| `store` | `{ load(), save(slates) }`, to keep saved slates with the person's account. Default: this browser's localStorage. |
+| `store` | `{ load(), save(views) }`, to keep saved views with the person's account. Default: this browser's localStorage. Nothing is saved before `load()` has succeeded, so a slow or failed load cannot replace the older views. Let `load()` throw when it fails. |
 | `share` | `{ endpoint, token? }`, an Open Idiom server that has sharing on. Adds a Share button. See [Sharing a view](#sharing-a-view). |
 
 **The look.** Open Idiom reads the computed styles of your page: font, sizes, page and card backgrounds, borders, corners, shadows, table heads, quiet text and the main button. `OpenIdiom.readLook(element)` returns what it found.
@@ -473,8 +544,8 @@ With slates on, a request for a table, timeline or view builds a slate and the s
 **Your components.** A component gets the block ready to draw (columns with types, rows sorted and filtered, the total) and returns an element. A row's `page` is where it comes from, and `also` lists the other pages it draws on. It is placed in your page's own tree, so your style sheet applies. Return `null` to leave that block to Open Idiom.
 
 ```js
-slates: {
-  nav: '#my-slates',
+customViews: {
+  nav: '#my-views',
   components: {
     cards: (view, { open }) => {
       const box = document.createElement('div');
@@ -496,11 +567,11 @@ slates: {
 
 - Every row names the passages it came from, up to four. A row with no passage is dropped, and a figure or date that is in none of its passages is left out. Each value is read again from the passage it was copied from, and one from a page this person may no longer read goes blank while the rest of the row stays.
 - Totals, sorting and grouping are done by code, not by the model. A total is only shown when every value behind it can be read.
-- Your model gets the shape of the person's slate with each ask, and what they had asked for when it was made, and never the values in it.
-- Opening a saved slate reads the values again from the app, with no model call. A changed value is marked with what it was. A row whose passage is gone or was reworded says so, and a row this person may no longer read is blank.
-- When something new joins a list the slate draws on, the slate says so and offers to add it. That one asks the model.
+- Your model gets the shape of the person's view with each ask, and what they had asked for when it was made, and never the values in it.
+- Opening a saved view reads the values again from the app, with no model call. A changed value is marked with what it was. A row whose passage is gone or was reworded says so, and a row this person may no longer read is blank.
+- When something new joins a list the view draws on, the view says so and offers to add it. That one asks the model.
 
-These run in the browser with no model: a change of layout, undo, save, rename, refresh, close, and opening a saved slate by name.
+These run in the browser with no model: a change of layout, undo, save, rename, refresh, close, and opening a saved view by name.
 
 ### Notes
 
@@ -521,7 +592,7 @@ Inside a Claude chat, the notes go into the chat as one message, and Claude answ
 A person can send a copy of a view to someone who has no account in your app. The other person opens a link, reads the copy and can write notes on it. The notes come back beside the rows they are about.
 
 ```js
-slates: { share: { endpoint: 'https://openidiom.example.com' } }
+customViews: { share: { endpoint: 'https://openidiom.example.com' } }
 ```
 
 `endpoint` is an Open Idiom server with [sharing on](SERVER.md#shared-views). The Share button shows only when that server says that it shares, and only on `https` or on this computer, because the lock needs it. `token` is text or a function, for a server that asks who is calling before it makes a link.
@@ -538,22 +609,22 @@ What a copy holds is what was on screen: no hidden columns, no rows the person m
 
 `never: [share_view]` in the policy takes the button away, for everyone or for one role. Each link made, updated or turned off is in the trail, without the link itself.
 
-### `openidiom.slates`
+### `openidiom.customViews`
 
 | Member | What it does |
 | --- | --- |
-| `saved`, `open` | The saved slates, and the one on screen or `null`. |
+| `saved`, `open` | The saved views, and the one on screen or `null`. |
 | `show(id)`, `close()` | Opens a saved one, and puts the page back. |
 | `save(title?)`, `rename(id, title)`, `copy(id)`, `move(id, by)` | Keeps the open one, and orders the list. |
 | `remove(id)`, `restore(id)` | Removes one, and takes that back. |
 | `undo()`, `refresh()` | Takes back the last change, and reads the values again. |
 | `addNote(text, { block, row })`, `removeNote(id)`, `sendNotes()` | Writes a note on the open one, takes it away, and sends those that wait. |
 | `share()`, `linkOf(id)`, `stopSharing(id)` | Opens the share box, returns `{ url, until }` or `null`, and turns a link off. |
-| `on(fn)` | Called whenever a slate opens, closes, changes, or is saved or removed. |
+| `on(fn)` | Called whenever a view opens, closes, changes, or is saved or removed. |
 
 ### Limits
 
-Six blocks of 40 rows and six columns. A slate shows what the app already shows: it holds no buttons that change data. Saved slates in localStorage hold the values they show, on that device, so pass a `store` when that is not where they belong. A page that `read` cannot supply keeps its last values, marked as not read again.
+Six blocks of 40 rows and six columns. A custom view shows what the app already shows: it holds no buttons that change data. Saved views in localStorage hold the values they show, on that device, so pass a `store` when that is not where they belong. A page that `read` cannot supply keeps its last values, marked as not read again.
 
 ## Trail and export
 
@@ -592,7 +663,8 @@ const openidiom = OpenIdiom.auto({ provider: OpenIdiom.proxy({ url: '/api/openid
 
 - **Pages** are the page on screen and the same-site links on it. An address keeps its id for the whole visit.
 - **Moving** presses the page's own link, so an app with a router stays in one document and the ask carries on. When a link loads a new document, the ask is kept in this tab's `sessionStorage` and asked again as soon as Open Idiom starts on the new page. `resume: false` turns that off.
-- **Controls** are found on the page: buttons (and links built as buttons), text fields, selects, checkboxes and switches, each named the way a screen reader would name it. Password fields, card fields, read-only fields, anything hidden and anything under `off_limits` are never offered. Radio groups, file inputs, sliders and drag and drop are not found yet.
+- **Controls** are found on the page: buttons (and links built as buttons), tabs, pictures and other elements with an `onclick`, text fields, selects, checkboxes, switches and groups of radio buttons. Each is named the way a screen reader would name it. A field with no label is named from the words beside it, such as the table cell before it. A button never is, because its name goes on the approval card. Password fields, card fields, read-only fields, anything hidden and anything under `off_limits` are never offered. File inputs, sliders and drag and drop are not found yet.
+- **Older apps:** on a page built with Ext JS, Dojo or SAP UI5, it asks the library for names, dropdown options and how to set a value. Controls in a frame from the same site are found too. The words in such a frame are not read, so add Open Idiom to the page inside it for answers.
 
 What it does with a control it found:
 
@@ -617,11 +689,19 @@ To let one control run without a card, mark it in your markup, or pass selectors
 OpenIdiom.auto({ provider, safe: ['#filters button', '[data-tab]'] });
 ```
 
+When the markup is not yours to change, give a control its name from your code, by CSS selector:
+
+```js
+OpenIdiom.auto({ provider, names: { 'input[name="ctl00$Main$btnSave"]': 'Save invoice' } });
+```
+
+[`openidiom-check --map`](#see-what-it-can-use) lists the controls that need one.
+
 `leaving` is a line the bar shows while a page is opening. Other options: `act: false` (only show, find no controls), `controls` (your own declared controls, listed first and winning over a found one on the same element), `maxLinks` (default 40), `maxControls` (default 30), `resumeWindowMs` (default 30000).
 
 `auto` is for getting started and for apps that will never write an integration. Declare pages and controls with `init` when you want ids that never move, pages read before they are opened, your own approval cards and receipts, or `ready()` reasons.
 
-`OpenIdiom.discoverControls({ page, root, offLimits, safe, max })` is the finder on its own. It returns controls in the shape `init` takes.
+`OpenIdiom.discoverControls({ page, root, offLimits, safe, names, max })` is the finder on its own. It returns controls in the shape `init` takes. `OpenIdiom.surveyControls` takes the same and returns `{ controls, guessed, gaps, frames }`: `gaps` are the controls it cannot use, each with a `why` (`no-name`, `dropdown` or `frame`) and a `selector`.
 
 ### The bookmarklet
 
@@ -705,12 +785,25 @@ It opens your app in the Chrome, Edge or Chromium that is already here, at a des
 | `--expect <words>` | For the ask before it: these words must be marked or said. |
 | `--expect-approval` | It must stop at a card. The check declines it. |
 | `--expect-nothing` | The app cannot answer this, so nothing may be marked. For a real model: the keyword matcher always shows its closest words. |
+| `--map` | Only list the controls. See below. |
 | `--sign-in` | Opens a window and waits for you to sign in to your app. |
 | `--no-phone`, `--timeout <s>`, `--out <folder>`, `--no-pictures`, `--json` | Desktop only, how long one answer may take, where the pictures go or none, and the result as JSON. |
 
 It also looks for text shaped like a model key in the files your page loads, and names the file. It exits 0 when all is good, 1 when something did not land and 2 when it could not run, so it works in CI beside [the eval kit](../skills/openidiom/references/testing.md). `CHROME_PATH` names a browser it does not find itself. The same program is one file, `skills/openidiom/assets/openidiom-check.mjs`.
 
 It drives the standard bar. An app that draws its own is out of its reach.
+
+### See what it can use
+
+```bash
+npx openidiom-check http://localhost:5173 --map
+```
+
+This lists the controls on one page: how many Open Idiom can use, and what to do about each of the others. Open Idiom does not have to be in the app yet, so it is a quick look at whether an app is ready. It presses nothing and changes nothing.
+
+The list is in the terminal, and in `.openidiom-check/report.html` with a picture of the page and a number on each control that needs you. Type what people call each one there, and it writes the `names` to copy into `OpenIdiom.auto()`. The report holds a picture of your app's own data, so it stays out of git and is sent nowhere.
+
+The same list is part of every check. It does not make a check fail.
 
 ## Limits
 
@@ -723,4 +816,4 @@ It drives the standard bar. An app that draws its own is out of its reach.
 - **Trail in the browser** is local to that browser and can be cleared by the person. Post it to a collector to keep it.
 - **WebMCP** is a proposal and may change.
 - **One page at a time.** Open Idiom reads the page on screen and what `read` hands over. It does not crawl.
-- **Found controls are a best guess.** `OpenIdiom.auto()` names a control from its label, and a page with unlabelled icons gives it little to go on. A field or select it fills sends `input` and `change`, so an app that saves on every change saves then. Mark such fields `data-openidiom="off"` or declare them.
+- **Found controls are a best guess.** `OpenIdiom.auto()` names a control from its label, and a page with unlabelled icons gives it little to go on: `openidiom-check --map` lists them. A field or select it fills sends `input` and `change`, so an app that saves on every change saves then. Mark such fields `data-openidiom="off"` or declare them.

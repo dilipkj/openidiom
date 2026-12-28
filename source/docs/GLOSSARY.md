@@ -25,7 +25,7 @@ The words the guides use, in plain terms.
 | Receipt | A line kept after an approved change, such as "Saved the Acme Corp renewal." |
 | Finding | A claim Open Idiom kept, tied to the passage that supports it. |
 | View | A table, timeline, list or set of figures built only from passages. |
-| Custom view | A page a person asked for, made from the app's own pages. The code calls it a slate. |
+| Custom view | A page a person asked for, made from the app's own pages. The option is `customViews`. Older code calls it a slate. |
 | Plan | The model's reply to one ask: a few lines, each one action. |
 | Verb | The kind of action in a line: `go`, `fill`, `press`, `highlight`, `say`, `finding`, `ink` or `view`. |
 | Gate | The code that checks every line a model writes before it runs. |

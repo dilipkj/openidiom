@@ -1,33 +1,32 @@
-/* Shared look for the side panel, the options page and the microphone page. Light and calm: ink on paper, honey sparingly. */
+/* Shared look for the side panel, the options page and the microphone page. Light and calm: ink on paper, one signal colour, sparingly. */
 @font-face {
-  font-family: 'Figtree';
+  font-family: 'DM Sans';
   font-style: normal;
   font-display: swap;
   font-weight: 300 900;
-  src: url(fonts/figtree-latin-ext-wght-normal.woff2) format('woff2-variations');
+  src: url(fonts/dm-sans-latin-ext-wght-normal.woff2) format('woff2-variations');
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
-  font-family: 'Figtree';
+  font-family: 'DM Sans';
   font-style: normal;
   font-display: swap;
   font-weight: 300 900;
-  src: url(fonts/figtree-latin-wght-normal.woff2) format('woff2-variations');
+  src: url(fonts/dm-sans-latin-wght-normal.woff2) format('woff2-variations');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 :root {
-  --ink: #14161f;
-  --ink-2: #2b2f3a;
-  --muted: #4b5263;
-  --paper: #f3f4f6;
+  --ink: #191916;
+  --ink-2: #35352f;
+  --muted: #606a79;
+  --paper: #fcfbf7;
   --card: #ffffff;
-  --line: #d9dce3;
+  --line: #dfe3e9;
   --line-strong: #b9bec9;
-  --honey: #c2356f;
-  --honey-1: #ffb54a;
-  --honey-2: #ff7a59;
-  --honey-soft: #fff1ea;
+  --accent: #2846C6;
+  --signal: #3157EC;
+  --accent-soft: #fff1ed;
   --warn: #b42318;
   --warn-soft: #fef3f2;
   --wait: #8a4b00;
@@ -36,7 +35,7 @@
   --ok-soft: #ecf8f1;
   --radius: 12px;
   --radius-s: 8px;
-  --focus: 0 0 0 2px var(--card), 0 0 0 4px var(--honey);
+  --focus: 0 0 0 2px var(--card), 0 0 0 4px var(--accent);
   color-scheme: light;
 }
 
@@ -52,7 +51,7 @@ body {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
-  font-family: 'Figtree', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: 'DM Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   font-size: 15px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -87,13 +86,13 @@ p {
 
 a {
   color: var(--ink);
-  text-decoration-color: var(--honey);
+  text-decoration-color: var(--accent);
   text-decoration-thickness: 1.5px;
   text-underline-offset: 2px;
 }
 
 a:hover {
-  color: var(--honey);
+  color: var(--accent);
 }
 
 :focus-visible {
@@ -248,7 +247,7 @@ textarea {
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  border-color: var(--honey);
+  border-color: var(--accent);
 }
 
 input[readonly],
@@ -335,8 +334,8 @@ input[type='radio'] {
   color: var(--ok);
 }
 
-.note.honey {
-  background: var(--honey-soft);
+.note.brand {
+  background: var(--accent-soft);
   border-color: #f6cdbb;
 }
 

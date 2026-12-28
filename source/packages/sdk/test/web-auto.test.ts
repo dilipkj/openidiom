@@ -36,6 +36,7 @@ let browser: Browser;
 let server: http.Server;
 let base = '';
 let scratch = '';
+let finder = '';
 const asks: PlanInput[] = [];
 const spoken: string[] = [];
 
@@ -90,6 +91,7 @@ beforeAll(async () => {
     entryPoints: [path.join(ROOT, 'packages/sdk/src/web/bookmarklet.ts')],
     bundle: true, format: 'iife', outfile: bundle, target: 'es2022', logLevel: 'silent',
   });
+  finder = (await build({ entryPoints: [path.join(ROOT, 'packages/sdk/src/web/discover.ts')], bundle: true, format: 'iife', globalName: 'finder', write: false, target: 'es2022', logLevel: 'silent' })).outputFiles[0]!.text;
   server = http.createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://127.0.0.1');
     if (url.pathname === '/v1/plan' && req.method === 'POST') {
@@ -266,6 +268,7 @@ describe('finding the controls of a page that declared none', () => {
     expect(by('Delete account')).toMatchObject({ kind: 'button', risk: 'asks', intent: 'delete' });
     expect(by('Invite a member')).toMatchObject({ kind: 'button', risk: 'asks', intent: 'send' });
     expect(by('Mute alerts')).toMatchObject({ kind: 'toggle', value: 'off', risk: 'asks' });
+    expect(by('Tier one')).toMatchObject({ kind: 'choice', options: ['Tier one'] });
     expect(by('Refresh list')).toMatchObject({ kind: 'button', risk: 'asks' });
     expect(by('Menu')).toMatchObject({ kind: 'button' });
     expect(by('Edit')).toBeDefined();
@@ -279,7 +282,7 @@ describe('finding the controls of a page that declared none', () => {
   it('leaves out secrets, off-limits fields, read-only fields and anything a person cannot see', async () => {
     const page = await open();
     const labels = (await controls(page)).map((c) => c.label);
-    for (const never of ['Password', 'Card number', 'Notes for support', 'Account id', 'Tier one', 'Hidden by display', 'Hidden by visibility', 'Hidden by attribute']) {
+    for (const never of ['Password', 'Card number', 'Notes for support', 'Account id', 'Hidden by display', 'Hidden by visibility', 'Hidden by attribute']) {
       expect(labels).not.toContain(never);
     }
     expect(labels.every((l) => l.length > 0)).toBe(true);
@@ -293,6 +296,88 @@ describe('finding the controls of a page that declared none', () => {
     await ask(page, 'anything');
     const second = await controls(page);
     expect(second.map((c) => [c.id, c.label])).toEqual(first.map((c) => [c.id, c.label]));
+  });
+});
+
+describe('an older page that says little about its controls', () => {
+  interface Seen { controls: { label: string; kind: string; options?: string[] }[]; gaps: { why: string; selector: string; hint?: string }[]; guessed: string[]; frames: number }
+  const legacy = async (file: string, names: Record<string, string> = {}): Promise<{ page: Page; seen: Seen }> => {
+    const ctx = await browser.newContext({ viewport: { width: 1100, height: 800 } });
+    const page = await ctx.newPage();
+    pages.push(page);
+    await page.goto(base + file);
+    await page.addScriptTag({ content: finder });
+    const seen = await page.evaluate((n) => {
+      const w = window as unknown as { finder: typeof import('../src/web/discover'); survey: import('../src/web/discover').ControlSurvey };
+      w.survey = w.finder.surveyControls({ page: 'here', max: 200, names: n });
+      const s = w.survey;
+      return {
+        controls: s.controls.map((c) => ({ label: c.label, kind: c.kind, ...(c.options ? { options: c.options } : {}) })),
+        gaps: s.gaps.map(({ why, selector, hint }) => ({ why, selector, ...(hint ? { hint } : {}) })),
+        guessed: s.guessed.map((c) => c.label), frames: s.frames,
+      };
+    }, names);
+    return { page, seen };
+  };
+  /** Uses a found control the way the adapter does. */
+  const use = (page: Page, label: string, value?: string | boolean): Promise<unknown> =>
+    page.evaluate(([l, v]) => {
+      const c = (window as unknown as { survey: import('../src/web/discover').ControlSurvey }).survey.controls.find((x) => x.label === l)!;
+      if (v !== undefined) return void c.set!(v as string | boolean);
+      if (c.run) return void c.run();
+      (c.el as HTMLElement).click();
+    }, [label, value] as const);
+
+  const FIELDS = [
+    { label: 'Invoice number', kind: 'field' }, { label: 'Vendor', kind: 'field' }, { label: 'Status', kind: 'choice' }, { label: 'Urgent', kind: 'toggle' },
+    { label: 'Terms', kind: 'choice', options: ['Net 30', 'Net 60'] }, { label: 'Approve', kind: 'button' }, { label: 'History', kind: 'button' }, { label: 'Notes', kind: 'button' },
+    { label: 'Quantity, Paper', kind: 'field' }, { label: 'Quantity, Ink', kind: 'field' },
+  ];
+
+  it('names fields from the words beside them, and never guesses at a button', async () => {
+    const { seen } = await legacy('/legacy.html');
+    expect(seen.controls).toEqual(FIELDS);
+    expect(seen.guessed).toEqual(['Invoice number', 'Vendor', 'Status', 'Urgent', 'Terms', 'Quantity, Paper', 'Quantity, Ink']);
+    expect(seen.gaps).toEqual([
+      { why: 'no-name', selector: 'input[name="ctl00$Main$btnSave"]', hint: 'save.gif' },
+      { why: 'no-name', selector: 'img[onclick="del()"]', hint: 'trash.gif' },
+      { why: 'dropdown', selector: '#owner', hint: 'owner' },
+    ]);
+  });
+
+  it('takes names from the app, for a page nobody can change', async () => {
+    const { page, seen } = await legacy('/legacy.html', { 'img[onclick="del()"]': 'Delete invoice', '][': 'broken' });
+    expect(seen.controls.map((c) => c.label)).toContain('Delete invoice');
+    expect(seen.gaps).toHaveLength(2);
+    expect(await page.evaluate(() => (window as unknown as { survey: import('../src/web/discover').ControlSurvey }).survey.controls.find((c) => c.label === 'Delete invoice')).then((c) => [c!.risk, c!.intent])).toEqual(['asks', 'delete']);
+  });
+
+  it('finds and uses the controls in a same-site frame, and leaves a private one alone', async () => {
+    const { page, seen } = await legacy('/legacy-frame.html');
+    expect(seen.frames).toBe(1);
+    expect(seen.controls.map((c) => c.label)).toEqual(FIELDS.map((f) => f.label));
+    await use(page, 'Vendor', 'Globex');
+    await use(page, 'Status', 'Paid');
+    await use(page, 'Urgent', true);
+    await use(page, 'Terms', 'net 60');
+    await use(page, 'Approve');
+    expect(await page.frames()[1]!.evaluate(() => (window as unknown as { log: string[] }).log)).toEqual(['vendor:Globex', 'status:Paid', 'urgent:true', 'terms:60', 'approve']);
+  });
+
+  it('asks Ext JS, Dojo and UI5 what the markup leaves out, and sets values through them', async () => {
+    const { page, seen } = await legacy('/toolkits.html');
+    expect(seen.controls).toEqual([
+      { label: 'Delete', kind: 'button' }, { label: 'Status', kind: 'choice', options: ['Open', 'Paid'] },
+      { label: 'Region', kind: 'choice', options: ['North', 'South'] }, { label: 'Due date', kind: 'field' },
+      { label: 'Priority', kind: 'choice', options: ['High', 'Low'] }, { label: 'Send', kind: 'button' },
+    ]);
+    expect(seen.gaps).toEqual([]);
+    await use(page, 'Status', 'Paid');
+    await use(page, 'Region', 'south');
+    await use(page, 'Due date', '1/20/2027');
+    await use(page, 'Priority', 'Low');
+    await use(page, 'Send');
+    expect(await page.evaluate(() => (window as unknown as { log: string[] }).log)).toEqual(['ext:p', 'ext select', 'dijit region:s', 'dijit due:1/20/2027', 'ui5:Low', 'ui5 change', 'tap']);
   });
 });
 

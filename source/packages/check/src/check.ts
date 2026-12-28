@@ -7,6 +7,9 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SetupError, openChrome } from './chrome';
 import type { Tab } from './chrome';
+import { FINDER } from './finder.generated';
+import { mapPage } from './map';
+import type { ControlMap } from './map';
 import { focusField, keysInPage, look, pickSentence } from './page';
 import type { Seen } from './page';
 
@@ -58,6 +61,10 @@ export interface CheckReport {
   hosts: string[];
   /** Files with something shaped like a model key in them. */
   keys: string[];
+  /** What Open Idiom can use on the page, and what it cannot. It never fails the check. */
+  map: ControlMap | null;
+  /** The same as a page with a picture, when pictures are kept. */
+  mapPage?: string;
   /** Worth knowing, and no reason to fail. */
   notes: string[];
 }
@@ -73,6 +80,8 @@ export interface CheckOptions {
   /** Opens a window and waits for the person to sign in. */
   signIn?: boolean;
   phone?: boolean;
+  /** Only list the page's controls. Open Idiom does not have to be on the page, and nothing is asked. */
+  mapOnly?: boolean;
   progress?(line: string): void;
 }
 
@@ -195,7 +204,7 @@ export async function runCheck(opts: CheckOptions): Promise<CheckReport> {
   const chrome = await openChrome(opts.chrome, { visible: opts.signIn });
   const hosts = new Set<string>();
   const notes = new Set<string>();
-  const report: CheckReport = { url: opts.url, browser: chrome.version, ok: false, sizes: [], answeredBy: '', hosts: [], keys: [], notes: [] };
+  const report: CheckReport = { url: opts.url, browser: chrome.version, ok: false, sizes: [], answeredBy: '', hosts: [], keys: [], map: null, notes: [] };
   let asking = false;
 
   async function picture(tab: Tab, name: string): Promise<string | undefined> {
@@ -228,6 +237,26 @@ export async function runCheck(opts: CheckOptions): Promise<CheckReport> {
     await tab.send('Emulation.setTouchEmulationEnabled', { enabled: name === 'phone' });
   }
 
+  async function readMap(tab: Tab): Promise<void> {
+    // An app that draws itself after loading is done when two looks in a row find the same.
+    let last = '';
+    for (let i = 0; i < 12; i++) {
+      const res = await tab.send<{ result: { value?: ControlMap } }>('Runtime.evaluate', { expression: `(() => { ${FINDER}; return openidiomFinder.map(); })()`, returnByValue: true });
+      report.map = res.result.value ?? report.map;
+      const now = JSON.stringify(report.map?.named.map((c) => c.label));
+      if (now === last && report.map?.total) break;
+      last = now;
+      await wait(300);
+    }
+    if (!report.map?.total || !opts.pictures) return;
+    const { cssContentSize: all } = await tab.send<{ cssContentSize: { width: number; height: number } }>('Page.getLayoutMetrics');
+    const width = Math.min(Math.ceil(all.width), 2400);
+    const height = Math.min(Math.ceil(all.height), 4000);
+    const { data } = await tab.send<{ data: string }>('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width, height, scale: 1 } });
+    report.mapPage = join(opts.pictures, 'report.html');
+    writeFileSync(report.mapPage, mapPage(report.map, { url: opts.url, picture: data, width, height }));
+  }
+
   try {
     if (opts.pictures) {
       mkdirSync(opts.pictures, { recursive: true });
@@ -236,7 +265,7 @@ export async function runCheck(opts: CheckOptions): Promise<CheckReport> {
     }
     let asks = opts.asks;
     let kept: Tab | null = null;
-    for (const name of opts.phone === false ? ['desktop'] as const : ['desktop', 'phone'] as const) {
+    for (const name of opts.phone === false || opts.mapOnly ? ['desktop'] as const : ['desktop', 'phone'] as const) {
       // Someone who signed in stays signed in: the phone size then uses the same window.
       const tab: Tab = kept ?? await open(name);
       if (kept) {
@@ -244,9 +273,17 @@ export async function runCheck(opts: CheckOptions): Promise<CheckReport> {
         await tab.send('Page.navigate', { url: opts.url });
       }
       if (opts.signIn && !kept) {
-        tell(`Sign in in the window that opened. The check goes on by itself once Open Idiom shows.`);
-        await until(tab, SIGN_IN_MS, (s) => s.bar && !s.password);
+        tell(`Sign in in the window that opened. The check goes on by itself once ${opts.mapOnly ? 'you are in' : 'Open Idiom shows'}.`);
+        let asked = false;
+        await until(tab, SIGN_IN_MS, (s) => {
+          asked ||= s.password;
+          return !s.password && (s.bar || (!!opts.mapOnly && asked));
+        });
         await tab.send('Page.navigate', { url: opts.url });
+      }
+      if (opts.mapOnly) {
+        await readMap(tab);
+        break;
       }
       const { width, height } = SIZES[name];
       const at: SizeReport = { name, width, height, ok: true, asks: [] };
@@ -267,7 +304,10 @@ export async function runCheck(opts: CheckOptions): Promise<CheckReport> {
         else { at.ok = false; at.why = 'There is no sentence on this page to ask about. Give it an ask with --ask.'; }
       }
       if (at.ok) {
-        if (name === 'desktop') report.keys = await inPage(tab, keysInPage);
+        if (name === 'desktop') {
+          report.keys = await inPage(tab, keysInPage);
+          await readMap(tab);
+        }
         for (const [i, one] of (name === 'desktop' ? asks : asks.slice(0, 1)).entries()) {
           asking = true;
           const r = await ask(tab, one, opts.timeoutMs);

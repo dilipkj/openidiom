@@ -33,6 +33,11 @@ export declare function parseAmount(text: string): {
     symbol: string;
     rounded: boolean;
 } | null;
+/**
+ * Every number and month in the cell is in the passage. Words around them may be the model's own. A
+ * number inside a code ("CHEM201") holds when the passage has the same code.
+ */
+export declare function figuresHold(text: string, cell: string): boolean;
 /** The one value that now stands where the cell was copied from, or null when that is not certain. */
 export declare function readLink(text: string, link: SlateLink): string | null;
 export interface SlateCheck {

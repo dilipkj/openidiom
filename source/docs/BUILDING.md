@@ -23,7 +23,7 @@ You need Node 20 or later. Run `npm ci`, then `npx playwright install chromium` 
 - `node scripts/build-extension.mjs` writes the unpacked extension to `apps/extension/dist/`.
 - `node scripts/build-try.mjs` writes `apps/try/dist/` (the bookmarklet and its page); `npm run serve` serves it on `127.0.0.1:4175`.
 - `node scripts/build-host.mjs` writes `dist/host/` (the server plus the landing page, sample CRM, try page and skill page under one folder); the root `Dockerfile` runs it. See "The hosted demo image" below.
-- `node scripts/build-site.mjs` writes `apps/site/dist/`. `node scripts/build-sample.mjs` writes `apps/sample-crm/dist/`.
+- `node scripts/build-site.mjs` writes `apps/site/dist/`: the Home page (`home.html`, `home.css`, `home/`) as `index.html`, and the earlier, longer landing page as `classic.html`. The Home page shows the sample app from `crm/` in a frame, so that part is empty unless a server also serves the sample app there, as the host build does. `node scripts/build-sample.mjs` writes `apps/sample-crm/dist/`.
 - `node scripts/build.mjs skill` copies the built SDK and server into `skills/openidiom/assets` and builds the eval kit and the browser check there. Those copies are committed.
 - `node scripts/build-public.mjs` writes `dist/public/`, everything the public repository `dilipkj/openidiom` holds: the skill, the SDK as an installable package with its types, the guides from `docs/`, and every committed file of this source in `source/`. It stops if one of those looks like a key or a private link. Its README and `package.json` live in `public/`. After a change, copy `dist/public` over a clone and push.
 - Each `dist/` is git-ignored and must work when opened on its own.

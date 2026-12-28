@@ -8,8 +8,8 @@ import type {
 } from '../../../../packages/sdk/src/types';
 import { PANEL_TABS, OPTIONS_SECTIONS } from './types';
 import type { OptionsSection, PanelTab } from './types';
-import { MARK_STYLES } from '../../../../packages/sdk/src/web/marks';
-import type { MarkStyle } from '../../../../packages/sdk/src/web/marks';
+import { INKS, MARK_STYLES } from '../../../../packages/sdk/src/web/marks';
+import type { InkId, MarkStyle } from '../../../../packages/sdk/src/web/marks';
 
 /* ---------------- content script to worker ---------------- */
 
@@ -20,7 +20,7 @@ export type FromContent =
   | { t: 'decide'; approve: boolean }
   | { t: 'voice'; on: boolean }
   | { t: 'theme'; id: string }
-  | { t: 'look'; style?: MarkStyle; notes?: boolean }
+  | { t: 'look'; style?: MarkStyle; notes?: boolean; ink?: InkId }
   | { t: 'panel'; tab?: PanelTab }
   | { t: 'allowSite'; on: boolean }
   | { t: 'options'; section?: OptionsSection }
@@ -38,6 +38,7 @@ export interface NoticeAction {
 export interface ContentPrefs {
   theme: string;
   markStyle: MarkStyle;
+  ink: InkId;
   notes: boolean;
   voice: boolean;
   meter: string | null;
@@ -110,7 +111,7 @@ export function readContentMessage(raw: unknown): FromContent | null {
       return typeof raw.on === 'boolean' ? { t: 'voice', on: raw.on } : null;
     case 'look': {
       const style = MARK_STYLES.find((s) => s === raw.style);
-      return { t: 'look', ...(style ? { style } : {}), ...(typeof raw.notes === 'boolean' ? { notes: raw.notes } : {}) };
+      return { t: 'look', ...(style ? { style } : {}), ...(typeof raw.notes === 'boolean' ? { notes: raw.notes } : {}), ...(typeof raw.ink === 'string' && Object.hasOwn(INKS, raw.ink) ? { ink: raw.ink as InkId } : {}) };
     }
     case 'theme':
       return typeof raw.id === 'string' && THEME_ID.test(raw.id) ? { t: 'theme', id: raw.id } : null;

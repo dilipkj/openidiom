@@ -11,16 +11,28 @@ export const INSTALL_ID = /^[A-Za-z0-9_-]{16,64}$/;
 /** US dollars per million tokens. A price per million tokens is also micro-dollars per token. */
 export const PRICES: Record<string, { input: number; output: number }> = {
   'claude-haiku-5-5': { input: 0.1, output: 0.5 },
+  'claude-haiku-4-5': { input: 1, output: 5 },
+  'claude-sonnet-5-6': { input: 2, output: 10 },
   'claude-sonnet-5-5': { input: 2, output: 10 },
+  'claude-sonnet-5': { input: 2, output: 10 },
+  'claude-sonnet-4-6': { input: 3, output: 15 },
+  'claude-opus-5-6': { input: 4, output: 20 },
   'claude-opus-5-5': { input: 4, output: 20 },
+  'claude-opus-5': { input: 5, output: 25 },
+  'claude-opus-4-8': { input: 5, output: 25 },
+  'claude-fable-5-2': { input: 8, output: 40 },
+  'claude-fable-5-1': { input: 10, output: 50 },
 };
-/** Any other model is priced like the dearest one, so the cap errs on the safe side. */
-export const OTHER_PRICE = { input: 4, output: 20 };
+/** Any other model is priced like the dearest one here, so the cap errs on the safe side. */
+export const OTHER_PRICE = { input: 10, output: 50 };
+/** claude-haiku-5-5 costs five times as much for a prompt over this many tokens. */
+const LONG_PROMPT = 100_000;
 
 export function priceOf(model: string): { input: number; output: number } {
   const id = String(model ?? '').trim().toLowerCase();
   for (const [known, price] of Object.entries(PRICES)) {
-    if (id === known || id.startsWith(`${known}-`)) return price;
+    // A dated name such as claude-haiku-5-5-20261201. claude-opus-5-9 is another model than claude-opus-5.
+    if (id === known || (id.startsWith(`${known}-`) && /^\d{8}$/.test(id.slice(known.length + 1)))) return price;
   }
   return OTHER_PRICE;
 }
@@ -28,7 +40,9 @@ export function priceOf(model: string): { input: number; output: number } {
 /** What one call cost, in whole micro-dollars, rounded up. */
 export function costMicros(model: string, usage: { input?: number; output?: number }): number {
   const price = priceOf(model);
-  const raw = Math.max(0, usage.input ?? 0) * price.input + Math.max(0, usage.output ?? 0) * price.output;
+  const input = Math.max(0, usage.input ?? 0);
+  const times = price === PRICES['claude-haiku-5-5'] && input > LONG_PROMPT ? 5 : 1;
+  const raw = (input * price.input + Math.max(0, usage.output ?? 0) * price.output) * times;
   return Math.ceil(Number(raw.toFixed(6)));
 }
 

@@ -177,6 +177,94 @@ async function openChrome(file, opts = {}) {
   };
 }
 
+// packages/check/src/finder.generated.ts
+var FINDER = '"use strict";var openidiomFinder=(()=>{var Q=Object.defineProperty;var Pt=Object.getOwnPropertyDescriptor;var Bt=Object.getOwnPropertyNames;var _t=Object.prototype.hasOwnProperty;var Ft=(t,e)=>{for(var n in e)Q(t,n,{get:e[n],enumerable:!0})},Wt=(t,e,n,r)=>{if(e&&typeof e=="object"||typeof e=="function")for(let o of Bt(e))!_t.call(t,o)&&o!==n&&Q(t,o,{get:()=>e[o],enumerable:!(r=Pt(e,o))||r.enumerable});return t};var Vt=t=>Wt(Q({},"__esModule",{value:!0}),t);var he={};Ft(he,{map:()=>be});function Kt(t){return t>=9&&t<=13||t===32||t===160||t===5760||t>=8192&&t<=8202||t===8232||t===8233||t===8239||t===8287||t===12288}var Gt=t=>t>=55296&&t<=56319,Qt=t=>t>=56320&&t<=57343;var xe=new Set("the a an and or of to in is it for on my i me can do does what when how if be are was this that with at by from as have has will about get there any where".split(" "));function $(t,e){let n=typeof t=="string"?t:typeof t=="number"&&Number.isFinite(t)||typeof t=="boolean"||typeof t=="bigint"?String(t):"",r=Number.isFinite(e)?Math.max(0,Math.floor(e)):0;if(!n||!r)return"";let o="",i=!1;for(let s=0;s<n.length&&o.length<r;s++){let a=n.charCodeAt(s);if(Kt(a)||a===65279){i=o.length>0;continue}if(i){if(i=!1,o.length+1>=r)break;o+=" "}if(Gt(a)&&s+1<n.length&&Qt(n.charCodeAt(s+1))){if(o.length+2>r)break;o+=n[s]+n[s+1],s++;continue}o+=n[s]}return o}var gt="csv|tsv|xlsx?|ods|docx?|odt|pptx?|odp|pdf|rtf|zip|gz|tgz|tar|7z|rar|ics|vcf|dmg|exe|msi|pkg|apk|mp3|mp4|mov|wav",Ut=new RegExp(`\\\\.(?:${gt})$`,"i"),Jt=new RegExp(`^(?:${gt}|json|xml)$`,"i"),Xt=new Set(["format","export","download","output"]);function U(t,e){let n=(t.getAttribute("data-openidiom-link")??"").trim().toLowerCase();if(n==="page")return null;if(n==="action")return"action";if(t.hasAttribute("download"))return"file";let r;try{r=new URL(t.getAttribute("href")??"",e??t.ownerDocument.baseURI)}catch{return null}if(r.protocol!=="http:"&&r.protocol!=="https:")return null;let o=r.pathname.split("/").filter(Boolean),i=o.at(-1)??"";if(Ut.test(i)||/^export$/i.test(i)||/^download$/i.test(i)&&/\\d/.test(o.at(-2)??""))return"file";for(let[s,a]of r.searchParams)if(Xt.has(s.toLowerCase())&&(Jt.test(a)||/^(?:1|true)$/i.test(a)))return"file";return o.length>1&&/^api$/i.test(o[0])&&!/\\.html?$/i.test(i)?"action":null}var w=t=>typeof t=="string"?t.replace(/<[^>]*>/g," ").replace(/\\s+/g," ").trim():"",J=(t,e)=>t.toLowerCase()===String(e).trim().toLowerCase();function Yt(t,e){let n=t.Ext?.ComponentQuery?.query;if(typeof n=="function"){for(let r of n("button")){let o=r.el?.dom,i=typeof r.tooltip=="object"?r.tooltip?.text:r.tooltip;o&&e.set(o,{name:w(r.text)||w(r.ariaLabel)||w(i)})}for(let r of n("combobox")){let o=r.inputEl?.dom;if(!o)continue;let i=w(r.fieldLabel),s=()=>r.store?.getRange?.()??[],a=d=>w(String(d.get(r.displayField)??"")),u=s().slice(0,100).map(a).filter(Boolean);if(!u.length||r.multiSelect||r.readOnly){e.set(o,{name:i});continue}e.set(o,{name:i,kind:"choice",options:u,get:()=>w(r.getRawValue()),set:d=>{let A=s().find(N=>J(a(N),d));A&&(r.setValue(A.get(r.valueField)),r.fireEvent?.("select",r,A))}})}}}function zt(t,e){if(!t.dojo&&!t.dojoConfig)return;let n=t.document;if(!n.querySelector("[widgetid]"))return;let r=t.dijit?.registry??t.require?.("dijit/registry");if(typeof r?.byId=="function")for(let o of Array.from(n.querySelectorAll("[widgetid]"))){let i=r.byId(o.getAttribute("widgetid"));if(!(!i||typeof i.set!="function"))if(typeof i.getOptions=="function"&&Array.isArray(i.options)&&!i.multiple){let s=()=>i.options.filter(a=>a?.type!=="separator"&&!a?.disabled);e.set(o,{kind:"choice",options:s().slice(0,100).map(a=>w(a.label)).filter(Boolean),get:()=>w(s().find(a=>a.value===i.get("value"))?.label),set:a=>{let u=s().find(d=>J(w(d.label),a));u&&i.set("value",u.value)}})}else i.textbox&&!/^(checkbox|radio|password)$/.test(i.textbox.type??"")&&e.set(i.textbox,{get:()=>String(i.get("displayedValue")??""),set:s=>i.set("displayedValue",String(s))})}}function Zt(t,e){let n=t.sap?.ui;if(!n)return;let r=n.require?.("sap/ui/core/Element")??n.core?.Element,o=i=>r?.getElementById?.(i)??n.getCore?.().byId?.(i);for(let i of Array.from(t.document.querySelectorAll("[data-sap-ui]"))){let s=o(i.id),a=s?.getFocusDomRef?.();if(typeof s?.onChange=="function"&&a?.localName==="input"&&a.type!=="password"&&s.getEditable?.()!==!1){e.set(a,{get:()=>a.value,set:L=>{a.value=String(L),s.onChange({})}});continue}if(typeof s?.getItems!="function"||typeof s.setSelectedItem!="function"||typeof s.getSelectedItem!="function")continue;let u=()=>s.getItems().filter(L=>typeof L.getText=="function"),d=u().slice(0,100).map(L=>w(L.getText())).filter(Boolean);if(!d.length||s.getEditable?.()===!1)continue;let N=n.require?.("sap/ui/core/LabelEnablement")?.getReferencingLabels?.(s)?.[0];e.set(i,{name:w(N&&o(N)?.getText?.()),kind:"choice",options:d,get:()=>w(s.getSelectedItem()?.getText()),set:L=>{let O=u().find(I=>J(w(I.getText()),L));O&&(s.setSelectedItem(O),s.fireChange?.({selectedItem:O}))}})}}function mt(t){let e=new Map;for(let n of[Yt,zt,Zt]){let r=new Map;try{n(t,r)}catch{continue}for(let[o,i]of r)e.set(o,i)}return e}var yt=\'[data-openidiom-ui],[data-openidiom="off"],[data-private]\',xt=\'input[type=password],[autocomplete^="cc-"],[autocomplete="one-time-code"],[autocomplete$="password"]\',wt=\'[hidden],[inert],[aria-hidden="true"]\',z=\'button,input[type=button],input[type=submit],input[type=image],[role=button],[role=menuitem],[role=tab],a[href="#"],a[href=""],a[href^="javascript:"]\',Z="input[type=radio],[role=radio],[role=menuitemradio]",F="[role=combobox],[role=listbox]",et="[onclick]",te="html,body,form,label,input,select,textarea,option",Et="input[type=checkbox],[role=switch],[role=checkbox],button[aria-pressed]",At="input,textarea,[role=textbox][contenteditable=true],[role=searchbox]",ee=new Set(["","text","search","email","tel","url","number","date","time","datetime-local","month","week"]),pt="form,fieldset,dialog,[role=dialog],[role=form],[role=group],[role=region],section,article",ne="nav,header,footer,aside,[role=navigation],[role=banner],[role=contentinfo]",oe=[[/\\b(delete|remove|erase|destroy|discard|clear all|deactivate|close account)\\b/i,"delete"],[/\\b(pay|buy|purchase|checkout|check out|place order|order now|subscribe|donate|upgrade)\\b/i,"pay"],[/\\b(send|post|publish|reply|tweet|comment|invite|email|message|submit)\\b/i,"send"],[/\\b(share)\\b/i,"share"],[/\\b(export|download)\\b/i,"export"],[/\\b(save|update|apply|confirm|change|edit|rename|create|add|new|sign up|register|log ?out|sign ?out)\\b/i,"change"],[/\\b(search|find|filter|sort|go)\\b/i,"filter"]],dt=new WeakMap,bt=1,g=(t,e=120)=>$(typeof t=="string"?t.replace(/\\s+/g," ").trim():"",e);function E(t,e){try{return!!t.closest(e)}catch{return!1}}function b(t,e){try{return t.matches(e)}catch{return!1}}function W(t){if(E(t,wt)||t.getClientRects().length===0)return!1;try{let n=t.ownerDocument.defaultView?.getComputedStyle(t);if(n&&(n.visibility==="hidden"||n.visibility==="collapse"))return!1}catch{}return!0}function v(t,e){let n="",r=o=>{if(o===e)return;if(o.nodeType===3){n+=o.nodeValue??"";return}if(o.nodeType!==1)return;let i=o;if(!b(i,\'script,style,select,textarea,svg,[aria-hidden="true"],[hidden]\')){for(let s of Array.from(i.childNodes))r(s);n+=" "}};return r(t),g(n,160)}function nt(t,e){let n=t.ownerDocument,r=(t.getAttribute(e)??"").split(/\\s+/).filter(Boolean);return g(r.map(o=>n.getElementById(o)?.textContent??"").join(" "),160)}var re=t=>g(t.replace(/[\\[\\]_\\-.]+/g," ").replace(/([a-z])([A-Z])/g,"$1 $2")),ie=t=>/[$:%{}<>\\\\]|\\d{2,}|ctl\\d/.test(t)||!/\\p{L}{3}/u.test(t),V=`input:not([type=hidden]),select,textarea,button,a[href],label,[role=button],[role=radio],[role=checkbox],${F},${et}`,se="tr,li,p,dd,form,fieldset,body,html,[role=row]";function R(t,e){let n=t;for(let r=0;n&&r<5;r+=1){let o="";for(let i=e==="before"?n.previousSibling:n.nextSibling;i;i=e==="before"?i.previousSibling:i.nextSibling){let s="";if(i.nodeType===3)s=g(i.nodeValue);else if(i.nodeType===1){let a=i;if(b(a,V)||a.querySelector(V))break;b(a,wt)||(s=v(a))}if(s&&(o=e==="before"?`${s} ${o}`:`${o} ${s}`),s&&i.nodeType===1)break}if(o=g(o.replace(/^[\\s*:]+|[\\s*:]+$/g,"")),o)return/\\p{L}/u.test(o)&&o.length<=50&&o.split(" ").length<=6?o:"";if(n=n.parentElement,!n||b(n,se))return""}return""}function ae(t){let e=t.closest("td"),n=e?.closest("tr"),r=n?.closest("table")?.querySelector("tr");if(!e||!n||!r||r===n||e.colSpan>1)return"";let o=r.children[e.cellIndex];if(o?.localName!=="th"||r.children.length<2)return"";let i=v(o),s=Array.from(n.children).find(a=>a!==e&&!a.querySelector(V)&&v(a));return i&&s?g(`${i}, ${v(s)}`):i}var tt=t=>t.replace(/[\\s*:]+$/,"")||t;function St(t,e,n){let r=n.names.find(([u])=>b(t,u));if(r)return{label:r[1]};let o=g(t.getAttribute("data-openidiom-label"));if(o)return{label:o};let i=Ct(t,e);if(i)return{label:e==="button"?i:tt(i)};let s=n.hints.get(t)?.name;if(s)return{label:g(tt(s))};if(e!=="button"){let u=ae(t)||e==="toggle"&&R(t,"after")||R(t,"before");if(u)return{label:u,guess:!0}}let a=re(t.getAttribute("name")??"");return{label:a&&e!=="button"&&!ie(a)?a:""}}function Ct(t,e){let n=nt(t,"aria-labelledby");if(n)return n;let r=g(t.getAttribute("aria-label"));if(r)return r;if(e==="button"){let i=t.localName==="input"?g(t.getAttribute("alt"))||(t.type==="image"?"":g(t.value)):v(t);if(i)return i;let s=g(t.getAttribute("alt"))||g(t.querySelector(\'img[alt]:not([alt=""])\')?.getAttribute("alt"));if(s)return s;let a=g(t.querySelector("svg title")?.textContent)||g(t.querySelector("[title]")?.getAttribute("title"));if(a)return a}else{let o=t.getAttribute("id");if(o){for(let a of Array.from(t.ownerDocument.querySelectorAll("label[for]")))if(a.getAttribute("for")===o){let u=v(a,t);if(u)return u}}let i=t.closest("label");if(i){let a=v(i,t);if(a)return a}if(e==="toggle"&&t.localName!=="input"){let a=v(t);if(a)return a}let s=g(t.getAttribute("placeholder")??t.getAttribute("aria-placeholder"));if(s)return s}return g(t.getAttribute("title"))}function kt(t){let e=t.getAttribute("name");if(t.localName==="input"&&e){let i=t.form;return Array.from((i??t.ownerDocument).querySelectorAll("input[type=radio]")).filter(s=>s.getAttribute("name")===e&&s.form===i)}let n=t.querySelector("input[type=radio][name]")?.getAttribute("name"),r=Array.from(t.ownerDocument.querySelectorAll("[role=radio],[role=menuitemradio]"));if(n)return r.filter(i=>i.querySelector("input[type=radio]")?.getAttribute("name")===n);let o=t.closest("[role=radiogroup],[role=menu]")??t.parentElement;return r.filter(i=>(i.closest("[role=radiogroup],[role=menu]")??i.parentElement)===o)}var ht=t=>t.localName==="input"?t.checked:t.getAttribute("aria-checked")==="true";function ot(t,e){return e.names.find(([r])=>b(t,r))?.[1]??(Ct(t,"toggle")||R(t,"after")||R(t,"before"))}function Lt(t,e){let n=t[0],r=n.closest("[role=radiogroup]"),o=r&&(g(r.getAttribute("data-openidiom-label"))||g(r.getAttribute("aria-label"))||nt(r,"aria-labelledby"));if(o)return tt(o);let i=n.closest("fieldset"),s=i&&i.querySelectorAll(Z).length===t.length?g(i.querySelector("legend")?.textContent,80):"";if(s)return s;let a=R(n,"before"),u=t.map(d=>ot(d,e));return a&&!u.includes(a)?a:$(u.filter(Boolean).join(" or "),80)}function X(t){let e=t.parentElement?.closest(pt)??null;for(let n=0;e&&n<4;n+=1){let r=g(e.getAttribute("aria-label"))||nt(e,"aria-labelledby");if(r)return r;let o=e.querySelector("legend,h1,h2,h3,h4,h5,h6,[role=heading]"),i=o?g(o.textContent,80):"";if(i)return i;e=e.parentElement?.closest(pt)??null}return""}function le(t,e){let n=g(t.getAttribute("data-openidiom-intent"),40).toLowerCase();if(n)return n;if(b(t,"a[href]")&&U(t)==="file")return"export";for(let[o,i]of oe)if(o.test(e))return i;let r=t;return t.localName==="input"&&/^(?:submit|image)$/.test(r.type)||t.localName==="button"&&r.type==="submit"&&r.form?"submit":void 0}var ce=/^(?:\\s*(?:javascript:|event\\.\\w+\\(\\)|event\\.\\w+\\s*=\\s*\\w+|return\\b(?:\\s*(?:false|true)\\b)?|void\\s*\\(?\\s*0\\s*\\)?|;))*\\s*$/;function Tt(t){let e=t.localName;if(e==="select")return t.multiple?null:"choice";if(b(t,Et))return"toggle";if(e==="input"){let n=t.type;return n==="radio"?null:n==="button"||n==="submit"||n==="image"?"button":ee.has(n)?"field":null}return b(t,z)||b(t,"a[href]")&&U(t)?"button":b(t,At)?"field":b(t,et)&&!b(t,te)&&!b(t,"a[href]")?ce.test(t.getAttribute("onclick")??"")?null:"button":null}function $t(t){if(t.localName==="select")return g(t.selectedOptions[0]?.textContent,80);let e=t.type;return t.localName==="input"&&(e==="checkbox"||e==="radio")?t.checked?"on":"off":t.localName==="input"||t.localName==="textarea"?g(t.value,80):""}function ue(t,e,n){let r=t.form??t.closest("form,[role=form],dialog,[role=dialog]");if(!r)return[];let o=[],i=(s,a)=>{s&&a&&o.push({label:$(s,60),value:a})};for(let s of Array.from(r.querySelectorAll("input,select,textarea"))){if(o.length>=8)break;if(s===t||b(s,xt)||E(s,yt)||e.some(A=>E(s,A))||!W(s))continue;if(s.type==="radio"){s.checked&&i(Lt(kt(s),n),ot(s,n));continue}let a=n.hints.get(s);if(s.readOnly===!0&&!a?.get)continue;let u=a?.kind??Tt(s);if(!u||u==="button")continue;let d=a?.get?.()||$t(s);u==="toggle"&&d==="off"||i(St(s,u,n).label,d)}return o}function fe(t){let e=t.ownerDocument.defaultView;if(!e)return!1;let n=t.getBoundingClientRect();return n.bottom>0&&n.right>0&&n.top<e.innerHeight&&n.left<e.innerWidth}function ge(t,e){let n=t.ownerDocument.defaultView;if(n){if(t.localName==="select"){let r=e.trim().toLowerCase(),o=Array.from(t.options).find(i=>g(i.textContent).toLowerCase()===r||i.value.toLowerCase()===r);if(!o)return;t.value=o.value}else t.localName==="input"||t.localName==="textarea"?Object.getOwnPropertyDescriptor(Object.getPrototypeOf(t),"value")?.set?.call(t,e):t.textContent=e;for(let r of["input","change"])t.dispatchEvent(new n.Event(r,{bubbles:!0}))}}var vt="[data-sap-ui]";function Y(t){let e=t.ownerDocument.defaultView;if(e&&E(t,vt)){let n=t.getBoundingClientRect(),r={bubbles:!0,cancelable:!0,view:e,button:0,clientX:n.left+n.width/2,clientY:n.top+n.height/2};for(let o of["mousedown","mouseup"])t.dispatchEvent(new e.MouseEvent(o,r))}t.click()}function me(t){let e=t.ownerDocument,n=a=>{try{return e.querySelectorAll(a).length===1}catch{return!1}},r=a=>`"${a.replace(/["\\\\]/g,"\\\\$&")}"`,o=t.localName,i=t.getAttribute("id");if(i&&!/\\d{3,}/.test(i)&&n(`#${CSS.escape(i)}`))return`#${CSS.escape(i)}`;for(let a of["name","data-testid","onclick","src","title"]){let u=t.getAttribute(a);if(u&&u.length<=80&&n(`${o}[${a}=${r(u)}]`))return`${o}[${a}=${r(u)}]`}let s="";for(let a=t;a&&a!==e.documentElement;a=a.parentElement){let u=Array.from(a.parentElement?.children??[]).filter(A=>A.localName===a.localName);s=`${a.localName}${u.length>1?`:nth-of-type(${u.indexOf(a)+1})`:""}${s?` > ${s}`:""}`;let d=a.parentElement?.getAttribute("id");if(d&&!/\\d{3,}/.test(d)&&n(`#${CSS.escape(d)} > ${s}`))return`#${CSS.escape(d)} > ${s}`;if(n(s))return s}return s}function pe(t){let e=(t.getAttribute("src")??t.querySelector("img[src]")?.getAttribute("src")??"").split(/[?#]/)[0];if(e&&!/^data:/i.test(e))return $(e.split("/").pop()??"",60);let n=Array.from(t.querySelectorAll("[class]")).flatMap(r=>Array.from(r.classList)).find(r=>/^(?:fa|icon|glyphicon|mdi|bi)-/.test(r));return $(t.getAttribute("name")||n||g(t.getAttribute("onclick"))||t.getAttribute("id")||"",60)}function Nt(t){let e=[],n=[],r=0,o=0,i=Array.isArray(t.offLimits)?t.offLimits.filter(c=>typeof c=="string"&&c.trim()):[],s=Array.isArray(t.safe)?t.safe.filter(c=>typeof c=="string"&&c.trim()):[],a=Number.isFinite(t.max)?Math.max(0,Math.min(200,Math.floor(t.max))):30,u=Object.entries(t.names??{}).map(([c,f])=>[c,g(f)]).filter(([c,f])=>c.trim()&&f),d=new Map,A=c=>E(c,yt)||b(c,xt)||i.some(f=>E(c,f)),N=(c,f)=>{let S=`${c}:${f.toLowerCase()}`,h=(d.get(S)??0)+1;return d.set(S,h),h>1?$(`${f} (${de(h)})`,120):f},L=c=>{let f=dt.get(c);return f||(f=`c${bt}`,bt+=1,dt.set(c,f)),f},O=(c,f,S)=>{let h=(E(f,\'dialog[open],[role=dialog],[aria-modal="true"]\')?8:0)+(E(f,ne)?0:4)+(fe(f)?2:0)+(E(f,"form,[role=form],main,[role=main]")?1:0);e.push({control:c,guess:S,score:h,order:o})},I=(c,f,S)=>{let h=X(S),M=pe(S);n.push({why:c,kind:f,selector:me(S),el:S,...h?{near:h}:{},...M?{hint:M}:{}})};function rt(c,f){let S=c.ownerDocument.defaultView;if(!S)return;let h={names:u,hints:mt(S)},{hints:M}=h,st=new Set,Ot=`a[href],${z},${Et},${At},${Z},${F},${et},select`,P=Array.from(c.querySelectorAll(Ot)),It=new Set(P),at=Array.from(M.keys()).filter(l=>!It.has(l)&&c.contains(l));at.length&&(P.push(...at),P.sort((l,x)=>l.compareDocumentPosition(x)&4?-1:1));for(let l of P){let x=M.get(l);if(o+=1,b(l,Z)){if(st.has(l)||l.localName==="input"&&l.parentElement?.closest("[role=radio]"))continue;let m=kt(l).filter(k=>!A(k)&&W(k));for(let k of m)st.add(k);let C=m.map(k=>ot(k,h));if(!m.length)continue;if(C.some(k=>!k)){I("no-name","choice",m[C.indexOf("")]);continue}let B=X(l),_=Lt(m,h),q=N("choice",_),qt=B&&B.toLowerCase()!==q.toLowerCase()?{about:$(`In "${B}".`,120)}:{},j=m[0];for(;j.parentElement&&!m.every(k=>j.contains(k));)j=j.parentElement;O({id:L(m[0]),page:t.page,kind:"choice",label:q,risk:"runs",el:m[0],ring:f??j,options:C,...qt,get:()=>C[m.findIndex(ht)]??null,set:k=>{let G=C.findIndex(jt=>jt.toLowerCase()===String(k).trim().toLowerCase());G>=0&&!ht(m[G])&&Y(m[G])}},l,_===R(m[0],"before"));continue}let p=x?.kind??Tt(l);if(A(l)||!W(l))continue;let T=l.parentElement;for(;T&&T!==c&&!M.get(T)?.set;)T=T.parentElement;if(T&&T!==c||p==="toggle"&&l.parentElement&&E(l.parentElement,"[role=checkbox],[role=switch]"))continue;if(!p){b(l,F)&&!l.querySelector("input:not([type=hidden]),select")&&!E(l.parentElement??l,F)&&!Array.from(M).some(([m,C])=>C.set&&(l.contains(m)||m.contains(l)))&&I("dropdown","choice",l);continue}if(l.readOnly===!0&&!x?.set||l.type==="hidden"||p==="button"&&l.parentElement&&E(l.parentElement,"button,[role=button],[role=tab]")||!b(l,`${z},a[href]`)&&p==="button"&&l.querySelector(V))continue;let{label:ct,guess:Rt}=St(l,p,h);if(!ct){I("no-name",p,l);continue}let H=X(l),D=N(p,ct),ut=(l.getAttribute("data-openidiom-risk")??"").trim(),Ht=ut==="runs"||s.some(m=>b(l,m)),Dt=p==="field"||p==="choice"?"runs":ut==="clickOnly"?"clickOnly":Ht?"runs":"asks",y={id:L(l),page:t.page,kind:p,label:D,risk:Dt,el:l};H&&H.toLowerCase()!==D.toLowerCase()&&(y.about=$(`In "${H}".`,120));let ft=E(l,vt);if(ft&&p==="button"&&(y.run=()=>Y(l)),f&&(y.ring=f),f||ft){if(p==="toggle"){let m=()=>l.localName==="input"?l.checked:(l.getAttribute("aria-checked")??l.getAttribute("aria-pressed"))==="true";y.get=m,y.set=C=>{m()!==C&&Y(l)}}else f&&p!=="button"&&(y.get=()=>l.localName==="select"||!("value"in l)?$t(l)||g(l.textContent):l.value,y.set=m=>ge(l,String(m)));f&&l.localName==="select"&&(y.options=Array.from(l.options).map(m=>g(m.textContent)).filter(Boolean))}x?.options&&(y.options=x.options),x?.get&&(y.get=x.get),x?.set&&(y.set=x.set);let K=p==="button"||p==="toggle"?le(l,D):void 0;if(K&&(y.intent=K),p==="button"||p==="toggle"){let m=p==="toggle"?"Switch":K==="export"&&b(l,"a[href]")?"Download":"Press";y.describe=()=>{let C=ue(l,i,h),_=`${H?`In "${H}". `:""}${C.map(q=>`${q.label}: ${q.value}.`).join(" ")}`.trim();return{title:`${m} "${$(D,120)}"?`,detail:_||"This control was found on the page. Nobody has marked it as safe, so it waits for you.",snap:JSON.stringify([D,C])}}}O(y,l,!!Rt)}for(let l of Array.from(c.querySelectorAll("iframe,frame"))){if(A(l)||!W(l))continue;let x=l.getBoundingClientRect(),p=null;try{p=l.contentDocument}catch{}let T=p?.body;if(T){let lt=o;rt(T,f??l),o>lt&&(r+=1)}else!p&&x.width>=200&&x.height>=100&&I("frame","frame",l)}}try{let c=t.root??(typeof document>"u"?null:document.body);c&&rt(c,null)}catch{}e.sort((c,f)=>f.score-c.score||c.order-f.order);let it=e.slice(0,a).sort((c,f)=>c.order-f.order);return{controls:it.map(c=>c.control),guessed:it.filter(c=>c.guess).map(c=>c.control),gaps:n,frames:r}}function de(t){return["","first","second","third","fourth","fifth","sixth","seventh","eighth","ninth","tenth"][t]??`number ${t}`}function Mt(t){let e=t.getBoundingClientRect(),n=e.left,r=e.top,o=t.ownerDocument.defaultView;for(;o&&o!==window;){let i=o.frameElement;if(!i)break;let s=i.getBoundingClientRect();n+=s.left+i.clientLeft,r+=s.top+i.clientTop,o=i.ownerDocument.defaultView}return{x:Math.round(n+scrollX),y:Math.round(r+scrollY),width:Math.round(e.width),height:Math.round(e.height)}}function be(){let t={offLimits:[],els:[],names:{}};document.dispatchEvent(new CustomEvent("openidiom:map",{detail:t}));let e=Nt({page:"here",max:200,offLimits:t.offLimits,names:t.names}),n=e.gaps.filter(o=>!t.els.includes(o.el)),r=e.controls.length+e.gaps.length-n.length;return{usable:r,total:r+n.length,named:e.controls.map(o=>({kind:o.kind,label:o.label,box:Mt(o.el),...e.guessed.includes(o)?{guess:!0}:{}})),gaps:n.map(({el:o,...i})=>({...i,box:Mt(o)})),frames:e.frames}}return Vt(he);})();';
+
+// packages/check/src/map.ts
+var PER_ASK = 30;
+var KINDS = { button: "button", field: "field", choice: "choice", toggle: "switch", frame: "frame" };
+var headline = (m) => m.total ? `Open Idiom can use ${m.usable} of ${m.total} controls on this page.` : "There are no controls on this page.";
+function gapText(g) {
+  if (g.why === "frame") return "A frame from another site. Nothing on this page can see inside it.";
+  if (g.why === "dropdown") return "A dropdown that draws its own list. Declare it in controls, with a set of your own.";
+  return `A ${KINDS[g.kind]} with no name.`;
+}
+function mapNotes(m) {
+  const out = [];
+  if (m.usable > PER_ASK) out.push(`Only ${PER_ASK} controls go with one ask, what is on screen first. This page has ${m.usable}.`);
+  if (m.frames) out.push(`${m.frames === 1 ? "One frame" : `${m.frames} frames`} on this page: the controls inside can be used, but the words inside are not read or marked. Add Open Idiom to the page in the frame for that.`);
+  return out;
+}
+function formatMap(m) {
+  const out = [headline(m)];
+  m.gaps.forEach((g, i) => out.push(`  ${i + 1}. ${gapText(g)}`, `     ${g.selector}${g.near ? `, in "${g.near}"` : ""}${g.hint && !g.selector.includes(g.hint) ? `, called ${g.hint} in the code` : ""}`));
+  if (m.gaps.some((g) => g.why === "no-name")) out.push("  Name one with aria-label in the markup, or with names in OpenIdiom.auto() when the markup is not yours.");
+  const guessed = m.named.filter((c) => c.guess).map((c) => c.label);
+  if (guessed.length) out.push(`  Named from the words beside them, worth a look: ${guessed.join(", ")}`);
+  for (const n of mapNotes(m)) out.push(`  ${n}`);
+  return out;
+}
+var esc = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+function mapPage(m, opts) {
+  const { width, height } = opts;
+  const inside = (b) => b.x < width && b.y < height && b.x + b.width > 0 && b.y + b.height > 0;
+  const at = (b) => `left:${(b.x / width * 100).toFixed(2)}%;top:${(b.y / height * 100).toFixed(2)}%;width:${(b.width / width * 100).toFixed(2)}%;height:${(b.height / height * 100).toFixed(2)}%`;
+  const guessed = m.named.filter((c) => c.guess);
+  const pins = opts.picture ? `<figure><img alt="The page that was checked" src="data:image/png;base64,${opts.picture}">${m.named.filter((c) => inside(c.box)).map((c) => `<i class="ok" style="${at(c.box)}" title="${esc(c.label)}"></i>`).join("")}${m.gaps.map((g, i) => inside(g.box) ? `<a class="gap" href="#g${i + 1}" style="${at(g.box)}"><b>${i + 1}</b></a>` : "").join("")}</figure>
+<p class="key"><span class="k ok"></span>Can be used<span class="k gap"></span>Needs you</p>` : "";
+  const gaps = m.gaps.map((g, i) => `<li id="g${i + 1}"><b class="n">${i + 1}</b><div><p>${esc(gapText(g))}${g.near ? ` In "${esc(g.near)}".` : ""}</p>
+<code>${esc(g.selector)}</code>${g.hint && !g.selector.includes(g.hint) ? `<p class="dim">The code calls it <code>${esc(g.hint)}</code></p>` : ""}
+${g.why === "no-name" ? `<label>What do people call it?<input data-sel="${esc(g.selector)}" autocomplete="off"></label>` : ""}</div></li>`).join("\n");
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Open Idiom: what it can use on this page</title>
+<style>
+:root{color-scheme:light;--ink:#14161f;--dim:#5b6070;--line:#dfe2ea;--accent:#c2356f}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1120px;padding:40px 24px 80px;font:16px/1.5 system-ui,sans-serif;color:var(--ink);background:#fff}
+h1{font-size:30px;line-height:1.2;margin:0 0 6px;letter-spacing:-.01em}h2{font-size:20px;margin:40px 0 10px}p{margin:0 0 8px}
+.dim,.key{color:var(--dim)}code{font:13px/1.5 ui-monospace,monospace;overflow-wrap:anywhere}
+figure{position:relative;margin:24px 0 10px;border:1px solid var(--line);border-radius:8px;overflow:hidden}img{display:block;width:100%}
+figure>i,figure>a{position:absolute;border-radius:3px}i.ok{border:1px solid #1e8e5a}a.gap{border:2px solid var(--accent)}
+a.gap b,.n{display:grid;place-items:center;min-width:24px;height:24px;border-radius:12px;background:var(--accent);color:#fff;font-size:13px}
+a.gap b{position:absolute;left:0;bottom:100%;min-width:17px;height:17px;font-size:11px}
+.key{font-size:14px}.k{display:inline-block;width:14px;height:14px;border-radius:3px;margin:0 6px 0 18px;vertical-align:-2px}.k.ok{border:1px solid #1e8e5a;margin-left:0}.k.gap{border:2px solid var(--accent)}
+ol{list-style:none;margin:0;padding:0}ol li{display:flex;gap:14px;padding:16px 0;border-top:1px solid var(--line)}ol li:target{background:#fdf1f6}li>div{flex:1;min-width:0}
+label{display:block;margin-top:10px;font-size:14px;color:var(--dim)}input{display:block;width:100%;max-width:340px;margin-top:4px;padding:9px 11px;font:inherit;color:var(--ink);border:1px solid #a9afbd;border-radius:6px}
+pre{margin:0 0 10px;padding:16px;background:#f5f6f9;border-radius:8px;overflow:auto;font:13px/1.6 ui-monospace,monospace}
+button{font:inherit;padding:9px 16px;border:0;border-radius:6px;background:var(--ink);color:#fff;cursor:pointer}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style></head><body>
+<h1>${esc(headline(m))}</h1>
+<p class="dim">${esc(opts.url)}</p>
+${pins}
+${m.gaps.length ? `<h2>What needs you</h2>
+<ol>${gaps}</ol>` : ""}
+${m.gaps.some((g) => g.why === "no-name") ? `<h2>Add this to your OpenIdiom.auto() call</h2>
+<p>Type the names above first. This works when you cannot change the app's own markup. If you can, an <code>aria-label</code> on each one also helps people who use a screen reader.</p>
+<pre id="out"></pre><button id="copy" type="button">Copy</button>` : ""}
+${guessed.length ? `<h2>Worth a look</h2><p>These names come from the words beside each control: ${guessed.map((c) => esc(c.label)).join(", ")}.</p>` : ""}
+${mapNotes(m).map((n) => `<p>${esc(n)}</p>`).join("")}
+<script>
+const out = document.getElementById('out');
+if (out) {
+  const fields = [...document.querySelectorAll('input[data-sel]')];
+  const show = () => {
+    const lines = fields.filter((f) => f.value.trim()).map((f) => '  ' + JSON.stringify(f.dataset.sel) + ': ' + JSON.stringify(f.value.trim()) + ',');
+    out.textContent = lines.length ? 'names: {\\n' + lines.join('\\n') + '\\n},' : 'Nothing named yet.';
+  };
+  fields.forEach((f) => f.addEventListener('input', show));
+  document.getElementById('copy').addEventListener('click', async (e) => {
+    const button = e.currentTarget;
+    try { await navigator.clipboard.writeText(out.textContent); button.textContent = 'Copied'; }
+    catch { getSelection().selectAllChildren(out); button.textContent = 'Selected. Press Ctrl or Cmd and C'; }
+  });
+  show();
+}
+</script></body></html>
+`;
+}
+
 // packages/check/src/page.ts
 function look() {
   const clean = (s) => (s ?? "").replace(/\s+/g, " ").trim();
@@ -376,7 +464,7 @@ async function runCheck(opts) {
   const chrome = await openChrome(opts.chrome, { visible: opts.signIn });
   const hosts = /* @__PURE__ */ new Set();
   const notes = /* @__PURE__ */ new Set();
-  const report = { url: opts.url, browser: chrome.version, ok: false, sizes: [], answeredBy: "", hosts: [], keys: [], notes: [] };
+  const report = { url: opts.url, browser: chrome.version, ok: false, sizes: [], answeredBy: "", hosts: [], keys: [], map: null, notes: [] };
   let asking = false;
   async function picture(tab, name) {
     if (!opts.pictures) return void 0;
@@ -405,6 +493,24 @@ async function runCheck(opts) {
     await tab.send("Emulation.setDeviceMetricsOverride", SIZES[name]);
     await tab.send("Emulation.setTouchEmulationEnabled", { enabled: name === "phone" });
   }
+  async function readMap(tab) {
+    let last = "";
+    for (let i = 0; i < 12; i++) {
+      const res = await tab.send("Runtime.evaluate", { expression: `(() => { ${FINDER}; return openidiomFinder.map(); })()`, returnByValue: true });
+      report.map = res.result.value ?? report.map;
+      const now = JSON.stringify(report.map?.named.map((c) => c.label));
+      if (now === last && report.map?.total) break;
+      last = now;
+      await wait(300);
+    }
+    if (!report.map?.total || !opts.pictures) return;
+    const { cssContentSize: all } = await tab.send("Page.getLayoutMetrics");
+    const width = Math.min(Math.ceil(all.width), 2400);
+    const height = Math.min(Math.ceil(all.height), 4e3);
+    const { data } = await tab.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true, clip: { x: 0, y: 0, width, height, scale: 1 } });
+    report.mapPage = join2(opts.pictures, "report.html");
+    writeFileSync(report.mapPage, mapPage(report.map, { url: opts.url, picture: data, width, height }));
+  }
   try {
     if (opts.pictures) {
       mkdirSync(opts.pictures, { recursive: true });
@@ -412,16 +518,24 @@ async function runCheck(opts) {
     }
     let asks = opts.asks;
     let kept = null;
-    for (const name of opts.phone === false ? ["desktop"] : ["desktop", "phone"]) {
+    for (const name of opts.phone === false || opts.mapOnly ? ["desktop"] : ["desktop", "phone"]) {
       const tab = kept ?? await open(name);
       if (kept) {
         await size(tab, name);
         await tab.send("Page.navigate", { url: opts.url });
       }
       if (opts.signIn && !kept) {
-        tell(`Sign in in the window that opened. The check goes on by itself once Open Idiom shows.`);
-        await until(tab, SIGN_IN_MS, (s2) => s2.bar && !s2.password);
+        tell(`Sign in in the window that opened. The check goes on by itself once ${opts.mapOnly ? "you are in" : "Open Idiom shows"}.`);
+        let asked = false;
+        await until(tab, SIGN_IN_MS, (s2) => {
+          asked ||= s2.password;
+          return !s2.password && (s2.bar || !!opts.mapOnly && asked);
+        });
         await tab.send("Page.navigate", { url: opts.url });
+      }
+      if (opts.mapOnly) {
+        await readMap(tab);
+        break;
       }
       const { width, height } = SIZES[name];
       const at = { name, width, height, ok: true, asks: [] };
@@ -447,7 +561,10 @@ async function runCheck(opts) {
         }
       }
       if (at.ok) {
-        if (name === "desktop") report.keys = await inPage(tab, keysInPage);
+        if (name === "desktop") {
+          report.keys = await inPage(tab, keysInPage);
+          await readMap(tab);
+        }
         for (const [i, one] of (name === "desktop" ? asks : asks.slice(0, 1)).entries()) {
           asking = true;
           const r = await ask(tab, one, opts.timeoutMs);
@@ -487,11 +604,13 @@ Usage: openidiom-check <address> [flags]        such as openidiom-check http://l
 It opens the address at a desktop and a phone size, clicks the Open Idiom button, types an ask and
 checks that words on the page were marked and are on screen. It saves a picture of each step.
 With no --ask it asks about a sentence it finds on the page.
+It also lists the controls Open Idiom cannot use, and what to do about each.
 
   --ask <words>       What to ask. Give it as often as you like.
   --expect <words>    For the ask before it: these words must be marked or said.
   --expect-approval   For the ask before it: it must stop at an approval card.
   --expect-nothing    For the ask before it: the app cannot answer, so nothing may be marked.
+  --map               Only list the controls. Open Idiom does not have to be in the app yet.
   --sign-in           Opens a window and waits for you to sign in to your app first.
   --no-phone          Only the desktop size.
   --timeout <s>       How long one answer may take (default 30).
@@ -507,7 +626,7 @@ here; set CHROME_PATH to name one. Nothing is downloaded.
 Exit codes: 0 all good, 1 something did not land, 2 it could not run.
 `;
 function parseArgs(argv) {
-  const flags = { url: "", asks: [], signIn: false, phone: true, timeoutMs: 3e4, out: ".openidiom-check", json: false, help: false };
+  const flags = { url: "", asks: [], mapOnly: false, signIn: false, phone: true, timeoutMs: 3e4, out: ".openidiom-check", json: false, help: false };
   const last = (flag) => {
     const one = flags.asks.at(-1);
     if (!one) throw new SetupError(`${flag} goes after the --ask it is for.`);
@@ -539,6 +658,9 @@ function parseArgs(argv) {
       case "--expect-nothing":
         last(name).expect = { kind: "nothing" };
         break;
+      case "--map":
+        flags.mapOnly = true;
+        break;
       case "--sign-in":
         flags.signIn = true;
         break;
@@ -567,6 +689,7 @@ function parseArgs(argv) {
     }
   }
   if (flags.help) return flags;
+  if (flags.mapOnly && flags.asks.length) throw new SetupError("--map asks nothing, so leave out --ask.");
   if (!flags.url) throw new SetupError("Give it the address of your app, such as openidiom-check http://localhost:5173. See --help.");
   if (!/^[a-z]+:\/\//i.test(flags.url)) flags.url = `http://${flags.url}`;
   if (!/^(?:https?|file):\/\//i.test(flags.url) || !URL.canParse(flags.url)) throw new SetupError(`${flags.url} is not an address a browser opens.`);
@@ -575,6 +698,9 @@ function parseArgs(argv) {
 function formatReport(r) {
   const short = (file) => relative(process.cwd(), file) || file;
   const out = [`Open Idiom check of ${r.url}`, r.browser, ""];
+  const mapped = r.map ? [...formatMap(r.map), ...r.mapPage ? [`  See them on a picture of the page: ${short(r.mapPage)}`] : [], ""] : [];
+  if (!r.sizes.length) return `${[...out, ...mapped].join("\n").trimEnd()}
+`;
   let done = 0;
   let good = 0;
   const pictures = [];
@@ -598,6 +724,7 @@ function formatReport(r) {
     }
     out.push("");
   }
+  out.push(...mapped);
   if (r.keys.length) {
     done++;
     out.push(`\u2717 Something shaped like a model key is in ${r.keys.join(", ")}. Anyone who opens the page can read it. Move it to your server, and make a new key.`, "");

@@ -15,6 +15,7 @@ import {
   anthropic,
   buildPrompt,
   checkAction,
+  countFill,
   countMark,
   CLAUDE_DEFAULT_MODEL,
   createLineFeeder,
@@ -26,6 +27,8 @@ import {
 import type { Decision, PlanInput, PlanResult, Policy, PolicyInput, Provider, RunCounters, Snapshot } from './engine';
 import { parsePlanInput, readBody } from './input';
 import { bearer, failure, isJson, json } from './reply';
+import { ACTIVITY_PATH } from './activity';
+import type { Activity } from './activity';
 import { GUEST_PATH } from './shares';
 import type { Shares } from './shares';
 import type { SpeechEngine } from './speech';
@@ -68,6 +71,8 @@ export interface OpenIdiomHandlerOptions {
   speechUsdPerDay?: number;
   /** Links to copies of custom views, made with createShares(). Without it, /v1/shares answers 503 sharing_off. */
   shares?: Shares;
+  /** The activity page at /admin, made with createActivity(). Without it, its paths answer 503 activity_off. */
+  activity?: Activity;
   /** Take the client address from the first x-forwarded-for hop. Only behind a proxy you run. */
   trustProxy?: boolean;
   /** Output token cap for one plan. Default 700, or 2400 for an app with slates on. */
@@ -171,6 +176,7 @@ function advance(counters: RunCounters, decision: Decision): void {
       counters.views++;
       break;
     case 'fill':
+      countFill(counters, decision);
       if (decision.verdict === 'allow' && decision.impliedGo) counters.page = decision.impliedGo;
       break;
     case 'press':
@@ -209,6 +215,21 @@ export function createOpenIdiomHandler(opts: OpenIdiomHandlerOptions = {}): Open
       if (first) return first;
     }
     return info?.ip ?? 'unknown';
+  }
+
+  /** What this server runs with, in words, for the activity page. Never a key or a token. */
+  function settings(): Record<string, unknown> {
+    const p = basePolicy;
+    return {
+      'Answering': !p.enabled ? 'Switched off in the policy' : opts.modelReady === false ? 'No model key yet' : 'On',
+      'Model': provider.model,
+      'Voice': opts.speech ? 'On' : "The browser's own",
+      'Apps that may call': opts.allowedOrigins ?? [],
+      'May change things': p.mode === 'act' ? 'Yes, after approval where the rules ask for it' : 'No, it only shows',
+      'Stops for approval': p.needs_say_so,
+      'Never allowed': p.never,
+      'Pages never read': p.never_read,
+    };
   }
 
   async function register(req: Request, info: ClientInfo | undefined, done: Done): Promise<Response> {
@@ -383,7 +404,7 @@ export function createOpenIdiomHandler(opts: OpenIdiomHandlerOptions = {}): Open
     const feeder = createLineFeeder((obj) => {
       let decision: Decision;
       try {
-        decision = checkAction(obj, { snapshot: filtered, policy, counters, withheld: cut.withheldControls });
+        decision = checkAction(obj, { snapshot: filtered, policy, counters, withheld: cut.withheldControls, ask: input.ask });
       } catch {
         // A line the gate cannot even check is never passed on.
         write({ do: '_blocked', rule: 'action.unknown', reason: 'The server could not check this line.' });
@@ -392,7 +413,10 @@ export function createOpenIdiomHandler(opts: OpenIdiomHandlerOptions = {}): Open
       if (decision.verdict === 'block' || !decision.action) {
         // The page asks once more about a highlight that could not be placed, so it is told which one.
         const missed = decision.action?.do === 'highlight' ? { chunk: decision.action.chunk, quote: decision.action.quote } : {};
-        write({ do: '_blocked', rule: decision.rule, reason: decision.reason, ...missed });
+        // The reason a control is not ready is the app's own sentence, and the page says it to the person.
+        const line = decision.line ? { line: decision.line } : {};
+        const verb = decision.action && (decision.action.do === 'press' || decision.action.do === 'fill') ? { verb: decision.action.do } : {};
+        write({ do: '_blocked', rule: decision.rule, reason: decision.reason, ...missed, ...verb, ...line });
         return;
       }
       answered = true;
@@ -593,6 +617,10 @@ export function createOpenIdiomHandler(opts: OpenIdiomHandlerOptions = {}): Open
         res = method === 'POST' ? await register(req, info, done) : failure(405, 'method_not_allowed', 'Use POST.', { allow: 'POST' });
       } else if (route('/v1/allowance')) {
         res = method === 'GET' ? await allowanceLeft(req, info, done) : failure(405, 'method_not_allowed', 'Use GET.', { allow: 'GET' });
+      } else if (ACTIVITY_PATH.test(path)) {
+        res = opts.activity
+          ? await opts.activity.handle(req, path, { caller: () => caller(req), ip: clientIp(req, info), settings: settings() })
+          : failure(503, 'activity_off', 'The activity page is switched off on this server.');
       } else if (/\/(v1\/shares|view)(\/|$)/.test(path)) {
         res = opts.shares
           ? ((await opts.shares.handle(req, path, { caller: () => caller(req), ip: clientIp(req, info) })) ?? failure(404, 'not_found', 'There is nothing at this path.'))

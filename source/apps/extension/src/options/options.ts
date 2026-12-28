@@ -239,8 +239,7 @@ function renderTheme(v: SettingsView): void {
   if (!box.querySelector('input')) {
     for (const [id, theme] of Object.entries(THEMES)) {
       const orb = el('span', { class: 'orb', 'aria-hidden': 'true' });
-      const [a, b, c] = theme.stops;
-      orb.style.background = `radial-gradient(circle at 32% 28%, rgba(255,255,255,0.55), rgba(255,255,255,0) 42%), linear-gradient(135deg, ${a}, ${b} 55%, ${c})`;
+      orb.style.background = theme.signal;
       const input = el('input', { type: 'radio', name: 'theme', value: id, 'aria-label': theme.name });
       input.addEventListener('change', () => {
         if (input.checked) void save({ theme: id });

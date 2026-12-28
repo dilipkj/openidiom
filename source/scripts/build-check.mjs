@@ -3,8 +3,13 @@ import { build } from 'esbuild';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// The part that runs in the page is built first, so it is never older than the SDK's finder.
+import { writeFile } from 'node:fs/promises';
+import { FILE, finderSource } from './build-finder.mjs';
+
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
+await writeFile(FILE, await finderSource());
 await build({
   entryPoints: [join(root, 'packages/check/src/standalone.ts')],
   outfile: join(root, 'skills/openidiom/assets/openidiom-check.mjs'),

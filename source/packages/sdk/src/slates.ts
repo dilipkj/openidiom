@@ -129,7 +129,7 @@ function wordAround(cell: string, at: number, length: number): string {
  * Every number and month in the cell is in the passage. Words around them may be the model's own. A
  * number inside a code ("CHEM201") holds when the passage has the same code.
  */
-function figuresHold(text: string, cell: string): boolean {
+export function figuresHold(text: string, cell: string): boolean {
   for (const m of cell.matchAll(new RegExp(`${MONEY}|${NUMBER}`, 'gi'))) {
     const figure = m[0].trim();
     if (findWhole(text, figure)) continue;

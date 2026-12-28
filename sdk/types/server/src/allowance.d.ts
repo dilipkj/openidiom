@@ -11,7 +11,7 @@ export declare const PRICES: Record<string, {
     input: number;
     output: number;
 }>;
-/** Any other model is priced like the dearest one, so the cap errs on the safe side. */
+/** Any other model is priced like the dearest one here, so the cap errs on the safe side. */
 export declare const OTHER_PRICE: {
     input: number;
     output: number;

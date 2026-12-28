@@ -210,13 +210,13 @@ Where the browser cannot listen on the device, the microphone is refused with a 
 ## Let people make their own pages
 
 ```js
-OpenIdiom.init({ /* ... */ slates: true });
+OpenIdiom.init({ /* ... */ customViews: true });
 ```
 
 To keep saved views with the person's account and not in the browser:
 
 ```js
-slates: { nav: '#my-views', store: { load: () => api.loadViews(), save: (views) => api.saveViews(views) } }
+customViews: { nav: '#my-views', store: { load: () => api.loadViews(), save: (views) => api.saveViews(views) } }
 ```
 
 More in [Custom views](SDK.md#custom-views).
@@ -224,10 +224,10 @@ More in [Custom views](SDK.md#custom-views).
 ## Change the colors, the place and the talk key
 
 ```js
-OpenIdiom.init({ /* ... */ theme: 'ocean', position: 'right', hotkey: 'Ctrl+Shift+K', markStyle: 'underline' });
+OpenIdiom.init({ /* ... */ theme: 'cobalt', position: 'right', hotkey: 'Ctrl+Shift+K', markStyle: 'underline' });
 ```
 
-Themes are `honey`, `aurora`, `ocean`, `blossom`, `moss` and `graphite`.
+Themes are `cobalt`, `vermilion`, `oxide`, `olive`, `petrol` and `juniper`. The first names (`honey`, `aurora`, `ocean`, `blossom`, `moss`, `graphite`) still work and give the closest new one.
 
 ## Suggest asks on each page
 

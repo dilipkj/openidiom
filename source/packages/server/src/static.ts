@@ -22,7 +22,7 @@ export interface StaticOptions {
 }
 
 /** Paths the API answers, wherever a proxy mounts it. */
-const API = /(^|\/)(healthz(\/model)?|v1\/(plan|speak|register|allowance|shares(\/[^/]+(\/notes)?)?)|view\/[^/]+)\/*$/;
+const API = /(^|\/)(healthz(\/model)?|admin|v1\/(plan|speak|register|allowance|activity|admin|shares(\/[^/]+(\/notes)?)?)|view\/[^/]+)\/*$/;
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',

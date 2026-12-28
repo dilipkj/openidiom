@@ -1,5 +1,6 @@
 import type { ControlInfo, PageInfo, Passage, Policy, PolicyInput, Snapshot, Verdict } from './types';
 import { VERBS } from './types';
+import { matchInstant } from './instant';
 import { globMatch, idKey } from './text';
 
 /* ------------------------------------------------------------------ */
@@ -999,19 +1000,31 @@ function readState(policy: Policy, id: unknown, url: unknown): ReadState {
 
 const OPENS = /^ (?:go to|open|show me|show|take me to|switch to|bring up) (?:(?:the|my|our) )?/;
 
+const WHAT_ON = /^ what(?: is)? on (?:(?:the|my|our) )?/;
+
+const INSIDE = ['in', 'inside', 'under'].flatMap((w) => [w, `${w} the`, `${w} my`, `${w} our`]);
+
 /**
- * The first page that is never read and that the ask names. Null when it names none. A name or an id counts
- * anywhere. An alias is often an everyday word, so it counts only in "open the invoices" or "the invoices page".
+ * The first page that is never read and that the ask is for: "open billing", "what's in billing", "the billing
+ * page". Null when there is none. Page names are often everyday words ("which deal is missing its status
+ * reports?"), so a name in passing does not count, unless `mentioned` asks for those: a name or an id anywhere.
  */
-export function offLimitsPage(policy: Policy, snap: Snapshot, ask: string): PageInfo | null {
+export function offLimitsPage(policy: Policy, snap: Snapshot, ask: string, mentioned = false): PageInfo | null {
   const words = (s: unknown): string => ` ${String(s ?? '').toLowerCase().replace(/['\u2018\u2019]s\b/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
   const said = words(ask);
   for (const page of Array.isArray(snap?.pages) ? snap.pages : []) {
     if (!isRecord(page) || typeof page.id !== 'string') continue;
     if (readState(policy, page.id, typeof page.url === 'string' ? page.url : undefined) !== 'never') continue;
-    if ([page.name, page.id].map(words).some((n) => n.trim() && said.includes(n))) return page as PageInfo;
-    const aliases = (Array.isArray(page.aliases) ? page.aliases : []).map(words).filter((n) => n.trim());
-    if (aliases.some((n) => said.includes(`${n}page `) || (OPENS.test(said) && said.replace(OPENS, ' ') === n))) return page as PageInfo;
+    const names = [page.name, page.id].map(words).filter((n) => n.trim());
+    if (mentioned) {
+      if (names.some((n) => said.includes(n))) return page as PageInfo;
+      continue;
+    }
+    if (matchInstant(ask, { pages: [page as PageInfo], pending: false })?.kind === 'open') return page as PageInfo;
+    names.push(...(Array.isArray(page.aliases) ? page.aliases : []).map(words).filter((n) => n.trim()));
+    const after = (start: RegExp): string => (start.test(said) ? said.replace(start, ' ') : '');
+    const opened = after(OPENS);
+    if (names.some((n) => ['page', 'tab', 'screen'].some((w) => said.includes(`${n}${w} `)) || opened === n || opened.startsWith(`${n}and `) || opened.startsWith(`${n}then `) || after(WHAT_ON) === n || INSIDE.some((w) => said.endsWith(` ${w}${n}`)))) return page as PageInfo;
   }
   return null;
 }
@@ -1253,7 +1266,7 @@ export function navVerdict(policy: Policy, target: PageInfo, fromUrl?: string): 
   const sameOrigin = navigation.same_origin !== false;
 
   if (/^\s*(?:javascript|vbscript):/i.test(raw)) {
-    return { verdict: 'block', rule: 'nav.never', reason: `Opening ${label} would run a script, which Open Idiom never does.` };
+    return { verdict: 'block', rule: 'nav.never', reason: `Opening ${label} would run a script, which is never allowed.` };
   }
   if (sameOrigin && raw && from) {
     const opaque = !abs || abs.origin === 'null' || from.origin === 'null';

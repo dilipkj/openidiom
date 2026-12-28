@@ -45,7 +45,7 @@ Everything is read from the environment at start. A setting with a bad value sto
 | `OPENIDIOM_TRUST_PROXY` | `false` | Read the client address from the first `X-Forwarded-For` hop. See "Behind a proxy". |
 | `OPENIDIOM_ALLOWANCE_ENABLED` | `false` | Turns the free allowance on. `false` is the kill switch. |
 | `OPENIDIOM_TOKEN_SECRET` | generated | Signs install tokens. At least 32 characters. When unset, the server makes 32 random bytes at first start and keeps them in `OPENIDIOM_DATA_DIR/secret`, readable by its own user only. |
-| `OPENIDIOM_DATA_DIR` | `./data` | Where `counters.json`, the generated secret and shared views live. The Dockerfile sets `/data`. |
+| `OPENIDIOM_DATA_DIR` | `./data` | Where `counters.json`, the generated secret, the activity file and shared views live. The Dockerfile sets `/data`. |
 | `OPENIDIOM_DAILY_ASKS` | `20` | Plans a day for one install. |
 | `OPENIDIOM_DAILY_ASKS_PER_IP` | `60` | Plans a day from one network address. |
 | `OPENIDIOM_DAILY_USD_CAP` | `5` | Dollars a day for the whole service, from real token usage. |
@@ -56,6 +56,8 @@ Everything is read from the environment at start. A setting with a bad value sto
 | `OPENIDIOM_SHARES` | `false` | `true` lets people share custom views by link. See [Shared views](#shared-views). It needs no model key. |
 | `OPENIDIOM_SHARE_MAX_DAYS` | `30` | The longest a link may work, in days. |
 | `OPENIDIOM_DAILY_SHARES_PER_IP` | `20` | New links a day from one network address, and for one install. |
+| `OPENIDIOM_ADMIN_PASSWORD` | none | Turns on the activity page at `/admin`, which this password opens. At least 12 characters. See [Run and manage it](MANAGE.md#3-see-what-people-ask). |
+| `OPENIDIOM_ACTIVITY_DAYS` | `7` | Days an ask stays on the activity page. |
 | `OPENIDIOM_STATIC_DIR` | none | A folder of built pages to serve from the same address. See "One address for everything". |
 | `OPENIDIOM_CONNECTOR_DIR` | none | A folder with `app.html`, `reader.html` or both, and `connector.json`. Turns on the Claude connector at `/mcp`. It needs no model key. See [CONNECTOR.md](CONNECTOR.md). |
 | `OPENIDIOM_PUBLIC_URL` | the request's `Host` | This server's public address, such as `https://openidiom.example.com`, for the connector. Set it when a proxy changes the `Host` header. |
@@ -95,7 +97,7 @@ Each plan counts, so an ask that opens another page to read it (a hop) uses one 
 
 ## Shared views
 
-Off until `OPENIDIOM_SHARES=true`. Then a page with `slates: { share: { endpoint } }` can put a copy of a custom view here and hand out a link to it ([how it looks to people](SDK.md#sharing-a-view)).
+Off until `OPENIDIOM_SHARES=true`. Then a page with `customViews: { share: { endpoint } }` can put a copy of a custom view here and hand out a link to it ([how it looks to people](SDK.md#sharing-a-view)).
 
 **Set it up:**
 
@@ -154,7 +156,7 @@ The same $5 covers about 580 typical plans a day on Sonnet, or 290 on Opus.
 
 ## What is logged and stored
 
-One line per request, and nothing else:
+One line per request, and nothing else. What the activity page keeps is a file of its own, listed below.
 
 ```
 2026-12-18T09:00:00.000Z POST /v1/plan 200 840ms in=812 out=37 left=19
@@ -168,6 +170,10 @@ Stored, only with the allowance on:
 
 - `counters.json`: for the current UTC day, a count per install id, a count per network, and the dollar total. Install ids are random ids an install made for itself. A network is stored as an HMAC of the address with a salt that is random, kept in memory only and replaced every UTC day, so a stored count cannot be traced back to an address. The file is written to a temporary file and renamed, so a crash leaves the old file or the new one, never half of one.
 - `secret`: the generated token secret, when `OPENIDIOM_TOKEN_SECRET` is not set.
+
+Stored, only with `OPENIDIOM_ADMIN_PASSWORD` set:
+
+- `activity.jsonl`: what people asked, in their words, with the page, the time, how it ended, and the controls and rules involved. No names, no addresses, no page text and no answers, but a person can type anything into a question. Readable by the server's own user only, and gone after `OPENIDIOM_ACTIVITY_DAYS`.
 
 Stored, only with sharing on:
 

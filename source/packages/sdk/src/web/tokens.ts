@@ -1,42 +1,76 @@
-export const INK = '#14161F';
-export const PAPER = '#F3F4F6';
+export const INK = '#191916';
+export const PAPER = '#FCFBF7';
 
+/**
+ * Three colours, kept for callers that pass their own. The orb is drawn in one solid colour, the middle one,
+ * so every built-in theme repeats its signal colour.
+ */
 export type ThemeStops = [string, string, string];
 
 export interface Theme {
   name: string;
-  /** Light to deep. The orb runs them from its top left to its bottom right. */
-  stops: ThemeStops;
-  /** Text and focus colour. At least 4.5 to 1 on white. */
+  /** The orb, and every mark the brand makes. One solid colour, no gradient. */
+  signal: string;
+  /** Text and focus colour. At least 4.5 to 1 on white and on the theme's paper. */
   accent: string;
+  /** The signal colour on a dark surface. */
+  reverse: string;
+  /** Behind a control that is hovered or open. */
+  wash: string;
+  /** Behind a phrase worth noticing. */
+  mark: string;
+  paper: string;
+  ink: string;
+  /** The signal colour three times. See ThemeStops. */
+  stops: ThemeStops;
 }
 
-export const DEFAULT_THEME = 'honey';
+function theme(name: string, signal: string, accent: string, paper: string, ink: string, reverse: string, wash: string, mark: string): Theme {
+  return { name, signal, accent, reverse, wash, mark, paper, ink, stops: [signal, signal, signal] };
+}
+
+export const DEFAULT_THEME = 'cobalt';
 
 export const THEMES: Record<string, Theme> = {
-  honey: { name: 'Honey', stops: ['#FFB54A', '#FF7A59', '#C2356F'], accent: '#C2356F' },
-  aurora: { name: 'Aurora', stops: ['#2DD4BF', '#3B82F6', '#8B5CF6'], accent: '#6D45D6' },
-  ocean: { name: 'Ocean', stops: ['#6CCBFF', '#2F86F6', '#1E40AF'], accent: '#1D4ED8' },
-  blossom: { name: 'Blossom', stops: ['#FF9EC4', '#F0469B', '#9B3FD1'], accent: '#B4237A' },
-  moss: { name: 'Moss', stops: ['#A9DB45', '#4CB85C', '#1F7A4D'], accent: '#1F7A4D' },
-  graphite: { name: 'Graphite', stops: ['#C5CAD3', '#6B7385', '#23262F'], accent: '#3B4150' },
+  cobalt: theme('Cobalt', '#3157EC', '#2846C6', '#F8FAFF', '#14192E', '#95B1FF', '#DDE7FF', '#B4EAF5'),
+  vermilion: theme('Vermilion', '#E63C17', '#C33313', '#FCFBF7', '#191916', '#FF8667', '#FFE3D7', '#FFDB93'),
+  oxide: theme('Oxide', '#B84A30', '#953923', '#FCFAF5', '#261F1A', '#FF9B7D', '#F6E4D9', '#F9DC98'),
+  olive: theme('Olive', '#65713F', '#47552A', '#FAFAF5', '#20251D', '#BACD95', '#E9EEDC', '#F4DB91'),
+  petrol: theme('Petrol', '#28616B', '#194A54', '#F7F9F8', '#162A2D', '#9BCDD1', '#E0ECEE', '#F1D48D'),
+  juniper: theme('Juniper', '#00826D', '#006959', '#F8FBF6', '#102B25', '#60DBBC', '#CEEDE3', '#FFE58E'),
 };
 
-function themeOf(id: string): Theme {
-  return (Object.hasOwn(THEMES, id) ? THEMES[id] : undefined) ?? THEMES[DEFAULT_THEME]!;
+/** The names themes had before. Apps and browsers that saved one get the nearest of today's. */
+const OLD_NAMES: Record<string, string> = {
+  honey: 'vermilion', aurora: 'cobalt', ocean: 'cobalt', blossom: 'oxide', moss: 'juniper', graphite: 'petrol',
+};
+
+/** Today's id for a theme, old names included. Null when there is no such theme. */
+export function themeId(id: unknown): string | null {
+  if (typeof id !== 'string') return null;
+  if (Object.hasOwn(THEMES, id)) return id;
+  return Object.hasOwn(OLD_NAMES, id) ? OLD_NAMES[id]! : null;
 }
 
-/** The three gradient stops of a theme. An unknown id gives the default theme. */
-export function themeStops(id: string): ThemeStops {
-  const [a, b, c] = themeOf(id).stops;
-  return [a, b, c];
+/** A theme by its id. An unknown id gives the default theme. */
+export function themeOf(id: string): Theme {
+  return THEMES[themeId(id) ?? DEFAULT_THEME]!;
 }
 
-/** Sets --openidiom-g1, --openidiom-g2, --openidiom-g3 and --openidiom-accent on the host. An unknown id gives the default theme. */
+/** The colours to hand the orb. An unknown id gives the default theme. */
+export function themeStops(id: string, dark = false): ThemeStops {
+  const t = themeOf(id);
+  const c = dark ? t.reverse : t.signal;
+  return [c, c, c];
+}
+
+/** Sets --openidiom-g1, -g2, -g3, -accent, -reverse, -wash and -mark on the host. An unknown id gives the default theme. */
 export function applyTheme(host: ElementCSSInlineStyle, id: string): void {
-  const theme = themeOf(id);
-  host.style.setProperty('--openidiom-g1', theme.stops[0]);
-  host.style.setProperty('--openidiom-g2', theme.stops[1]);
-  host.style.setProperty('--openidiom-g3', theme.stops[2]);
-  host.style.setProperty('--openidiom-accent', theme.accent);
+  const t = themeOf(id);
+  const set = (name: string, value: string): void => host.style.setProperty(`--openidiom-${name}`, value);
+  t.stops.forEach((c, i) => set(`g${i + 1}`, c));
+  set('accent', t.accent);
+  set('reverse', t.reverse);
+  set('wash', t.wash);
+  set('mark', t.mark);
 }

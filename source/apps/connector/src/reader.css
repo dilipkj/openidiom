@@ -1,16 +1,16 @@
 /* The reading page. A quiet sheet: the words, and room for Open Idiom's highlight and margin notes. */
 @font-face {
-  font-family: "Figtree";
-  src: url("../../../node_modules/@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2") format("woff2");
+  font-family: "DM Sans";
+  src: url("../../../node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2") format("woff2");
   font-weight: 300 900;
   font-display: swap;
 }
 
 :root {
   color-scheme: light;
-  --ink: #14161f;
-  --ink-2: #2b2f3a;
-  --muted: #555b6b;
+  --ink: #191916;
+  --ink-2: #35352f;
+  --muted: #606a79;
   --paper: #ffffff;
   --line: #e3e5ea;
   --bone: #eceef2;
@@ -18,23 +18,23 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --ink: #f3f4f6;
+  --ink: #fcfbf7;
   --ink-2: #dcdfe6;
-  --muted: #a9afbd;
-  --paper: #1b1d27;
-  --line: #363a49;
-  --bone: #292c39;
+  --muted: #b0b0a6;
+  --paper: #1c1c19;
+  --line: #3a3a34;
+  --bone: #2a2a26;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;
-    --ink: #f3f4f6;
+    --ink: #fcfbf7;
     --ink-2: #dcdfe6;
-    --muted: #a9afbd;
-    --paper: #1b1d27;
-    --line: #363a49;
-    --bone: #292c39;
+    --muted: #b0b0a6;
+    --paper: #1c1c19;
+    --line: #3a3a34;
+    --bone: #2a2a26;
   }
 }
 
@@ -53,7 +53,7 @@ body {
   margin: 0;
   background: var(--paper);
   color: var(--ink-2);
-  font: 400 17px/1.62 "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font: 400 17px/1.62 "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 

@@ -125,6 +125,20 @@ describe('runner: pointing', () => {
     expect(openidiom.busy).toBe(false);
   });
 
+  it('takes the circle off with the highlight when the next ask starts', async () => {
+    const { adapter, openidiom } = setup({
+      adapter: { page: 'deals' },
+      script: (req) =>
+        req.input.ask.includes('worth')
+          ? [{ do: 'highlight', chunk: 'D2', quote: '$48,000' }, { do: 'ink', shape: 'circle', chunk: 'D2', quote: '$48,000' }]
+          : [{ do: 'say', text: 'Nobody has said.' }],
+    });
+    await openidiom.ask('What is Acme worth?');
+    expect(adapter.marks.map((m) => m.kind)).toEqual(['highlight', 'ink']);
+    await openidiom.ask('Who else is bidding?');
+    expect(adapter.marks).toEqual([]);
+  });
+
   it('goes to the page first when a pointer is on another page, and logs the move as implied', async () => {
     const { adapter, openidiom, ev, trail } = setup({
       script: [
@@ -249,7 +263,8 @@ describe('runner: pointing', () => {
     expect(new Set(openidiom.views.map((v) => v.id)).size).toBe(7);
     expect(ev.views).toEqual(openidiom.views);
     expect(adapter.shown.map((v) => v.kind)).toEqual(kinds);
-    expect(openidiom.views[0].rows).toEqual([{ cells: ['Acme Corp renewal', '$48,000'], chunk: 'D2' }, { cells: ['Globex pilot', '$22,000'] }]);
+    expect(openidiom.views[0].rows).toEqual([{ cells: ['Acme Corp renewal', '$48,000'], chunk: 'D2' }]);
+    expect(openidiom.views[0].leftOut).toBe(1);
     expect(r.decisions.find((d) => d.rule === 'view.ok' && d.dropped === 1)).toBeTruthy();
     expect(r.said).toEqual(['Building your views.', 'Here they are.']);
     expect(last2(ev.states)).toEqual(['done', 'idle']);
@@ -669,6 +684,49 @@ describe('runner: hops', () => {
     expect(entries.filter((e) => e.type === 'model').map((e) => e.data.hop)).toEqual([0, 1]);
     expect(entries.filter((e) => e.type === 'read')).toHaveLength(2);
     expect(ev.states.filter((s) => s.state === 'thinking')).toHaveLength(2);
+  });
+
+  it('plans again when the model only opened a page it could already read', async () => {
+    const { adapter, provider, openidiom } = setup({
+      adapter: { page: 'home' },
+      script: (_req, call) =>
+        call === 0
+          ? [{ do: 'go', page: 'deals' }, { do: 'say', text: 'Opening deals.' }]
+          : [{ do: 'highlight', chunk: 'D2', quote: 'Closes January 15, 2027' }, { do: 'say', text: 'The Acme renewal closes January 15, 2027.' }],
+    });
+    const r = await openidiom.ask('When does the Acme renewal close?');
+    expect(provider.requests.map((q) => q.input.hop)).toEqual([0, 1]);
+    expect(r).toMatchObject({ hops: 1, went: 1, pointed: ['D2'] });
+    expect(adapter.marks.map((m) => m.passage)).toEqual(['D2']);
+  });
+
+  it('plans once when the model opened a page it could read and pointed at the answer', async () => {
+    const { provider, openidiom } = setup({
+      adapter: { page: 'home' },
+      script: [{ do: 'go', page: 'deals' }, { do: 'highlight', chunk: 'D2', quote: 'Closes January 15, 2027' }, { do: 'say', text: 'It closes January 15, 2027.' }],
+    });
+    const r = await openidiom.ask('When does the Acme renewal close?');
+    expect(provider.requests).toHaveLength(1);
+    expect(r).toMatchObject({ hops: 0, went: 1, pointed: ['D2'] });
+  });
+
+  it('plans again when the model only opened the page already on screen', async () => {
+    const { provider, openidiom } = setup({
+      adapter: { page: 'deals' },
+      script: (_req, call) =>
+        call === 0
+          ? [{ do: 'go', page: 'deals' }, { do: 'say', text: 'Opening deals.' }]
+          : [{ do: 'highlight', chunk: 'D2', quote: 'Closes January 15, 2027' }, { do: 'say', text: 'It closes January 15, 2027.' }],
+    });
+    const r = await openidiom.ask('When does the Acme renewal close?');
+    expect(provider.requests).toHaveLength(2);
+    expect(r).toMatchObject({ pointed: ['D2'], went: 0 });
+  });
+
+  it('plans again only once when the second plan points at nothing either', async () => {
+    const { provider, openidiom } = setup({ adapter: { page: 'home' }, script: [{ do: 'go', page: 'deals' }, { do: 'say', text: 'Opening deals.' }] });
+    await openidiom.ask('Where is the thing?');
+    expect(provider.requests).toHaveLength(2);
   });
 
   it('plans no more than limits.hops times after the first', async () => {
@@ -1117,5 +1175,64 @@ describe('runner: a page that is off limits', () => {
     expect(adapter.page).toBe('home');
     expect((await trail.entries({ ask: r.id })).find((e) => e.type === 'policy')?.data).toMatchObject({ rule: 'policy.never_read', page: 'billing' });
     expect((await openidiom.ask('open billing')).said).toEqual(['Billing is off limits here.']);
+  });
+});
+
+describe('runner: never silent, never made up', () => {
+  it('leaves out a spoken number the pages do not have, and says so', async () => {
+    const { openidiom, ev } = setup({ script: [{ do: 'say', text: 'There are 987,654 withheld results.' }] });
+    const r = await openidiom.ask('How many results are withheld?');
+    expect(r.said).toEqual([L.unconfirmed]);
+    expect(ev.says.map((s) => s.source)).toEqual(['app']);
+    expect(r.decisions.map((d) => d.rule)).toContain('say.figure');
+  });
+
+  it('keeps the marked answer when only the spoken number is wrong', async () => {
+    const { openidiom, adapter } = setup({
+      adapter: { page: 'deals' },
+      script: [{ do: 'highlight', chunk: 'D2', quote: 'Closes January 15, 2027' }, { do: 'say', text: 'It is worth $987,654.' }],
+    });
+    const r = await openidiom.ask('When does the Acme renewal close?');
+    expect(adapter.marks).toHaveLength(1);
+    expect(r.said).toEqual([]);
+  });
+
+  it('may say the date it has just filled in', async () => {
+    const { openidiom } = setup({
+      adapter: { page: 'deals' },
+      script: [{ do: 'fill', control: 'acme-close-date', value: 'March 26, 2027' }, { do: 'say', text: 'I set the close date to March 26.' }],
+    });
+    expect((await openidiom.ask('Push Acme by ten weeks')).said).toEqual(['I set the close date to March 26.']);
+  });
+
+  it('says why a server refused a press, or that it is the person\u2019s to press, and not "Done"', async () => {
+    for (const [line, want] of [
+      [{ do: '_blocked', rule: 'control.not_ready', reason: 'x', verb: 'press', line: 'Choose a subject first.' }, 'Choose a subject first.'],
+      [{ do: '_blocked', rule: 'control.not_ready', reason: 'x', verb: 'press' }, L.notReady],
+      [{ do: '_blocked', rule: 'id.control', reason: 'x', verb: 'press' }, L.notMine],
+      [{ do: 'press', control: 'start-next-paper' }, L.notMine],
+    ] as const) {
+      const { openidiom } = setup({ script: [line as unknown as Record<string, unknown>, { do: 'say', text: 'Done.' }] });
+      expect((await openidiom.ask('Start the next paper')).said).toEqual([want]);
+    }
+  });
+
+  it('keeps the words of a model that says itself that it cannot', async () => {
+    const { openidiom } = setup({ script: [{ do: 'press', control: 'nothing' }, { do: 'say', text: 'I can\u2019t do that: the policy does not allow it.' }] });
+    expect((await openidiom.ask('Email everyone')).said).toEqual(['I can\u2019t do that: the policy does not allow it.']);
+  });
+
+  it('gives only the server\u2019s own words for a limit, once', async () => {
+    const own = new ProviderError('rate_limit', 'That is a lot of questions at once. Wait a minute and try again.', { status: 429 });
+    own.fromServer = true;
+    const { openidiom, ev } = setup({ script: () => { throw own; } });
+    expect((await openidiom.ask('Anything')).said).toEqual(['That is a lot of questions at once. Wait a minute and try again.']);
+    expect(ev.errors).toEqual([expect.objectContaining({ said: true })]);
+  });
+
+  it('does not ask again after an answer in words', async () => {
+    const { openidiom, provider } = setup({ adapter: { page: 'home' }, script: [{ do: 'go', page: 'deals' }, { do: 'say', text: 'It closes January 15, 2027.' }] });
+    await openidiom.ask('When does the Acme renewal close?');
+    expect(provider.requests).toHaveLength(1);
   });
 });
