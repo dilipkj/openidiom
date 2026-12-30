@@ -36,7 +36,7 @@ The model, the voice, who may call and how much may be spent are settings in the
 
 ## 3. See what people ask
 
-The activity page lists what was asked in the last 7 days and how each ask ended: answered, no answer, approved, declined or blocked by a rule. It also shows the settings in force. It is for one person with one password, and it only shows. Nothing can be changed there.
+The activity page lists what was asked in the last 7 days and how each ask ended: answered, no answer, approved, declined or blocked by a rule. It also lists the rows your own assistant's tools handed to the page: where they came from, how many were marked, and the rule that kept them out if one did. With `auto()` it also says how many pages were [read ahead](SDK.md#reading-pages-ahead), before anyone opened them, and which answers were brought over from the page before. It shows the settings in force. It is for one person with one password, and it only shows. Nothing can be changed there.
 
 On the server, choose a password of at least 12 characters and keep the data folder on a disk that lasts:
 
@@ -58,15 +58,26 @@ OpenIdiom.init({
 
 Then open `http://127.0.0.1:8787/admin`. On a public address use HTTPS, because the password travels with each request.
 
+**The four numbers at the top.** They count visits. A visit is one opening of the page, so one person who comes back three times is three visits.
+
+| Number | What it counts |
+| --- | --- |
+| Opened it | Visits where the page stayed open for a second or two |
+| Asked | Visits where a person asked at least once. Asks your own code makes are left out |
+| Joined moves up | Visits where they asked, and also pointed at something, got a view or said yes or no to a change |
+| Decided | Visits where they said yes or no, out of the visits that saw an approval card |
+
 **What to do with it.** Start with the No answer tab. Those are questions your pages could not answer, so the fix is often a missing page in `pages`, a clearer `about`, or words your app does not have yet.
 
-**What it keeps.** The words of the ask, the page, the time, how it ended, and the names of the controls and rules involved. It does not keep who asked, the full address, page text or the answer. People can still type a name or a number into a question. To leave the words out, set `trail.ask_text: false` in the page's policy.
+**What it keeps.** That the page was opened, the words of the ask, whether it was typed or spoken, how many things the person pointed at, the page, the time, how it ended, and the names of the controls and rules involved. For rows from your assistant it keeps the name of the source and the counts, and for pages read ahead only how many. Each visit gets a random number that is made again the next time the page opens. It does not keep who asked, the full address, what they pointed at, page text, what the rows say or the answer. People can still type a name or a number into a question. To count without the words, set `activity: { url, words: false }`. They never leave the page then, and the list shows only how each ask ended. To keep them out of the trail as well, set `trail.ask_text: false` in the page's policy.
 
-**What people are told.** While `activity` is set, the bar's settings say "The people who run this app can see what you ask here."
+**What it leaves out.** Commands such as "scroll down" or "open reports" are listed only when a rule or a card stopped them. The browser's own [trail](SDK.md#trail-and-export) has them all.
+
+**What people are told.** While `activity` is set, the bar's settings say "The people who run this app can see what you ask here." With `words: false` they say "The people who run this app count how it is used. They do not see what you ask."
 
 Your app has to be on HTTPS or on localhost. On a plain `http://` address the browser switches off what the trail needs, so nothing is recorded.
 
-Its limits: one server process, 20,000 entries (about 3,000 asks), and an ask is lost if the page closes and the last send fails. It is a way to learn, not an audit record. For a record you must keep, send [the trail](SDK.md#trail-and-export) to your own collector.
+Its limits: one server process, 20,000 entries (about 3,000 asks, more with `OPENIDIOM_ACTIVITY_MOST`), and an ask is lost if the page closes and the last send fails. It is a way to learn, not an audit record. For a record you must keep, send [the trail](SDK.md#trail-and-export) to your own collector.
 
 ## 4. Check it before a release
 

@@ -166,6 +166,38 @@ describe('normalizeView: citations', () => {
     expect(normalizeView({ kind: 'bars', items: [{ label: 'Acme', value: 50000, display: '$48,000', chunk: 'D2' }] }, SNAP)?.view.items).toEqual([{ label: 'Acme', value: 48000, display: '$48,000', chunk: 'D2' }]);
   });
 
+  describe('a line that goes a little past its passage', () => {
+    const snap: Snapshot = {
+      ...SNAP,
+      passages: [...SNAP.passages,
+        { id: 'H4', page: 'deals', text: 'Priya Raman logged a call with Acme Corp on December 16.' },
+        { id: 'D5', page: 'deals', text: 'A 5% discount applies if Acme signs before January 15.' },
+        { id: 'D7', page: 'deals', text: 'Book a review call for the first week of January.' },
+      ],
+    };
+    const item = (when: string, what: string, chunk: string) => {
+      const r = normalizeView({ kind: 'timeline', items: [{ when, what, chunk }] }, snap);
+      return r && { ...r.view.items![0], dropped: r.dropped };
+    };
+
+    it('keeps the day when only the year was filled in', () => {
+      expect(item('Dec 16, 2026', 'Call with Acme', 'H4')).toEqual({ when: 'Dec 16', what: 'Call with Acme', chunk: 'H4', dropped: 0 });
+      expect(item('First week of January 2027', 'Review call', 'D7')).toEqual({ when: 'First week of January', what: 'Review call', chunk: 'D7', dropped: 0 });
+      expect(item('January 15, 2027', 'Discount ends', 'D5')).toMatchObject({ when: 'January 15', dropped: 0 });
+    });
+
+    it('never settles a year or a day that the passage gives otherwise', () => {
+      expect(item('January 15, 2028', 'Acme closes', 'D2')).toEqual({ what: 'Acme closes', chunk: 'D2', dropped: 1 });
+      expect(item('December 17, 2026', 'Call with Acme', 'H4')).toEqual({ what: 'Call with Acme', chunk: 'H4', dropped: 1 });
+    });
+
+    it('drops the clause with the stray figure and keeps the line it is in', () => {
+      expect(item('Jan 15, 2027', 'Acme renewal closes; 5% discount applies if signed before', 'D2')).toEqual({ when: 'Jan 15, 2027', what: 'Acme renewal closes', chunk: 'D2', dropped: 1 });
+      expect(item('Jan 15, 2027', 'Acme renewal closes (5% off before)', 'D2')).toMatchObject({ what: 'Acme renewal closes' });
+      expect(item('Jan 15, 2027', '5% off. Acme renewal closes', 'D2')).toBeNull();
+    });
+  });
+
   it('cites the passage as the snapshot spells it', () => {
     expect(view({ kind: 'checklist', items: [{ text: 'Quote', chunk: ' [ d6 ] ' }] }).view.items).toEqual([{ text: 'Quote', chunk: 'D6' }]);
   });

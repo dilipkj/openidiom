@@ -28,6 +28,8 @@ export interface CollectLinksOptions {
     root?: Element;
     /** Default 40. */
     max?: number;
+    /** Count links such as "#/deals" and "#deals" as pages, for an app whose router uses the fragment. Default false. */
+    hashPages?: boolean;
 }
 /**
  * Reads the visible text of the page as numbered passages in document order.

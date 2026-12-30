@@ -1,7 +1,3 @@
-/**
- * Stand-ins for tests, evals and demos: an app held as data with no DOM, and a provider that streams
- * scripted lines. Both are environment-free, like the rest of the engine.
- */
 import type { Allowance, AppAdapter, ApprovalInfo, PlanPrompt, PlanRequest, PlanResult, Provider, RunOutcome, SavedView, ScrollCommand, TextRange } from './types.js';
 /** A passage in a fixture: plain text, or an object when it needs its own id or heading. */
 export type FixturePassage = string | {

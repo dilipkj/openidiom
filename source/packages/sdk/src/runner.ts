@@ -4,7 +4,7 @@
  * it all to the trail. Environment-free: no DOM, no Node, so it runs in a page, a service worker, a
  * Worker or Node. Nothing throws out of ask(); it always resolves with an AskResult.
  */
-import { ProviderError } from './types';
+import { ProviderError, pointsOf } from './types';
 import type {
   Action,
   Allowance,
@@ -22,7 +22,9 @@ import type {
   Lines,
   OrbState,
   PageInfo,
+  Passage,
   PlanInput,
+  PointedAt,
   PlanResult,
   PointerMiss,
   Policy,
@@ -45,9 +47,11 @@ import { DEFAULT_POLICY, canRead, controlVerdict, filterSnapshot, hostAllowed, o
 import { checkAction, countFill, countMark, type WithheldControl } from './gate';
 import { MAX_CONTROLS, buildPrompt, createLineFeeder, offlinePlan } from './planner';
 import { matchInstant } from './instant';
+import { isToolPage } from './handoff';
 import { SLATE_MAX_TOKENS } from './slates';
 import type { InstantCommand } from './instant';
 import { createTrail } from './trail';
+import { createStop, hasTimers, trailNeeds } from './host';
 import { clip, countWords, idKey, passageKey, sha256Hex } from './text';
 
 /** What the app says itself. Short and plain; override any of them with OpenIdiomOptions.lines. */
@@ -79,6 +83,7 @@ export const DEFAULT_LINES: Lines = {
   unconfirmed: 'I left out an answer, because I could not find its number on the page.',
   offline: 'This is the offline matcher. Here is the closest passage.',
   goAsk: 'Open that page?',
+  help: 'Ask me anything about these pages. You can also say "open" and a page name, "scroll down", "go back", "show me again", "say that again" or "clear".',
 };
 
 /** The short reason spoken after lines.failed. */
@@ -132,6 +137,13 @@ interface PlanCtx {
   hopTo: string | null;
   /** This plan went to a page whose text the model already had, or named the page on screen. It should have pointed at the answer there. */
   wentRead?: boolean;
+  /**
+   * This plan opened a page it had only read ahead. What the page really holds now: passage text to id.
+   * Its lines count only while they match.
+   */
+  arrived?: { page: string; now: Map<string, string>; same: boolean; shown?: boolean };
+  /** The page had changed since it was read ahead, so the rest of this answer is dropped and the ask is put again. */
+  stale?: boolean;
   /** This plan only puts right the pointer lines that could not be placed, so only pointer lines count. */
   retry?: boolean;
   /** Controls the policy kept from the model, so the gate can name the rule when a line points at one. */
@@ -199,6 +211,8 @@ interface Run extends Owner {
   /** An approval ask line is in place; a not-ready reason does not replace it. */
   askLine: boolean;
   pointed: string[];
+  /** What the person pointed at when they asked. */
+  about: string[];
   pages: string[];
   verified: number;
   blocked: number;
@@ -208,6 +222,11 @@ interface Run extends Owner {
   views: number;
   /** The title of the custom view this ask made or changed. */
   slate?: string;
+  /** The page the last of them is on, and the ones on that same page. Later asks are told of these only. */
+  on?: Turn['on'];
+  aboutOn: string[];
+  /** The ask this one carries on with, after a full page load ended the page it was asked on. */
+  resumes?: string;
   firstHighlightMs: number | null;
   hops: number;
   engine: string;
@@ -313,7 +332,7 @@ function findControl(snap: Snapshot, id: string): ControlInfo | undefined {
   return (snap.controls ?? []).find((c) => idKey(c.id) === key);
 }
 
-function findPassage(snap: Snapshot, id: string): { id: string; page: string } | undefined {
+function findPassage(snap: Snapshot, id: string): Passage | undefined {
   const key = passageKey(id);
   return (snap.passages ?? []).find((p) => passageKey(p.id) === key);
 }
@@ -414,6 +433,8 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
   let warnedControls = false;
   let lastScroll: Extract<ScrollCommand, { kind: 'by' }> | null = null;
   const history: Turn[] = [];
+  /** What the last answer marked, for "show me again". */
+  let lastShown: Array<{ ask: string; page: string; text: string; quote: string; note?: string }> = [];
   const findings: Finding[] = [];
   const views: SavedView[] = [];
 
@@ -473,7 +494,7 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
         // A failing store must not break an ask. Say so once per ask.
         if (run && !run.trailWarned) {
           run.trailWarned = true;
-          emit('error', { message: 'The trail could not be written.', code: 'trail' });
+          emit('error', { message: trailNeeds() ? `The trail could not be written. It needs ${trailNeeds()}, which this host does not have.` : 'The trail could not be written.', code: 'trail' });
         }
       }
     });
@@ -639,8 +660,8 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
     const work = reverting.then(async () => {
       const out: Reverted = { restored: 0, kept: 0, failed: 0 };
       for (const f of list) {
-        // An app that never finishes a fill must not hold up the next ask for good.
-        await Promise.race([f.done, new Promise<void>((r) => setTimeout(r, REVERT_WAIT_MS))]);
+        // An app that never finishes a fill must not hold up the next ask for good. With no timers there is no telling, so the fill is waited for.
+        await (hasTimers() ? Promise.race([f.done, new Promise<void>((r) => setTimeout(r, REVERT_WAIT_MS))]) : f.done);
         const held = await valueNow(f.id);
         let result: keyof Reverted;
         if (f.before === undefined || held === undefined) result = 'failed';
@@ -742,7 +763,7 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
       // Actions from outside come one at a time, so they share one list until a card is decided.
       fills: kind === 'ask' ? new Map() : sideFills,
       policy: pol,
-      ctl: new AbortController(),
+      ctl: createStop(),
       dead: false,
       finished: false,
       silent: false,
@@ -757,6 +778,8 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
       appSpoke: false,
       askLine: false,
       pointed: [],
+      about: [],
+      aboutOn: [],
       pages: [],
       verified: 0,
       blocked: 0,
@@ -797,6 +820,7 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
       stop,
       decisions: [...run.decisions],
     };
+    if (run.about.length) result.about = [...run.about];
     if (run.instant) result.instant = run.instant;
     if (run.label) result.label = run.label;
     if (run.keyword) result.keyword = true;
@@ -829,6 +853,8 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
           acted: run.acted,
           asked: run.asked,
           views: run.views,
+          // How many things the person pointed at as they asked. Not which ones.
+          ...(run.about.length ? { pointed: run.about.length } : {}),
           said_words: run.saidWords,
           ...(run.keyword ? { keyword: true } : {}),
           ...(run.handedOff ? { handed_off: true } : {}),
@@ -922,7 +948,7 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
       state('idle', { ask: run.id });
     }
     // An ask the policy answered would carry the name of a withheld page into later prompts.
-    if (run.kind === 'ask' && !run.instant && stop !== 'policy' && (run.said.length || run.slate)) remember({ ask: run.ask, said: run.said.join(' '), pointed: [...run.pointed], ...(run.slate ? { slate: run.slate } : {}) });
+    if (run.kind === 'ask' && !run.instant && stop !== 'policy' && (run.said.length || run.slate)) remember({ ask: run.ask, said: run.said.join(' '), pointed: [...run.pointed], ...(run.aboutOn.length && run.on ? { about: [...run.aboutOn], on: run.on } : {}), ...(run.slate ? { slate: run.slate } : {}) });
     finish(run, stop);
   }
 
@@ -978,7 +1004,37 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
     run.went++;
     run.counters.page = page;
     run.pages.push(page);
-    return true;
+    if (plan && info?.ahead && info.loaded !== false) await meet(run, plan, info.id);
+    return !run.dead;
+  }
+
+  /** Reads a page that was only read ahead, now that it is open, to hold the answer against. */
+  async function meet(run: Run, plan: PlanCtx, page: string): Promise<void> {
+    const snap = await readApp(run);
+    const f = snap && !run.dead ? filter(run, snap) : null;
+    if (!f) return;
+    const now = new Map<string, string>();
+    for (const p of f.snapshot.passages) if (idKey(p.page) === idKey(page) && !now.has(p.text)) now.set(p.text, p.id);
+    const before = plan.filtered.passages.filter((p) => idKey(p.page) === idKey(page));
+    plan.arrived = { page, now, same: before.every((p) => now.has(p.text)) };
+  }
+
+  /**
+   * Whether a line about the page just opened still holds. chunk: the passage it points at. Without one, some
+   * passage has to have been pointed at already, or the whole page has to be as it was.
+   */
+  function holds(run: Run, plan: PlanCtx, decision: Decision, chunk?: string): boolean {
+    const a = plan.arrived;
+    if (!a) return true;
+    const passage = chunk ? findPassage(plan.filtered, chunk) : undefined;
+    if (chunk ? !passage || idKey(passage.page) !== idKey(a.page) || a.now.has(passage.text) : a.same || a.shown) return true;
+    decision.verdict = 'block';
+    decision.rule = 'page.changed';
+    decision.reason = 'The page has changed since it was read ahead, so it is read again.';
+    run.blocked++;
+    plan.stale = true;
+    plan.hopTo = a.page;
+    return false;
   }
 
   /** A pointer or a control on another page: go there first, and log the move as implied. */
@@ -1040,7 +1096,7 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
    * fromPlan: the line came from a model stream, so server markers and the hop rule apply.
    */
   async function handleLine(run: Run, plan: PlanCtx, raw: unknown, fromPlan: boolean, via?: string): Promise<Decision | null> {
-    if (run.dead) return null;
+    if (run.dead || plan.stale) return null;
     if (fromPlan && isRecord(raw)) {
       if (raw.do === '_end') return null;
       if (raw.do === '_blocked') {
@@ -1128,29 +1184,46 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
           record(run, decision, raw, via);
           return;
         }
+        const good = holds(run, plan, decision, action.chunk);
         record(run, decision, raw, via);
-        if (run.dead) return;
+        if (run.dead || !good) return;
         const range = decision.range ?? { start: 0, end: 0 };
+        // On the open page the same passage may have another id than in the copy that was read ahead.
+        const meant = findPassage(plan.filtered, action.chunk);
+        const there = meant && plan.arrived && idKey(meant.page) === idKey(plan.arrived.page) ? plan.arrived : undefined;
+        const chunk = (meant && there?.now.get(meant.text)) || action.chunk;
+        if (there) there.shown = true;
         if (action.do === 'highlight') {
-          let box: Box | void;
+          let box: Box | void | false;
           try {
-            box = await adapter.highlight(action.chunk, range, action.note);
+            box = await adapter.highlight(chunk, range, action.note);
           } catch (err) {
             adapterError(run, `highlight ${action.chunk}`, err);
             return;
           }
           if (run.dead) return;
+          if (box === false) {
+            decision.verdict = 'block';
+            decision.rule = 'row.not_here';
+            decision.reason = 'That row is not on the page the person sees. Say the answer, or open the page that has it.';
+            log(run, 'error', { code: 'adapter', message: `highlight ${action.chunk}: not on the page` });
+            return;
+          }
           run.verified++;
           run.counters.highlights++;
           countMark(run.counters, decision);
-          run.pointed.push(action.chunk);
+          run.pointed.push(chunk);
+          if (!run.instant && meant && !isToolPage(meant.page)) {
+            const mark = { ask: run.id, page: meant.page, text: meant.text, quote: meant.text.slice(range.start, range.end), ...(action.note ? { note: action.note } : {}) };
+            lastShown = [...lastShown.filter((m) => m.ask === run.id), mark];
+          }
           if (run.firstHighlightMs === null) {
             run.firstHighlightMs = Math.max(0, Math.round(clock() - run.t0));
             state('landed', box ? { ask: run.id, box } : { ask: run.id });
           }
         } else {
           try {
-            await adapter.ink(action.chunk, range, action.shape === 'circle' ? 'circle' : 'underline');
+            await adapter.ink(chunk, range, action.shape === 'circle' ? 'circle' : 'underline');
           } catch (err) {
             adapterError(run, `ink ${action.chunk}`, err);
             return;
@@ -1164,8 +1237,10 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
       }
 
       case 'say': {
+        // "Opening deals." states nothing that could have changed.
+        const good = soundsLikeOpening([action.text]) || holds(run, plan, decision);
         record(run, decision, raw, via);
-        if (run.dead) return;
+        if (run.dead || !good) return;
         run.counters.says++;
         const f = run.forced;
         if (f) {
@@ -1187,8 +1262,9 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
       }
 
       case 'finding': {
+        const good = holds(run, plan, decision, action.chunk);
         record(run, decision, raw, via);
-        if (run.dead) return;
+        if (run.dead || !good) return;
         const passage = findPassage(plan.filtered, action.chunk);
         addFinding(run, passage?.id ?? action.chunk, passage?.page ?? run.counters.page, action.claim, false);
         run.counters.findings++;
@@ -1196,8 +1272,9 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
       }
 
       case 'view': {
+        const good = holds(run, plan, decision);
         record(run, decision, raw, via);
-        if (run.dead || !decision.view) return;
+        if (run.dead || !good || !decision.view) return;
         const view: SavedView = { ...decision.view, id: makeId('v-'), ask: clip(run.ask, 200), at: isoNow() };
         views.push(view);
         if (views.length > MAX_VIEWS) views.splice(0, views.length - MAX_VIEWS);
@@ -1215,8 +1292,9 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
       }
 
       case 'slate': {
+        const good = holds(run, plan, decision);
         record(run, decision, raw, via);
-        if (run.dead || typeof adapter.showSlate !== 'function') return;
+        if (run.dead || !good || typeof adapter.showSlate !== 'function') return;
         try {
           await adapter.showSlate(action, clip(run.ask, 200));
         } catch (err) {
@@ -1238,6 +1316,20 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
         if (run.dead) return;
         if (typeof adapter.fill !== 'function') {
           adapterError(run, `fill ${action.control}`, new Error('This app cannot fill fields.'));
+          return;
+        }
+        if (findControl(plan.filtered, action.control)?.rereads) {
+          // Nothing of the person's was changed, so this is a step on the way like opening a page, and no answer yet.
+          state('going', { ask: run.id, label: clip(action.value, 80) });
+          try {
+            await adapter.fill(action.control, action.value);
+          } catch (err) {
+            adapterError(run, `fill ${action.control}`, err);
+            return;
+          }
+          if (run.dead) return;
+          run.went++;
+          plan.hopTo = run.counters.page;
           return;
         }
         try {
@@ -1413,8 +1505,10 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
 
   function readData(filtered: Snapshot, f: ReturnType<typeof filterSnapshot>): Record<string, unknown> {
     const passages = filtered.passages ?? [];
+    const ahead = (filtered.pages ?? []).filter((p) => p.ahead && passages.some((q) => q.page === p.id)).map((p) => p.id);
     return {
       pages: [...new Set(passages.map((p) => p.page))],
+      ...(ahead.length ? { ahead } : {}),
       passages: passages.length,
       chars: passages.reduce((sum, p) => sum + String(p.text ?? '').length, 0),
       withheld: { pages: f.withheld?.pages ?? 0, passages: f.withheld?.passages ?? 0, controls: f.withheld?.controls ?? 0 },
@@ -1426,6 +1520,9 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
     const data: Record<string, unknown> = { actor, role: role ?? null, via: run.via };
     if (run.policy.trail.ask_text) data.text = run.ask;
     else data.text_hash = await sha256Hex(run.ask);
+    // An ask the app's own code made is not a person asking, so whoever counts can leave it out.
+    if (run.byCode) data.by_code = true;
+    if (run.resumes) data.resumes = run.resumes;
     data.page = typeof snap.page === 'string' ? snap.page : null;
     data.url = typeof snap.url === 'string' ? snap.url : null;
     return data;
@@ -1442,7 +1539,9 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
 
     // Commands that need no page at all, matched before anything is read.
     const quick = matchInstant(run.ask, { pages: [], pending: pending !== null });
-    if (quick && !(quick.kind === 'again' && !lastScroll)) return instant(run, quick, null);
+    // "help" can be the name of a page, "show me again" needs the page, and with nothing said yet there is nothing to repeat.
+    const later = quick?.kind === 'help' || quick?.kind === 'reshow' || (quick?.kind === 'again' && !lastScroll) || (quick?.kind === 'repeat' && !history.at(-1)?.said);
+    if (quick && !later) return instant(run, quick, null);
 
     if (!pending && personVia(run.via) && typeof adapter.command === 'function') {
       const own = await adapter.command(run.ask).catch(() => null);
@@ -1450,6 +1549,7 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
       if (own) {
         run.instant = own.name;
         run.engine = 'instant';
+        run.about = (own.about ?? []).map((t) => clip(t, 200));
         log(run, 'instant', { name: own.name });
         emit('hush', {});
         if (own.say) speak(run, run, own.say, 'app');
@@ -1468,7 +1568,7 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
     }
     const open = matchInstant(run.ask, { pages: Array.isArray(snap.pages) ? snap.pages : [], pending: pending !== null });
     const named = offLimitsPage(pol, snap, run.ask);
-    if (open && open.kind === 'open' && !named) return instant(run, open, snap);
+    if (open && !named && (open.kind === 'open' || open.kind === 'help' || (open.kind === 'reshow' && lastShown.length))) return instant(run, open, snap);
 
     const hadCard = pending !== null;
     dropCard(run);
@@ -1505,7 +1605,7 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
     let provider: Provider | null = null;
     let retry: PointerMiss[] | null = null;
     /** What the person pointed at when they asked. On the page an ask leads to, it is no longer there to read. */
-    let meant: Snapshot['point'];
+    let meant: PointedAt[] = [];
     for (let hop = 0, plans = 0; ; plans++) {
       if (plans > 0) {
         // While a highlight is put right the answer is already being spoken, so the orb stays as it is.
@@ -1517,8 +1617,30 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
       const f = filter(run, snap);
       if (!f) return;
       const filtered = f.snapshot;
-      if (plans === 0) meant = filtered.point;
-      else if (meant && !filtered.point) filtered.point = { text: meant.text, ...(meant.loose ? { loose: true } : {}) };
+      // No plan comes after this one, so there would be nobody left to read what a look down a list brings in.
+      if (hop >= pol.limits.hops) filtered.controls = (filtered.controls ?? []).filter((c) => !c.rereads);
+      if (plans === 0) {
+        // Each keeps the page it is on, which is not always the open one: a row in a custom view can come from another.
+        const pageOf = (m: PointedAt): Turn['on'] => {
+          const at = (m.passage && findPassage(filtered, m.passage)?.page) || filtered.page;
+          const url = findPage(filtered, at)?.url ?? (at === filtered.page ? filtered.url : undefined);
+          return at ? { id: at, ...(url ? { url } : {}) } : undefined;
+        };
+        meant = pointsOf(filtered).map((m) => ({ ...m, on: pageOf(m) }));
+        // A pointer that only rested there counts once the words need it.
+        const deictic = /\b(?:this|that|these|those|both|here)\b/i.test(run.ask);
+        const plural = /\b(?:these|those|both)\b|\bthis\b.*\bthis\b/i.test(run.ask);
+        const all = meant.filter((m) => !m.loose || deictic);
+        const about = all[0]?.loose && !plural ? all.slice(-1) : all;
+        run.about = about.map((m) => clip(m.text, 200));
+        // An earlier ask is held against one page, so what was on another is not told again.
+        run.on = about.at(-1)?.on;
+        run.aboutOn = about.filter((m) => m.on?.id === run.on?.id).map((m) => clip(m.text, 200));
+      } else if (meant.length && !filtered.point) {
+        const also = meant.map((m) => ({ text: m.text, ...(m.loose ? { loose: true } : {}), ...(m.on ? { on: m.on } : {}) }));
+        filtered.point = also.pop();
+        if (also.length) filtered.also = also;
+      }
       log(run, 'read', readData(filtered, f));
       run.counters.page = String(filtered.page ?? snap.page ?? '');
       run.counters.says = 0;
@@ -1558,7 +1680,10 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
         return failRun(run, 'internal', err);
       }
       const promptText = `${built.prompt.system}\n${built.prompt.user}`;
-      log(
+      // An answer brought along from the page before is no model call, so the trail does not say there was one.
+      const kept = provider.kept?.(input) ?? 0;
+      if (kept) log(run, 'read', { via: 'kept', pages: [String(filtered.page ?? '')], lines: kept });
+      else log(
         run,
         'model',
         sha256Hex(promptText).then((hash) => ({
@@ -1648,7 +1773,7 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
         return complete(run, 'refusal', true);
       }
       if (result.stop === 'aborted') return complete(run, 'aborted');
-      if (plan.hopTo && hop < pol.limits.hops && (result.stop === 'end' || result.stop === 'max_tokens')) {
+      if (plan.hopTo && hop < pol.limits.hops + (plan.stale ? 1 : 0) && (result.stop === 'end' || result.stop === 'max_tokens')) {
         run.hops++;
         hop++;
         continue;
@@ -1732,6 +1857,25 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
           ok = false;
         }
         break;
+      case 'forward':
+        try {
+          ok = typeof adapter.forward === 'function' ? (await adapter.forward()) !== false : false;
+        } catch (err) {
+          adapterError(run, 'forward', err);
+          ok = false;
+        }
+        break;
+      case 'repeat':
+        emit('hush', {});
+        speak(run, run, history.at(-1)?.said ?? '', 'app');
+        break;
+      case 'help':
+        emit('hush', {});
+        speak(run, run, lines.help, 'app');
+        break;
+      case 'reshow':
+        ok = !!snap && (await reshow(run, snap));
+        break;
       case 'scroll':
       case 'again': {
         let command: ScrollCommand;
@@ -1767,6 +1911,40 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
     }
     if (run.dead) return;
     complete(run, 'instant', !ok);
+  }
+
+  /** Marks once more what the last answer marked. Each goes through the gate again, so words that are gone are not marked. */
+  async function reshow(run: Run, first: Snapshot): Promise<boolean> {
+    const f = filter(run, first);
+    if (!f) return false;
+    run.pages.push(String(first.page ?? ''));
+    run.counters.page = String(f.snapshot.page ?? first.page ?? '');
+    let snap: Snapshot = f.snapshot;
+    const page = lastShown[0]!.page;
+    if (idKey(page) !== idKey(run.counters.page)) {
+      const went = await handleLine(run, { hop: 0, filtered: snap, hopTo: null }, { do: 'go', page }, false);
+      if (run.dead || went?.verdict !== 'allow') return false;
+      const next = await readApp(run);
+      const g = next && filter(run, next);
+      if (!g) return false;
+      snap = g.snapshot;
+    }
+    try {
+      await adapter.clearMarks('highlights');
+    } catch {
+      // Nothing to clear.
+    }
+    let shown = 0;
+    for (const m of lastShown) {
+      // The same words may have another id by now, and they have to stand in the same passage.
+      const at = snap.passages.find((p) => idKey(p.page) === idKey(m.page) && p.text === m.text);
+      if (!at) continue;
+      const d = await handleLine(run, { hop: 0, filtered: snap, hopTo: null }, { do: 'highlight', chunk: at.id, quote: m.quote, ...(m.note ? { note: m.note } : {}) }, false);
+      if (run.dead) return false;
+      if (d && d.verdict !== 'block') shown++;
+    }
+    if (!shown) speak(run, run, lines.notFound, 'app');
+    return shown > 0;
   }
 
   /* ---------------------------------------------------------------- */
@@ -2106,6 +2284,7 @@ export function createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom {
       const given = isRecord(o) && typeof o.via === 'string' ? clip(o.via, 24) : '';
       const via = given || 'typed';
       const run = newRun(askText, via, 'ask', policy, isRecord(o) && o.handsFree === true, isRecord(o) && o.byCode === true);
+      if (isRecord(o) && typeof o.resumes === 'string') run.resumes = clip(o.resumes, 80);
       const result = new Promise<AskResult>((done) => {
         run.resolve = done;
       });

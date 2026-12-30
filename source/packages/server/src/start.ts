@@ -171,7 +171,9 @@ export async function startFromEnv(env: Env = process.env, log: (line: string) =
     const days = amount(env, 'OPENIDIOM_ACTIVITY_DAYS', 7);
     if (days < 1) throw new ConfigError('OPENIDIOM_ACTIVITY_DAYS must be 1 or more.');
     const dataDir = resolve((env.OPENIDIOM_DATA_DIR ?? '').trim() || 'data');
-    activity = createActivity({ password, days, store: activityFile(join(dataDir, 'activity.jsonl')) });
+    const most = amount(env, 'OPENIDIOM_ACTIVITY_MOST', 20_000);
+    if (most < 100) throw new ConfigError('OPENIDIOM_ACTIVITY_MOST must be 100 or more.');
+    activity = createActivity({ password, days, most, store: activityFile(join(dataDir, 'activity.jsonl')) });
   }
 
   const hasKey = Boolean(env.ANTHROPIC_API_KEY || env.ANTHROPIC_AUTH_TOKEN);

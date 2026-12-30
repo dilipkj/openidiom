@@ -1,3 +1,4 @@
+import { isToolPage } from './handoff';
 import type {
   Action,
   ControlInfo,
@@ -18,7 +19,7 @@ import type {
   Verb,
   ViewAction,
 } from './types';
-import { VERBS, VIEW_KINDS } from './types';
+import { VERBS, VIEW_KINDS, pointsOf } from './types';
 import { clampWords, cleanSay, clip, countWords, globMatch, idKey, locateQuote, passageKey } from './text';
 import { controlVerdict, navVerdict } from './policy';
 import { normalizeView, VIEW_NAMES } from './views';
@@ -144,7 +145,8 @@ function currentPage(ctx: GateContext): string {
 function implied(ctx: GateContext, pageId: unknown): { go?: string; stop?: string } {
   if (typeof pageId !== 'string' || !pageId.trim()) return {};
   const key = idKey(pageId);
-  if (key === currentPage(ctx)) return {};
+  // Rows from the app's own tools are marked on the page the person is on.
+  if (key === currentPage(ctx) || isToolPage(key)) return {};
   const page = findPage(ctx.snapshot, key) ?? { id: pageId, name: pageId };
   const url = own(ctx.snapshot, 'url');
   const nav = navVerdict(ctx.policy, page, typeof url === 'string' ? url : undefined);
@@ -372,7 +374,7 @@ function checkPointer(pre: HighlightAction | InkAction | FindingAction, raw: Raw
   const quote = quoteText(own(raw, 'quote'));
   if (quote.length > MAX_QUOTE_READ) return block('quote.not_found', `The quote is not in ${label(id, 24)}.`, action);
   const found = locateQuote(passage.text, quote, {
-    near: [action.near, ctx.snapshot.point?.loose ? undefined : wordsHere(ctx.snapshot.point, id), wordsHere(ctx.snapshot.selection, id)],
+    near: [action.near, ...pointsOf(ctx.snapshot).map((p) => (p.loose ? undefined : wordsHere(p, id))), wordsHere(ctx.snapshot.selection, id)],
     marked: list<TextRange>(own(own(ctx.counters, 'marked'), id)),
   });
   if (!found.range) {
@@ -396,7 +398,7 @@ function checkPointer(pre: HighlightAction | InkAction | FindingAction, raw: Raw
 
 function maxWords(policy: Policy): number {
   const v = own(policy, 'say_max_words');
-  return typeof v === 'number' && Number.isFinite(v) && v >= 1 ? Math.floor(v) : 14;
+  return typeof v === 'number' && Number.isFinite(v) && v >= 1 ? Math.floor(v) : 24;
 }
 
 function checkSay(raw: Raw, ctx: GateContext): Decision {
@@ -438,7 +440,7 @@ function checkView(raw: Raw, ctx: GateContext): Decision {
   const figures = result.dropped - leftOut;
   const lost =
     (leftOut ? ` ${leftOut} with no source left out.` : '') +
-    (figures ? ` ${figures} cell${figures === 1 ? '' : 's'} left empty: the figure is not in its passage.` : '');
+    (figures ? ` ${figures} cell${figures === 1 ? '' : 's'} cut or left empty: the figure is not in its passage.` : '');
   return allow('view.ok', `View built: ${view.kind}, ${size}.${lost}`, action, { view, dropped: result.dropped });
 }
 

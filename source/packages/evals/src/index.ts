@@ -11,5 +11,5 @@ export { score, THRESHOLDS, median } from './score';
 export { formatText, formatMarkdown, formatJUnit, formatJSON, headline, xmlText } from './report';
 export { chooseProvider, howToListModels, PROVIDERS } from './providers';
 export { main, parseArgs, HELP } from './cli';
-export { inLanguage, saysNotFound } from './language';
+export { inLanguage, saysDone, saysNotFound } from './language';
 export type * from './types';

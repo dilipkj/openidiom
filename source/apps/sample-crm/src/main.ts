@@ -12,10 +12,12 @@ import { claudeLink, sdk } from './openidiom';
 import type { SlateComponent, SlateViewRow, ApprovalInfo, DomControl, DomPage, RunOutcome, OpenIdiomHandle } from './openidiom';
 import { closeSettings, createModelChoice, openSettings } from './settings';
 import { avatar, h, icon, toast } from './ui';
+import { stayInPlace } from './play';
 
 const S = sdk();
 /** Shown inside the site's Home page, which opens it as crm/?in=play: the page around it says what this is, so the banner is left out. */
 const inPlay = new URLSearchParams(location.search).get('in') === 'play';
+if (inPlay) stayInPlace();
 
 const NAV: { id: string; label: string; icon: string }[] = [
   { id: 'home', label: 'Home', icon: 'home' },

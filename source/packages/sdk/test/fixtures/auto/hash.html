@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Larkspur hash app</title></head>
+<body>
+<header><nav id="nav"></nav></header>
+<main id="view"></main>
+<div id="log" role="status"></div>
+<script>
+  // A single-page app whose router uses the fragment and draws each page after a wait.
+  // ?style=slash gives "#/reports", ?style=name gives "#reports". ?wait is in milliseconds.
+  // ?loading shows a loading line first. ?still never draws the reports page.
+  const q = new URLSearchParams(location.search);
+  const mark = q.get('style') === 'name' ? '#' : '#/';
+  const wait = Number(q.get('wait') || 0);
+  document.getElementById('nav').innerHTML =
+    `<a href="${mark}home">Home</a> <a href="${mark}reports">Reports</a> <a href="${mark}billing">Billing</a>
+     <a href="#top">Back to top</a> <a href="#members">Members on this page</a> <a href="#">Invite a member</a>
+     <a href="#panel" role="button">Open panel</a> <a href="#wipe" id="wipe">Wipe data</a>`;
+  document.getElementById('wipe').addEventListener('click', () => { document.getElementById('log').textContent = 'wiped'; });
+  const PAGES = {
+    home: '<h1>Home</h1><p>Invoices are sent on the first day of each month.</p><section id="members"><h2>Members</h2><p>Two people.</p></section>',
+    // The page has an element with its own name, as many apps do.
+    reports: '<h1>Reports</h1><section id="reports"><p>The win rate this quarter is 41 percent, up from 36 percent.</p></section>',
+    billing: '<h1>Billing</h1><p>The next invoice is $240, due on the first of the month.</p>',
+  };
+  const view = document.getElementById('view');
+  function draw() {
+    const name = location.hash.replace(/^#\/?/, '') || 'home';
+    if (q.has('still') && name === 'reports') return;
+    const show = () => { view.innerHTML = PAGES[name] || '<h1>Not found</h1>'; };
+    if (q.has('loading') && name !== 'home') view.innerHTML = '<p>Loading reports...</p>';
+    if (wait && name !== 'home') setTimeout(show, wait);
+    else show();
+  }
+  addEventListener('hashchange', draw);
+  draw();
+</script>
+</body>
+</html>

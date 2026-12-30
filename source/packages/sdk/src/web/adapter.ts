@@ -10,6 +10,7 @@ import type {
   ControlKind,
   PageInfo,
   Passage,
+  PointedAt,
   Risk,
   RunOutcome,
   SavedView,
@@ -23,6 +24,8 @@ import { targetAt } from './pointing';
 import type { PointTarget } from './pointing';
 import { readPage, readRange, readSelection } from './dom';
 import { Marks } from './marks';
+import { findRow, longList, searchBox, settled } from './grid';
+import type { LongList } from './grid';
 
 type PageReading = ReturnType<typeof readPage>;
 type Maybe<T> = T | Promise<T>;
@@ -72,6 +75,8 @@ export interface DomControl {
   describe?(): Maybe<Partial<ApprovalInfo>>;
   /** Does the thing. Only ever called after the person approved, for a control that asks. */
   run?(): Maybe<RunOutcome | void>;
+  /** Using it only changes what of the page can be read. The ask is put again after it. */
+  rereads?: boolean;
 }
 
 export interface DomAdapterConfig {
@@ -93,6 +98,10 @@ export interface DomAdapterConfig {
   /** The element that scrolls, when it is not the document. */
   scroller?: ElementLookup;
   back?(): Maybe<boolean>;
+  /** True for a page whose passages `read` took from a copy, before it was opened. */
+  isAhead?(pageId: string): boolean;
+  /** The browser's own way back or forward, tried when no page was opened here yet. False when there is none. */
+  browse?(way: 'back' | 'forward'): boolean;
   showView?(view: SavedView): Maybe<void>;
   /** Shared with the rest of the layer. Made here when left out. */
   marks?: Marks;
@@ -108,14 +117,20 @@ export interface DomAdapterConfig {
 
 export interface DomAdapter extends AppAdapter {
   readonly marks: Marks;
+  /** still: the page is not moved, because the person is scrolling it. */
+  highlight(passageId: string, range: TextRange, note?: string, still?: boolean): Promise<Box | void | false>;
+  /** The page on screen, as the app says it. */
+  here(): string;
+  /** Scrolls a list that draws only some of its rows until one with these words is there. False when there is no such list or row. */
+  bring(text: string, ms: number): Promise<boolean>;
   /** Brings a passage into view and flashes it, for a person's own click on a finding or a source. */
   reveal(passageId: string, page?: string): Promise<boolean>;
   /** What is at this place on the screen, for a person who points at it. Null over nothing, and over what may not be read. */
   pointAt(x: number, y: number): PointTarget | null;
   /** The passage after or before the one pointed at, for pointing with the keyboard. */
   pointStep(from: PointTarget | null, by: 1 | -1): PointTarget | null;
-  /** What the person means by "this" in the next ask. loose: the pointer only rested there. Null forgets it. */
-  point(target: PointTarget | null, loose?: boolean): void;
+  /** What the person means by "this" in the next ask, or by "these" when there are several. loose: the pointer only rested there. Null forgets it. */
+  point(target: PointTarget | PointTarget[] | null, loose?: boolean): void;
   /** True while run() is carrying out this control, so the app can tell its own clicks from Open Idiom's. */
   running(controlId: string): boolean;
   destroy(): void;
@@ -127,6 +142,8 @@ interface Marked { id: string; el: Element; text: string; map: Pos[] }
 /** Never read, whatever the policy says, the same as readPage. */
 const ALWAYS_OFF = '[data-openidiom-ui],[data-openidiom="off"]';
 const SKIP = `script,style,noscript,template,${ALWAYS_OFF}`;
+const CELL = 'td,th,[role=gridcell],[role=cell],[role=rowheader],[role=columnheader]';
+const BLOCK = 'p,div,li,dt,dd,h1,h2,h3,h4,h5,h6,tr,section,article';
 const HEADINGS = 'h1,h2,h3,h4,h5,h6,[role=heading]';
 const CHROME = 'nav,header,footer,aside';
 const TOUCHED = 'data-openidiom-touched';
@@ -171,11 +188,26 @@ function walkText(el: Element, offLimits: string[]): { text: string; map: Pos[] 
   const doc = el.ownerDocument;
   const map: Pos[] = [];
   let text = '';
+  let cell: Element | null = null;
+  let block: Element | null = null;
   const walker = doc.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode() as Text | null; n; n = walker.nextNode() as Text | null) {
     const parent = n.parentElement;
     if (!parent || skippedWithin(parent, el, offLimits)) continue;
     const data = n.data;
+    if (data.trim()) {
+      // Two cells of a row often have nothing between them in the page's own code, and "214Tidewater" is no word of it.
+      const inCell = parent.closest(CELL);
+      const inBlock = parent.closest(BLOCK);
+      const gap = inCell !== cell ? ' | ' : inBlock !== block ? ' ' : '';
+      const last = map[map.length - 1];
+      if (gap && last && !text.endsWith(' ') && !/^\s/.test(data)) {
+        text += gap;
+        for (let i = 0; i < gap.length; i++) map.push(last);
+      }
+      cell = inCell;
+      block = inBlock;
+    }
     for (let i = 0; i < data.length; i++) {
       const ch = data[i]!;
       if (isSpaceChar(ch)) {
@@ -307,6 +339,8 @@ export function createDomAdapter(config: DomAdapterConfig): DomAdapter {
   let targeted: Element | null = null;
   const flashTimers = new Map<Element, number>();
   const stack: string[] = [];
+  /** Pages gone back from, for "go forward". */
+  let undone: string[] = [];
   let seen = '';
   let runningId = '';
   /** What the last snapshot said each passage holds, so a highlight still lands after the DOM changed. */
@@ -329,14 +363,60 @@ export function createDomAdapter(config: DomAdapterConfig): DomAdapter {
     return Array.isArray(list) ? list : [];
   }
 
+  /** What the last look down a long list was for, and how it went. */
+  let looked: { page: string; list: LongList; text: string; found: boolean; whole: boolean; at: number } | null = null;
+  /** The app's own search box, and what was in it before Open Idiom looked with it. */
+  let searched: { box: HTMLInputElement; before: string } | null = null;
+  const FIND = 'find_in_list';
+
   function controlList(): DomControl[] {
     const list = typeof config.controls === 'function' ? config.controls() : config.controls;
     return Array.isArray(list) ? list : [];
   }
 
+  /**
+   * A list that draws only the rows on screen gets a way to be looked through. It changes nothing of the person's: it
+   * uses the list's own search box when the app or zero setup listed that box as one to fill, and else it scrolls.
+   */
+  function listControl(own: DomControl[]): DomControl | null {
+    if (own.some((c) => idKey(c.id) === FIND)) return null;
+    const page = current();
+    const off = (el: Element): boolean => untouchable(el, offLimits());
+    const last = looked && looked.page === page && looked.list.el.isConnected ? looked : null;
+    // Its search box still holds the last look, so it is short now and long without it.
+    const narrowed = !!last && !!searched?.box.isConnected && searched.box.value === last.text;
+    const list = narrowed ? last!.list : longList(rootEl(), win, off);
+    if (!list) return null;
+    const went = !last || last.list.el !== list.el ? '' : last.found ? `Last looked for "${clip(last.text, 60)}": found, and in the passages now. ` : `Last looked for "${clip(last.text, 60)}": ${last.whole ? 'no row has those words' : 'not found in the part that could be read in time'}. `;
+    return {
+      id: FIND, page, kind: 'field', risk: 'runs', intent: 'find', rereads: true, label: `Find in ${list.name}`,
+      about: `${went}Only ${list.total !== undefined ? `about ${list.drawn} of ${list.total}` : 'some'} rows are in the passages. If the row asked about is missing, fill this with one or two words from it, as the only line. You are asked again then.`,
+      get: () => (went ? last!.text : ''),
+      async set(value) {
+        // Asked for again right after it was not there: looking a second time only keeps the person waiting.
+        if (went && !last!.found && Date.now() - last!.at < 20_000 && clean(String(value), 120).toLowerCase() === last!.text.toLowerCase()) return;
+        if (searched?.box.isConnected && searched.box.value !== searched.before) {
+          writeValue(searched.box, searched.before);
+          await settled(list.el, win);
+        }
+        searched = null;
+        looked = null;
+        const text = clean(String(value), 120);
+        const now = text ? longList(rootEl(), win, off) ?? list : null;
+        if (!now) return;
+        const near = searchBox(now);
+        const box = near && own.some((c) => c.kind === 'field' && c.risk === 'runs' && lookup(c.el) === near && !off(near) && (config.canPoint?.(c) ?? true)) ? near : null;
+        const before = box?.value ?? '';
+        const got = await findRow(now, text, win, box, writeValue);
+        if (box && got.by === 'search') searched = { box, before };
+        looked = { page, list: now, text, found: got.found, whole: got.whole, at: Date.now() };
+      },
+    };
+  }
+
   function find(controlId: string): DomControl | null {
     const key = idKey(controlId);
-    return controlList().find((c) => idKey(c.id) === key) ?? null;
+    return controlList().find((c) => idKey(c.id) === key) ?? (key === FIND ? listControl(controlList()) : null);
   }
 
   function lookup(l: ElementLookup | undefined): Element | null {
@@ -446,7 +526,7 @@ export function createDomAdapter(config: DomAdapterConfig): DomAdapter {
 
   /* ---- pointing ---- */
 
-  let meant: { target: PointTarget; loose: boolean } | null = null;
+  let meant: { targets: PointTarget[]; loose: boolean } = { targets: [], loose: false };
 
   function offIn(el: Element, off: string[]): boolean {
     return !!el.closest(ALWAYS_OFF) || offLimitsHit(el, off);
@@ -486,15 +566,16 @@ export function createDomAdapter(config: DomAdapterConfig): DomAdapter {
     });
   }
 
-  function point(target: PointTarget | null, loose = false): void {
-    meant = target && { target, loose };
+  function point(target: PointTarget | PointTarget[] | null, loose = false): void {
+    meant = { targets: target ? [target].flat() : [], loose };
   }
 
+  const pointed = (marked: Marked[], r: PageReading | null): PointedAt[] => meant.targets.flatMap((t) => pointedAt(t, marked, r) ?? []);
+
   /** The passage a target sits in, as this reading numbers it, and only the words the reading holds. */
-  function pointed(marked: Marked[], r: PageReading | null): Snapshot['point'] {
-    if (!meant) return undefined;
-    const { target, loose } = meant;
-    const as = (at: { passage?: string; control?: string; text: string }): Snapshot['point'] => ({ ...at, ...(loose ? { loose: true } : {}) });
+  function pointedAt(target: PointTarget, marked: Marked[], r: PageReading | null): PointedAt | undefined {
+    const as = (at: PointedAt): PointedAt => ({ ...at, ...(meant.loose ? { loose: true } : {}) });
+    if (target.view) return as({ ...target.view, text: target.text });
     if (target.control) return as({ control: target.control, text: target.text });
     const range = target.range ?? null;
     if (!range && target.el) {
@@ -548,7 +629,7 @@ export function createDomAdapter(config: DomAdapterConfig): DomAdapter {
     return null;
   }
 
-  function readCurrent(page: string, prefix: string, off: string[]): { passages: Passage[]; inView: string[]; selection?: Snapshot['selection']; point?: Snapshot['point'] } {
+  function readCurrent(page: string, prefix: string, off: string[]): { passages: Passage[]; inView: string[]; selection?: Snapshot['selection']; points: PointedAt[] } {
     const root = rootEl();
     const marked = readMarked(root, off, prefix);
     if (marked.length) {
@@ -562,7 +643,7 @@ export function createDomAdapter(config: DomAdapterConfig): DomAdapter {
         if (bias) p.bias = bias;
         return p;
       });
-      return { passages, inView: marked.filter((m) => onScreen(m.el, win)).map((m) => m.id), selection: markedSelection(marked), point: pointed(marked, null) };
+      return { passages, inView: marked.filter((m) => onScreen(m.el, win)).map((m) => m.id), selection: markedSelection(marked), points: pointed(marked, null) };
     }
     const r = readPage({ root, page, prefix, offLimits: off });
     reading = { page, reading: r };
@@ -570,7 +651,7 @@ export function createDomAdapter(config: DomAdapterConfig): DomAdapter {
       passages: r.passages.map((p) => ({ ...p, page })),
       inView: r.inView,
       selection: readSelection(r),
-      point: pointed([], r),
+      points: pointed([], r),
     };
   }
 
@@ -621,7 +702,9 @@ export function createDomAdapter(config: DomAdapterConfig): DomAdapter {
   function controlInfos(off: string[]): ControlInfo[] {
     const out: ControlInfo[] = [];
     const ids = new Set<string>();
-    for (const c of controlList()) {
+    const own = controlList();
+    const list = listControl(own);
+    for (const c of list ? [...own, list] : own) {
       const id = idKey(c.id);
       if (!id || ids.has(id)) continue;
       const el = lookup(c.el);
@@ -636,6 +719,7 @@ export function createDomAdapter(config: DomAdapterConfig): DomAdapter {
       if (value !== undefined) info.value = c.kind === 'field' ? value.slice(0, 2000) : clean(value, 200);
       const why = notReady(c, el);
       if (why) info.notReady = why;
+      if (c.rereads) info.rereads = true;
       out.push(info);
     }
     return out;
@@ -658,14 +742,14 @@ export function createDomAdapter(config: DomAdapterConfig): DomAdapter {
     const loaded = new Map<string, boolean>();
     let inView: string[] = [];
     let selection: Snapshot['selection'];
-    let point: Snapshot['point'];
+    let points: PointedAt[] = [];
 
     if (!here || allowed(here)) {
       const r = readCurrent(page, here?.prefix?.trim().toUpperCase() || 'P', off);
       passages.push(...r.passages);
       inView = r.inView;
       selection = r.selection;
-      point = r.point;
+      points = r.points;
       loaded.set(page, true);
     } else {
       reading = null;
@@ -713,6 +797,7 @@ export function createDomAdapter(config: DomAdapterConfig): DomAdapter {
         if (p.url) info.url = p.url;
         if (p.aliases?.length) info.aliases = p.aliases.map((a) => clean(a, 60).toLowerCase()).filter(Boolean);
         info.loaded = loaded.get(info.id) ?? false;
+        if (info.loaded && info.id !== page && config.isAhead?.(info.id)) info.ahead = true;
         return info;
       }),
       passages: unique,
@@ -730,7 +815,8 @@ export function createDomAdapter(config: DomAdapterConfig): DomAdapter {
     if (lang) snap.lang = lang;
     if (inView.length) snap.inView = inView;
     if (selection) snap.selection = selection;
-    if (point) snap.point = point;
+    if (points.length) snap.point = points.pop();
+    if (points.length) snap.also = points;
     return snap;
   }
 
@@ -788,16 +874,21 @@ export function createDomAdapter(config: DomAdapterConfig): DomAdapter {
     return null;
   }
 
-  async function highlight(passageId: string, range: TextRange, note?: string): Promise<Box | void> {
+  async function highlight(passageId: string, range: TextRange, note?: string, still = false): Promise<Box | void> {
     const r = locate(passageId, range);
     if (!r) return undefined;
-    return marks.highlight(r, note) ?? boxOf(r);
+    return marks.highlight(r, note, still) ?? boxOf(r);
   }
 
   async function ink(passageId: string, range: TextRange, shape: 'circle' | 'underline'): Promise<Box | void> {
     const r = locate(passageId, range);
     if (!r) return undefined;
     return marks.ink(r, shape) ?? boxOf(r);
+  }
+
+  async function bring(text: string, ms: number): Promise<boolean> {
+    const list = longList(rootEl(), win, (el) => untouchable(el, offLimits()));
+    return !!list && (await findRow(list, text, win, null, writeValue, ms)).found;
   }
 
   function clearRings(): void {
@@ -993,6 +1084,7 @@ export function createDomAdapter(config: DomAdapterConfig): DomAdapter {
 
   async function go(pageId: string): Promise<void> {
     observe(current());
+    undone = [];
     await config.go(idKey(pageId));
     await settle(pageId);
     observe(current());
@@ -1007,9 +1099,20 @@ export function createDomAdapter(config: DomAdapterConfig): DomAdapter {
       await config.go(prev);
       await settle(prev);
       seen = current();
+      undone.push(here);
       return true;
     }
-    return false;
+    return config.browse?.('back') ?? false;
+  }
+
+  async function forward(): Promise<boolean> {
+    observe(current());
+    const next = undone.pop();
+    if (!next) return config.browse?.('forward') ?? false;
+    const rest = undone;
+    await go(next);
+    undone = rest;
+    return true;
   }
 
   function scroller(): Element {
@@ -1100,6 +1203,8 @@ export function createDomAdapter(config: DomAdapterConfig): DomAdapter {
 
   const adapter: DomAdapter = {
     marks,
+    here: current,
+    bring,
     snapshot,
     go,
     highlight,
@@ -1114,6 +1219,7 @@ export function createDomAdapter(config: DomAdapterConfig): DomAdapter {
     target,
     scroll,
     back,
+    forward,
     reveal,
     pointAt,
     pointStep,

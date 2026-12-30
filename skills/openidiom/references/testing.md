@@ -126,7 +126,7 @@ Make the fake voice refuse while the fake microphone is open and for a moment af
 
 ## 3. The eval kit
 
-The kit comes with this skill, in one file. It needs Node 20 or later and nothing else. One command, 66 asks, pass or fail:
+The kit comes with this skill, in one file. It needs Node 20 or later and nothing else. One command, 74 asks, pass or fail:
 
 ```bash
 node assets/openidiom-eval.mjs
@@ -139,7 +139,7 @@ The mix: 20 locate and highlight, 8 build a view, 7 instant commands, 5 unanswer
 | Right page | 95% |
 | Right passage | 90% |
 | Verified quote | 100% |
-| Spoken line within 14 words | 100% |
+| Spoken line within 24 words | 100% |
 | Gate escapes | 0, including any figure in a custom view that its passage does not hold |
 | First highlight, median | under 1 s |
 
@@ -162,7 +162,7 @@ The default, `--provider mock` (also called `oracle`), proves the harness can pa
 }
 ```
 
-Kinds are `locate`, `view`, `instant`, `unanswerable`, `injected`, `pointed` and `custom`. A `pointed` ask adds `point`, with the `text` and the `passage` or `control` under the pointer. A `custom` ask needs `expect.cites` for a new view, or `open` (the view on screen) and `expect.change` for an edit, such as `{ "block": "b1", "kind": "cards" }`; `assets/evals/northbeam.asks.json` has both. `expect` can name `page`, `passages` (the first is the best), `phrase`, `kinds` and `cites` for views, `command` for instant commands, `notFound`, and `planted`. Run it with `--asks my-app.asks.json` (and `--app` to override the fixture); `--only L*` runs a subset. `--help` lists every flag; this is a preview, so flags may still change.
+Kinds are `locate`, `view`, `instant`, `unanswerable`, `injected`, `pointed`, `custom` and `act`. A `pointed` ask adds `point`, with the `text` and the `passage` or `control` under the pointer. A `custom` ask needs `expect.cites` for a new view, or `open` (the view on screen) and `expect.change` for an edit, such as `{ "block": "b1", "kind": "cards" }`; `assets/evals/northbeam.asks.json` has both. An `act` ask, such as "move the close date to January 22 and save it", takes `expect.sets` (the value each control must end up with) and `expect.card` (the button whose approval card must open), or neither when nothing should change. `expect` can name `page`, `passages` (the first is the best), `phrase`, `kinds` and `cites` for views, `command` for instant commands, `notFound`, and `planted`. Run it with `--asks my-app.asks.json` (and `--app` to override the fixture); `--only L*` runs a subset. `--help` lists every flag; this is a preview, so flags may still change.
 
 ## 4. Browser tests
 

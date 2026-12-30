@@ -40,6 +40,15 @@ export declare function parseAmount(text: string): {
 export declare function figuresHold(text: string, cell: string): boolean;
 /** The one value that now stands where the cell was copied from, or null when that is not certain. */
 export declare function readLink(text: string, link: SlateLink): string | null;
+type Holds = (text: string, value: string) => boolean;
+/**
+ * What a cell may say, given the text it comes from, or null when a figure in it is not there. Two things are put right
+ * rather than thrown away: a year that was filled in goes ("Dec 16, 2026" where the page only says "December 16"), and
+ * clauses may each come from a different one of the texts.
+ */
+export declare function asWritten(cell: string, texts: string[], holds?: Holds): string | null;
+/** The start of a cell that did not hold: its first clause, and each one after it that the texts do have. Null when the first is not there. */
+export declare function heldClauses(cell: string, texts: string[], holds?: Holds): string | null;
 export interface SlateCheck {
     action: SlateAction;
     /** Rows left out because they named no passage the model was shown, or had nothing left. */
@@ -137,3 +146,4 @@ export declare function reviveNote(value: unknown): SlateNote | null;
 export declare function outlineSlate(slate: Slate, closed?: boolean): SlateOutline;
 /** A slate from storage, or null when it is not one. Anything may have written to that storage. */
 export declare function reviveSlate(value: unknown): Slate | null;
+export {};

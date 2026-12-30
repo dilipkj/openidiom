@@ -17,7 +17,7 @@ import type {
   TrailStore,
 } from '../types';
 import { createOpenIdiom } from '../runner';
-import { canRead, filterSnapshot, hostAllowed } from '../policy';
+import { canRead, controlVerdict, filterSnapshot, hostAllowed } from '../policy';
 import type { VoiceSource } from '../providers/speech';
 import { createActivityLink } from './activity';
 import type { ActivityConfig } from './activity';
@@ -25,7 +25,8 @@ import { createTrail, localStorageStore, memoryStore } from '../trail';
 import { clip, globMatch } from '../text';
 import { MAX_CONTROLS } from '../planner';
 import { OpenIdiomBar } from './bar';
-import type { ColorScheme, OpenIdiomBarFeatures } from './bar';
+import type { ColorScheme, OpenIdiomBarAbout, OpenIdiomBarFeatures } from './bar';
+import { MAX_POINTS } from '../types';
 import { discoverControls } from './discover';
 import { OrbFlight } from './orb';
 import { SANS, SERIF } from './sans';
@@ -38,6 +39,8 @@ import type { InkId, MarkStyle } from './marks';
 import { createReplay } from './replay';
 import { createDomAdapter } from './adapter';
 import type { DomAdapter, DomAdapterConfig, DomControl, DomPage } from './adapter';
+import type { SharedData, SharedResult } from '../handoff';
+import { createShelf } from './given';
 import { createDesk, SLATE_CHIPS } from './slates';
 import type { SlateDesk, SlatesConfig } from './slates';
 
@@ -119,6 +122,8 @@ export interface OpenIdiomConfig {
   current(): string;
   go(pageId: string): void | Promise<void>;
   read?: DomAdapterConfig['read'];
+  /** For a `read` that hands over copies fetched ahead of time: true for such a page, so an answer from it is checked once it is open. */
+  isAhead?: DomAdapterConfig['isAhead'];
   controls?: DomControl[] | (() => DomControl[]);
   policy?: PolicyInput;
   /** A provider, or a function that picks one per ask. Null means the offline keyword matcher. */
@@ -168,6 +173,8 @@ export interface OpenIdiomConfig {
   /** Where the trail is kept. Default: this browser's localStorage, or memory when that is not available. */
   trail?: TrailStore;
   actor?: string;
+  /** The date and time the assistant goes by. Default: the browser's. */
+  now?: () => Date;
   role?: string;
   position?: 'center' | 'right';
   /** What the assistant is called: in the prompt, the bar, its own lines and the trail's reasons. Default "Open Idiom". */
@@ -177,6 +184,8 @@ export interface OpenIdiomConfig {
   /** Draws a saved view. Left out, a small built-in panel shows it. */
   showView?(view: SavedView): void | Promise<void>;
   back?: DomAdapterConfig['back'];
+  /** Goes back or forward in the browser's own history when Open Idiom opened no page here itself. */
+  browse?: DomAdapterConfig['browse'];
   scroller?: DomAdapterConfig['scroller'];
   /** The bar's host element. Default: a new element at the end of the body. */
   mount?: HTMLElement;
@@ -216,6 +225,14 @@ function unlistedControl(c: DomControl): DomControl {
 export interface OpenIdiomHandle extends OpenIdiom {
   readonly bar: OpenIdiomBar;
   readonly adapter: DomAdapter;
+  /**
+   * Rows the app's own agent or tool brought back. They are marked in the app's own list at once, with no model in
+   * between, and can be asked about like a page of the app: the policy, the quote check and the masks all hold.
+   * Only the app's code can call this.
+   */
+  give(data: SharedData): Promise<SharedResult>;
+  /** Forgets rows that were given: those of one source, or all. */
+  forget(source?: string): void;
   /** Null unless `customViews` is on. */
   readonly customViews: SlateDesk | null;
   /** The earlier name of `customViews`. */
@@ -424,6 +441,8 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
     current: config.current,
     go: config.go,
     read: config.read,
+    isAhead: config.isAhead,
+    browse: config.browse,
     controls: config.unlisted === 'off' ? config.controls : withUnlisted,
     root: config.root,
     scroller: config.scroller,
@@ -438,6 +457,18 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
     }).snapshot.controls.length > 0,
   });
 
+  const shelf = createShelf({
+    doc,
+    win,
+    adapter: page,
+    policy: () => engine.policy,
+    asking: () => !!runner?.pending,
+    mayLook: () => {
+      const id = here();
+      return canRead(engine.policy, pageOf(id) ?? { id }) && controlVerdict(engine.policy, { id: 'find_in_list', page: id, kind: 'field', label: '', risk: 'runs', intent: 'find' }).verdict !== 'block';
+    },
+    log: (data) => void trail.append('', 'read', data),
+  });
   const customViews = config.customViews ?? config.slates;
   const desk = customViews
     ? createDesk({
@@ -446,7 +477,7 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
         key,
         config: customViews === true ? {} : customViews,
         root: config.root,
-        adapter: page,
+        shelf,
         current: here,
         policy: () => engine.policy,
         storage: saved,
@@ -458,7 +489,7 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
         compose: () => bar.askForView(),
       })
     : null;
-  const adapter = desk?.adapter ?? page;
+  const adapter = desk?.adapter ?? shelf.adapter;
 
   const trail = createTrail({ store: config.trail ?? trailStore(win, `${key}:trail`) });
   const engine = createOpenIdiom({
@@ -467,6 +498,7 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
     policy: config.policy,
     role: config.role,
     actor: config.actor,
+    now: config.now,
     trail,
     name: config.name,
     lines: config.lines,
@@ -475,7 +507,7 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
   });
   runner = engine;
   void trail.prune(engine.policy.trail.keep_days).catch(() => 0);
-  const activity = config.activity?.url !== undefined ? createActivityLink(win, config.activity) : null;
+  const activity = config.activity?.url !== undefined ? createActivityLink(win, config.activity, () => bar.setSeen(null)) : null;
 
   const features: OpenIdiomBarFeatures = { ...config.features, marks: pickMarks, point: config.features?.point !== false };
   if (!listener.supported) {
@@ -551,7 +583,7 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
     },
     mark: async (m) => {
       const box = m.ink ? await adapter.ink(m.chunk, m.range, m.ink) : await adapter.highlight(m.chunk, m.range, m.note);
-      if (box?.w) void flight.fly(bar.orbBox(), box);
+      if (box && box.w) void flight.fly(bar.orbBox(), box);
     },
     clear: async () => void (await adapter.clearMarks?.('all')),
     show: (r) => bar.setReplay(r),
@@ -573,7 +605,7 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
     recent = [];
   }
   bar.setHistory(recent);
-  bar.setSeen(activity !== null);
+  bar.setSeen(!activity ? null : config.activity?.words === false ? 'counts' : 'words');
 
   function remember(r: AskResult): void {
     if (r.instant || !r.ask) return;
@@ -691,13 +723,16 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
     stops: themeStops(theme),
     at: (x, y) => adapter.pointAt(x, y),
     step: (from, by) => adapter.pointStep(from, by),
-    onPick: (t) => {
+    within: () => desk?.sheet ?? null,
+    onPick: (t, more) => {
       pointer.hold(t);
-      means(t);
-      bar.setPointing(false);
-      bar.setAbout({ text: t.text, kind: t.control ? 'control' : /\p{N}/u.test(t.text) && t.text.length < 24 ? 'figure' : 'words' });
+      if (more && pointer.all.length < MAX_POINTS) { pointer.pick(true); return; }
+      picked();
     },
     onCancel: () => {
+      // One more was called off. What was shown before it stays.
+      const before = pointer.all.filter((t) => t !== pointer.now).at(-1);
+      if (before) { pointer.hold(before); picked(); return; }
       unpoint();
       bar.setPointing(false);
       bar.open(true);
@@ -705,7 +740,20 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
     onKey: (t) => bar.setPointing(true, t.text),
   });
 
-  function means(t: PointTarget | null, loose = false): void {
+  const kindOf = (t: PointTarget): OpenIdiomBarAbout['kind'] => {
+    if (t.view) return t.view.column && !t.view.passage ? 'column' : t.view.passage ? 'row' : 'block';
+    return t.control ? 'control' : /\p{N}/u.test(t.text) && t.text.length < 24 ? 'figure' : 'words';
+  };
+
+  /** Everything with a ring round it goes with the next ask, and sits in the pill until then. */
+  function picked(): void {
+    const all = pointer.all;
+    means(all);
+    bar.setPointing(false);
+    bar.setAbout(all.length > 1 ? { text: '', kind: 'several', all: all.map((t) => t.text) } : { text: all[0]!.text, kind: kindOf(all[0]!) });
+  }
+
+  function means(t: PointTarget[] | null, loose = false): void {
     win.clearTimeout(tRing);
     pointedIn = '';
     adapter.point(t, loose);
@@ -718,16 +766,28 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
 
   /** The ring goes round what is under the pointer while the talk key is down, so "this" can be said out loud. */
   function followVoice(down: boolean): void {
-    if (config.features?.point === false || desk?.open) return;
+    if (config.features?.point === false) return;
     // Something already picked is what the person means, whatever the pointer rests on now.
     if (down) {
       if (pointer.active) bar.setPointing(false);
       if (pointer.active || !pointer.held) { unpoint(); pointer.follow(); }
     } else if (pointer.following) {
       const t = pointer.hold();
-      means(t, true);
+      means(pointer.all, true);
       if (t) tRing = win.setTimeout(unpoint, UNASKED_MS);
     }
+  }
+
+  /** A view that opened, closed or was drawn again takes what was pointed at with it. */
+  let viewOpen = '';
+  function viewChanged(): void {
+    const open = desk?.open?.id ?? '';
+    const gone = pointer.all.some((t) => t.el && !t.el.isConnected);
+    if (open === viewOpen && !gone) return;
+    viewOpen = open;
+    // The ask that changed the view may still be running, and it has what it needs.
+    if (pointer.active) bar.setPointing(false);
+    if (pointer.all.length) { unpoint(); bar.setAbout(null); }
   }
 
   /* ---- the page the person is on ---- */
@@ -791,7 +851,7 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
   /** The ask the replay is being recorded from. */
   let replaying = '';
   const offs: (() => void)[] = [
-    ...(desk ? [desk.on(() => { bar.setChips(chipsFor(here())); showViews(); bar.canPoint(!desk.open); })] : []),
+    ...(desk ? [desk.on(() => { bar.setChips(chipsFor(here())); showViews(); viewChanged(); })] : []),
     engine.on('action', (a) => {
       if (a.ask !== replaying) {
         replaying = a.ask;
@@ -868,9 +928,10 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
     bar.on('point', (on) => {
       if (!on) { unpoint(); return; }
       hush();
-      unpoint();
+      if (on !== 'more') unpoint();
+      win.clearTimeout(tRing);
       bar.setPointing(true);
-      pointer.pick();
+      pointer.pick(on === 'more');
     }),
     bar.on('mic', (down) => {
       const cutIn = speaker.speaking;
@@ -1037,6 +1098,7 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
     panel?.destroy();
     desk?.destroy();
     adapter.destroy();
+    shelf.destroy();
     marks.destroy();
   }
 
@@ -1088,6 +1150,8 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
     },
     bar,
     adapter,
+    give: (data) => shelf.give(data),
+    forget: (source) => shelf.forget(source),
     customViews: desk,
     slates: desk,
     setColorScheme: (scheme: ColorScheme) => bar.setColorScheme(scheme),

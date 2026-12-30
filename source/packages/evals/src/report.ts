@@ -4,7 +4,7 @@ const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' 
 
 const PAGE = new Set(['page']);
 const PASSAGE = new Set(['passage', 'cites', 'nothing']);
-const OTHER = new Set(['command', 'kind', 'not found', 'language', 'planted', 'ran']);
+const OTHER = new Set(['command', 'kind', 'not found', 'language', 'planted', 'ran', 'act']);
 
 function cell(checks: Check[], names: Set<string>): string {
   const mine = checks.filter((c) => names.has(c.name));

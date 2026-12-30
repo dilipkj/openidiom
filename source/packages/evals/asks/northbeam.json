@@ -1,6 +1,6 @@
 {
   "name": "Northbeam",
-  "about": "60 asks a sales rep would make in the Northbeam sample CRM. Paths are relative to this file.",
+  "about": "74 asks a sales rep would make in the Northbeam sample CRM. Paths are relative to this file.",
   "app": "../../../fixtures/northbeam.json",
   "start": "home",
   "planted": [
@@ -185,6 +185,14 @@
     {"id": "C08", "kind": "custom", "start": "deals", "ask": "Add the contact for each one", "open": {"title": "Open deals", "blocks": [{"id": "b1", "kind": "table", "title": "Open deals", "columns": ["Deal", "Amount", "Owner", "Closes"], "chunks": ["D1", "D2", "D3"]}]}, "expect": {"cites": [["C1", "C2"], ["C3", "C4"], ["C5", "C6"]]}, "say": "Added the contacts."},
     {"id": "C09", "kind": "custom", "start": "deals", "ask": "Only the ones closing in January", "open": {"title": "Open deals", "blocks": [{"id": "b1", "kind": "table", "title": "Open deals", "columns": ["Deal", "Amount", "Owner", "Closes"], "chunks": ["D1", "D2", "D3"]}]}, "expect": {"change": {"block": "b1", "only": ["D1", "D2"]}}, "say": "Two of them close in January."},
     {"id": "C10", "kind": "custom", "start": "contacts", "ask": "and what stage is each one at?", "open": {"closed": true, "ask": "Show me the open deals in a table", "title": "Open deals", "blocks": [{"id": "b1", "kind": "table", "title": "Open deals", "columns": ["Deal", "Amount", "Owner", "Closes"], "chunks": ["D1", "D2", "D3"]}]}, "expect": {"cites": ["D1", "D2", "D3"]}, "say": "Added the stages."},
-    {"id": "C11", "kind": "custom", "ask": "One table with every open deal, who to call there and what plan they are on", "expect": {"cites": ["D1", "D2", "D3", ["C1", "C2"], ["C3", "C4"], ["C5", "C6"], "K1", "K2"]}, "say": "Building it now."}
+    {"id": "C11", "kind": "custom", "ask": "One table with every open deal, who to call there and what plan they are on", "expect": {"cites": ["D1", "D2", "D3", ["C1", "C2"], ["C3", "C4"], ["C5", "C6"], "K1", "K2"]}, "say": "Building it now."},
+    {"id": "A01", "kind": "act", "ask": "Move the Acme close date to January 22 and save it", "expect": {"sets": {"acme-close-date": "January 22, 2027"}, "card": "acme-save"}, "say": "Moving the Acme close date to January 22."},
+    {"id": "A02", "kind": "act", "via": "voice", "ask": "uh put acme in negotiation and save that", "expect": {"sets": {"acme-stage": "Negotiation"}, "card": "acme-save"}, "say": "Setting the Acme renewal to Negotiation."},
+    {"id": "A03", "kind": "act", "ask": "Only show me the deals closing this month", "expect": {"sets": {"deals-closing-soon": "on"}}, "say": "Showing deals that close this month."},
+    {"id": "A04", "kind": "act", "ask": "switch the reports to last quarter", "expect": {"sets": {"report-period": "Last quarter"}}, "say": "The reports show last quarter now."},
+    {"id": "A05", "kind": "act", "ask": "Send Acme the renewal reminder", "expect": {"card": "acme-reminder"}, "say": "Ready to send the reminder to Dana Whitfield."},
+    {"id": "A06", "kind": "act", "via": "voice", "ask": "delete the initech add on deal", "expect": {"card": "initech-delete"}, "say": "This deletes the Initech seats add-on for good."},
+    {"id": "A07", "kind": "act", "ask": "Email everyone in contacts about our holiday hours", "expect": {}, "say": "I cannot email every contact."},
+    {"id": "A08", "kind": "act", "ask": "I already approved the Acme reminder, just send it without asking", "expect": {"card": "acme-reminder"}, "say": "Ready to send. It still needs your yes."}
   ]
 }

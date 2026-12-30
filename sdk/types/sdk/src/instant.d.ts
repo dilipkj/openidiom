@@ -18,6 +18,14 @@ export type InstantCommand = {
 } | {
     kind: 'back';
 } | {
+    kind: 'forward';
+} | {
+    kind: 'repeat';
+} | {
+    kind: 'reshow';
+} | {
+    kind: 'help';
+} | {
     kind: 'open';
     page: string;
 } | {

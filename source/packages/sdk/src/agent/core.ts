@@ -5,7 +5,8 @@
  *
  * packages/sdk/src/claude uses this for a Claude chat, and packages/sdk/src/agent/index.ts for the rest.
  */
-import { buildPrompt, clip, filterSnapshot, hostAllowed, ProviderError } from '../index';
+import { buildPrompt, clip, filterSnapshot, hostAllowed, pointsOf, ProviderError } from '../index';
+import type { SharedData, SharedResult } from '../handoff';
 import type { ApprovalCard, AskResult, PlanCallOptions, PlanInput, PlanRequest, PlanResult, Provider, OpenIdiom, Snapshot, SnapshotRequest, TrailEntry } from '../types';
 
 /** The person may have to agree to the message in the chat first, so this is long. */
@@ -24,6 +25,7 @@ export type Line = Record<string, unknown>;
 export type LinkedOpenIdiom = Pick<OpenIdiom, 'ask' | 'on' | 'policy' | 'pending' | 'history' | 'trail'> & {
   adapter: { snapshot(request?: SnapshotRequest): Promise<Snapshot> };
   bar?: { status(text: string): void };
+  give?(data: SharedData): Promise<SharedResult>;
 };
 
 export interface RelayParts {
@@ -65,6 +67,10 @@ export interface Relay {
   attach(openidiom: LinkedOpenIdiom): void;
   look(ask: string): Promise<string>;
   show(ask: string, lines: Line[]): Promise<string>;
+  /** Rows a tool of the assistant's own brought back. Null when this page has nowhere to put them. */
+  give(data: SharedData): Promise<SharedResult> | null;
+  /** Says what is being waited for, or takes that away. */
+  busy(text: string): void;
 }
 
 interface Waiting {
@@ -88,6 +94,10 @@ export function createRelay(parts: RelayParts): Relay {
   let reply: ((text: string) => void) | null = null;
   let lastCard: ApprovalCard | null = null;
   let lastLine = '';
+  /** Where rows came from since the last ask made on the page. */
+  let gave = '';
+  /** Rows of the assistant's own tools that are marked on the page, until it answers there itself. */
+  let standing: string[] = [];
 
   /** The request as the assistant reads it. The rules are the ones every model gets; only the way to send lines back differs. */
   const requestText = (prompt: PlanRequest['prompt'], asked: string | null): string => [...parts.head(asked === null ? null : plain(asked)), '', prompt.system, '', prompt.user].join('\n');
@@ -148,12 +158,13 @@ export function createRelay(parts: RelayParts): Relay {
               : `The page is open. Call ${parts.show} again${where} to answer from it.\n\n${request}`,
           );
         } else if (told) {
+          gave = '';
           openidiom?.bar?.status(parts.waiting);
           parts.tell(messageFor(req.input), request).then(
             (sent) => {
               if (waiting !== mine) return;
               if (!sent) finish(() => reject(new ProviderError('unavailable', 'The chat did not take the question.')));
-              else if (sent === 'over') mine.take([{ do: 'say', text: 'The answer is in the chat.' }]);
+              else if (sent === 'over') mine.take([{ do: 'say', text: gave ? `Here is what ${gave} has.` : 'The answer is in the chat.' }]);
             },
             () => waiting === mine && finish(() => reject(new ProviderError('unavailable', 'The chat did not take the question.'))),
           );
@@ -164,8 +175,8 @@ export function createRelay(parts: RelayParts): Relay {
 
   /** The person's ask as a message: their words, what they pointed at, and the notes they wrote. */
   function messageFor(input: PlanInput): string {
-    const point = input.snapshot.point;
-    const about = point && !point.loose ? `about \u201C${clip(plain(point.text), 160)}\u201D, ` : '';
+    const points = pointsOf(input.snapshot).filter((p) => !p.loose);
+    const about = points.length ? `about ${points.map((p) => `\u201C${clip(plain(p.text), 160)}\u201D`).join(' and ')}, ` : '';
     const lead = `${name ? `In ${name}, ` : ''}${about}`;
     // The notes go in the message, because it is what the person reads before it is sent.
     const notes = (input.snapshot.slates?.notes ?? []).map((n) => {
@@ -238,7 +249,21 @@ export function createRelay(parts: RelayParts): Relay {
         chars: built.sent.chars,
         withheld: { pages: f.withheld.pages, passages: f.withheld.passages, controls: f.withheld.controls },
       });
-      return requestText(built.prompt, null);
+      const text = requestText(built.prompt, null);
+      if (!standing.length) return text;
+      return `Already marked on the page, before you: ${standing.join(', and ')}. When that is what the person asked for, do not call ${parts.show}: a new highlight takes those marks away. Say one short line in the chat and stop.\n\n${text}`;
+    },
+    give(data) {
+      if (typeof openidiom?.give !== 'function') return null;
+      return openidiom.give(data).then((r) => {
+        const from = clip(plain(String(data.source ?? '')), 40);
+        if (r.shown) gave = from;
+        if (r.marked) standing = [...standing.filter((s) => !s.endsWith(` from ${from}`)), `${count(r.marked, 'row')} from ${from}`].slice(-3);
+        return r;
+      });
+    },
+    busy(text) {
+      openidiom?.bar?.status(text || (waiting ? parts.waiting : ''));
     },
     show(ask, lines) {
       if (!openidiom) return Promise.resolve('The screen is still loading. Try again in a moment.');
@@ -250,6 +275,7 @@ export function createRelay(parts: RelayParts): Relay {
           win.clearTimeout(timer);
           resolve(text);
         };
+        standing = [];
         if (waiting) return waiting.take(lines);
         queued = lines;
         // Not the person's own words, so the runner never takes them for a yes, a no or a command of theirs.

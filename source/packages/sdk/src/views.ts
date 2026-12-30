@@ -1,6 +1,6 @@
 import type { Passage, SavedView, Snapshot, ViewKind } from './types';
 import { VIEW_KINDS } from './types';
-import { figuresHold, parseAmount } from './slates';
+import { asWritten, figuresHold, heldClauses, parseAmount } from './slates';
 import { clip, passageKey } from './text';
 
 const MAX_ROWS = 40;
@@ -48,8 +48,7 @@ function barValue(value: unknown): number | null {
 }
 
 /** The figures in the value are in the passage, as written or as the same amount: 48000 for $48,000. */
-function holds(source: Passage, value: string): boolean {
-  const passage = String(source.text ?? '');
+function holds(passage: string, value: string): boolean {
   if (figuresHold(passage, value)) return true;
   const amount = parseAmount(value)?.value;
   return amount !== undefined && (passage.match(/[$\u20ac\u00a3\u00a5\u20b9]? ?\d[\d,]*(?:\.\d+)?(?: ?[KMB](?![A-Za-z]))?/g) ?? []).some((m) => parseAmount(m.trim())?.value === amount);
@@ -57,7 +56,8 @@ function holds(source: Passage, value: string): boolean {
 
 /**
  * Turns a view line into a view the app can keep: seven kinds, text only. It keeps to the rule of custom views:
- * a row or item that names no passage the snapshot holds is left out, and so is a figure that is not in its passage.
+ * a row or item that names no passage the snapshot holds is left out, and so is a figure that is not in its passage,
+ * with the clause it stands in. A year that was only filled in goes, and the day stays.
  * `dropped` counts both, and `leftOut` on the view counts the rows and items.
  * Caps: 40 rows or items, 8 columns, 200 characters a cell. Null when nothing is left to show.
  */
@@ -73,6 +73,12 @@ export function normalizeView(action: unknown, snapshot: Snapshot): { view: Omit
   }
   let dropped = 0;
   let leftOut = 0;
+  /** What the passage lets a value say, and whether part of it had to go. */
+  const keep = (source: Passage, value: string): [string, boolean] => {
+    const passage = String(source.text ?? '');
+    const kept = asWritten(value, [passage], holds);
+    return kept !== null ? [kept, false] : [heldClauses(value, [passage], holds) ?? '', true];
+  };
   const lose = (): void => {
     dropped++;
     leftOut++;
@@ -102,8 +108,9 @@ export function normalizeView(action: unknown, snapshot: Snapshot): { view: Omit
         lose();
         continue;
       }
-      const held = cells.map((c) => (holds(source, c) ? c : ''));
-      dropped += held.filter((c, i) => c !== cells[i]).length;
+      const checked = cells.map((c) => keep(source, c));
+      const held = checked.map(([c]) => c);
+      dropped += checked.filter(([, cut]) => cut).length;
       if (held.some(Boolean)) rows.push({ cells: held, chunk: source.id });
       else leftOut++;
     }
@@ -121,12 +128,14 @@ export function normalizeView(action: unknown, snapshot: Snapshot): { view: Omit
     const source = known.get(passageKey(own(it, 'chunk')));
     const item: Item = {};
     let lost = 0;
-    /** The text of a field, or nothing when it has a figure that the passage does not. */
+    /** The text of a field, less what has a figure that the passage does not. */
     const fit = (...keys: string[]): string => {
       const value = text(it, ...keys);
-      if (!source || holds(source, value.replace(ORDINAL, ''))) return value;
-      lost++;
-      return '';
+      if (!source) return value;
+      const step = ORDINAL.exec(value)?.[0] ?? '';
+      const [kept, cut] = keep(source, value.slice(step.length));
+      if (cut) lost++;
+      return kept && step + kept;
     };
     const put = (key: string, value: string) => {
       if (value !== '') item[key] = value;
@@ -153,7 +162,8 @@ export function normalizeView(action: unknown, snapshot: Snapshot): { view: Omit
       const display = fit('display') || (value === null ? '' : fit('value') || clip(own(it, 'value'), MAX_CELL) || String(value));
       put('label', fit('label', 'title'));
       // A length the passage does not give comes from the figure beside it, which it does.
-      if (value !== null && source && !holds(source, String(value))) value = holds(source, display) ? parseAmount(display)?.value ?? null : null;
+      const passage = String(source?.text ?? '');
+      if (value !== null && source && !holds(passage, String(value))) value = holds(passage, display) ? parseAmount(display)?.value ?? null : null;
       if (value === null && barValue(own(it, 'value')) !== null) lost++;
       if (value !== null) {
         item.value = value;

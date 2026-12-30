@@ -8,6 +8,7 @@
 import type { Policy, Slate, SlateKind, SlateNote } from '../types.js';
 import type { SlateBlockView, SlateRefresh, SlateViewRow } from '../slates.js';
 import type { DomAdapter, ElementLookup } from './adapter.js';
+import type { Shelf } from './given.js';
 import type { SlateLook } from './look.js';
 import type { ShareConfig, SharedLink } from './share.js';
 import type { ThemeStops } from './tokens.js';
@@ -76,7 +77,8 @@ export interface DeskParts {
     key: string;
     config: SlatesConfig;
     root?: ElementLookup;
-    adapter: DomAdapter;
+    /** The page, with the rows the app's own tools brought back. */
+    shelf: Shelf;
     /** Id of the app's page, as it says itself. */
     current(): string;
     policy(): Policy;
@@ -111,6 +113,8 @@ export interface Desk extends SlateDesk {
     redress(): void;
     /** Said out loud while a note is being written: it goes in the note. */
     dictate(text: string): boolean;
+    /** The open view, for a pointer that works on it as on the page. */
+    readonly sheet: Element | null;
     destroy(): void;
 }
 export declare const SLATE_CHIPS: {

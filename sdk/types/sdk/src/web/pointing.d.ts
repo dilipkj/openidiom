@@ -1,8 +1,3 @@
-/**
- * Pointing: the person shows Open Idiom what they mean by "this". Works out what is under the pointer (a figure,
- * a line, a cell, a card, a control), draws a ring of dots round it, the orb's own dots, and hands it over.
- * The ring only follows. It never sits between the person and the page.
- */
 import type { ThemeStops } from './tokens.js';
 /** What the person means: some text on the page, or one of the app's controls. */
 export interface PointTarget {
@@ -12,8 +7,18 @@ export interface PointTarget {
     range?: Range;
     /** What the ring goes round when there is no range. */
     el?: Element;
+    /** Its edge on screen, when no one element has it: a column of a table. */
+    box?(): DOMRect | null;
     control?: string;
+    /** Where it is in the open custom view. */
+    view?: {
+        block: string;
+        column?: string;
+        passage?: string;
+    };
 }
+/** The same words or the same box, read from the page twice. */
+export declare function sameTarget(a: PointTarget | null, b: PointTarget | null): boolean;
 export interface TargetOptions {
     /** Where the page is read. Nothing outside it can be pointed at, except a control. */
     root: Element;
@@ -38,8 +43,8 @@ export interface PointerOptions {
     at(x: number, y: number): PointTarget | null;
     /** The next thing to point at with the arrow keys. */
     step(from: PointTarget | null, by: 1 | -1): PointTarget | null;
-    /** The person clicked, tapped or pressed Enter on something. */
-    onPick(target: PointTarget): void;
+    /** The person clicked, tapped or pressed Enter on something. more: with Shift, so there is another to come. */
+    onPick(target: PointTarget, more: boolean): void;
     onCancel(): void;
     /** A part of Open Idiom's own page that can be pointed at like the app's. Its buttons still work. */
     within?(): Element | null;
@@ -50,9 +55,13 @@ export declare class Pointer {
     private readonly o;
     private mode;
     private target;
+    /** What was pointed at before `target`, each with a ring of its own. */
+    private kept;
+    private since;
     private host;
     private g;
     private ring;
+    private others;
     private grad;
     private cursor;
     private readonly s;
@@ -68,8 +77,10 @@ export declare class Pointer {
     /** Something was picked, and the ring sits round it. */
     get held(): boolean;
     get now(): PointTarget | null;
-    /** Click what you mean. The page gets none of it until something is picked. */
-    pick(): void;
+    /** Everything there is a ring round, in the order it was pointed at. */
+    get all(): PointTarget[];
+    /** Click what you mean. The page gets none of it until something is picked. add: along with what is held already. */
+    pick(add?: boolean): void;
     /** While the person talks: whatever the pointer is on. */
     follow(): void;
     /** Stops following and keeps the ring where it is. Null when it is round nothing. */
@@ -91,6 +102,8 @@ export declare class Pointer {
     private aim;
     private boxOf;
     private wake;
+    /** The rings of what is already picked sit still round it. */
+    private drawKept;
     /** Runs while there is a ring, because the page under it can scroll or move at any time. */
     private frame;
 }

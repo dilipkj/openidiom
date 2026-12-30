@@ -1,3 +1,4 @@
+import type { SharedData, SharedResult } from '../handoff.js';
 import type { Provider, OpenIdiom, Snapshot, SnapshotRequest } from '../types.js';
 export type Line = Record<string, unknown>;
 /** The part of the Open Idiom handle an assistant needs. */
@@ -8,6 +9,7 @@ export type LinkedOpenIdiom = Pick<OpenIdiom, 'ask' | 'on' | 'policy' | 'pending
     bar?: {
         status(text: string): void;
     };
+    give?(data: SharedData): Promise<SharedResult>;
 };
 export interface RelayParts {
     win: Window;
@@ -47,6 +49,10 @@ export interface Relay {
     attach(openidiom: LinkedOpenIdiom): void;
     look(ask: string): Promise<string>;
     show(ask: string, lines: Line[]): Promise<string>;
+    /** Rows a tool of the assistant's own brought back. Null when this page has nowhere to put them. */
+    give(data: SharedData): Promise<SharedResult> | null;
+    /** Says what is being waited for, or takes that away. */
+    busy(text: string): void;
 }
 /** Some chats refuse a message with invisible characters or long runs of space in it. */
 export declare const plain: (text: string) => string;

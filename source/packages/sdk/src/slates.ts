@@ -243,14 +243,54 @@ function dayAsWritten(text: string, cell: string): string | null {
   return at && !/^,? \d{4}(?!\d)/.test(text.slice(at.end)) ? text.slice(at.start, at.end) : null;
 }
 
-/** The cell as it may be shown, or null when none of the passages has its figures. */
-function checkCell(cell: string, sources: Passage[]): string | null {
-  if (!cell || sources.some((p) => figuresHold(p.text, cell))) return cell;
-  for (const p of sources) {
-    const text = dayAsWritten(p.text, cell);
-    if (text) return text;
+type Holds = (text: string, value: string) => boolean;
+const YEAR = '\\b(?:19|20)\\d{2}\\b';
+
+/** The clauses of a cell, with what stood between them: "Closes January 15; 5% off before" is two. */
+const clauses = (cell: string): string[] => cell.split(/([;.]\s+|\s+(?=\()|\s+[-\u2013\u2014]\s+)/);
+
+/**
+ * What a cell may say, given the text it comes from, or null when a figure in it is not there. Two things are put right
+ * rather than thrown away: a year that was filled in goes ("Dec 16, 2026" where the page only says "December 16"), and
+ * clauses may each come from a different one of the texts.
+ */
+export function asWritten(cell: string, texts: string[], holds: Holds = figuresHold): string | null {
+  if (!cell || texts.some((t) => holds(t, cell))) return cell;
+  const one = (part: string): string | null => {
+    if (texts.some((t) => holds(t, part))) return part;
+    for (const t of texts) {
+      const day = dayAsWritten(t, part);
+      if (day) return day;
+      // A text with a year of its own may mean another one, and that is not for us to settle.
+      if (new RegExp(YEAR).test(t)) continue;
+      const bare = part.replace(new RegExp(`\\b(${MONTH}(?: \\d{1,2}(?:st|nd|rd|th)?)?),? ${YEAR}`, 'gi'), '$1');
+      if (bare !== part && holds(t, bare)) return bare;
+    }
+    return null;
+  };
+  const kept = clauses(cell).map((part, i) => (i % 2 ? part : one(part)));
+  return kept.includes(null) ? null : kept.join('');
+}
+
+/** The start of a cell that did not hold: its first clause, and each one after it that the texts do have. Null when the first is not there. */
+export function heldClauses(cell: string, texts: string[], holds: Holds = figuresHold): string | null {
+  const parts = clauses(cell);
+  let out: string | null = null;
+  for (let i = 0; i < parts.length; i += 2) {
+    const part = parts[i] ? asWritten(parts[i]!, texts, holds) : null;
+    if (part !== null) out = out === null ? part : out + parts[i - 1] + part;
+    else if (out === null) return null;
   }
-  return null;
+  return out;
+}
+
+/** The cell as it may be shown, empty when none of the passages has its figures. What had to go is counted. */
+function checkCell(cell: string, sources: Passage[], loss: Loss): string {
+  const texts = sources.map((p) => p.text);
+  const kept = asWritten(cell, texts);
+  if (kept !== null) return kept;
+  loss.figures++;
+  return heldClauses(cell, texts) ?? '';
 }
 
 /**
@@ -276,11 +316,7 @@ function checkRows(rawRows: unknown, columns: string[], passages: Map<string, Pa
       continue;
     }
     const given = list(own(raw, 'cells'));
-    const cells = columns.map((name, i) => {
-      const cell = checkCell(word(given.length ? given[i] : own(raw, name), SLATE_CAPS.cell), sources);
-      if (cell === null) loss.figures++;
-      return cell ?? '';
-    });
+    const cells = columns.map((name, i) => checkCell(word(given.length ? given[i] : own(raw, name), SLATE_CAPS.cell), sources, loss));
     if (columns.length === 2 && cells[0] && !cells[1]) cells[1] = detailFrom(sources[0]!, cells[0]);
     if (cells.some(Boolean)) rows.push({ chunk: sources[0]!.id, cells, ...(sources.length > 1 ? { more: sources.slice(1).map((p) => p.id) } : {}) });
     else loss.rows++;
@@ -343,8 +379,7 @@ function checkColumn(raw: unknown, block: SlateOutline['blocks'][number], passag
       continue;
     }
     const named = sourcesOf(c, passages);
-    const text = checkCell(word(own(c, 'text'), SLATE_CAPS.cell), [...named, row]);
-    if (text === null) loss.figures++;
+    const text = checkCell(word(own(c, 'text'), SLATE_CAPS.cell), [...named, row], loss);
     if (!text) continue;
     const from = named.find((p) => figuresHold(p.text, text)) ?? row;
     cells.push({ row: row.id, chunk: from.id, text });

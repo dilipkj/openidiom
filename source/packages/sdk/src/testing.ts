@@ -2,6 +2,7 @@
  * Stand-ins for tests, evals and demos: an app held as data with no DOM, and a provider that streams
  * scripted lines. Both are environment-free, like the rest of the engine.
  */
+import { hasTimers } from './host';
 import type {
   Allowance,
   AppAdapter,
@@ -170,7 +171,7 @@ function upperFirst(s: string): string {
 }
 
 function wait(ms: number): Promise<void> {
-  return ms > 0 ? new Promise((resolve) => setTimeout(resolve, ms)) : Promise.resolve();
+  return ms > 0 && hasTimers() ? new Promise((resolve) => setTimeout(resolve, ms)) : Promise.resolve();
 }
 
 /** Prefixes from the fixture first, then one made from the page id that no other page uses. */
@@ -576,7 +577,7 @@ export interface ScriptedProvider extends Provider {
 }
 
 function pause(ms: number, signal?: AbortSignal): Promise<void> {
-  if (ms <= 0 || signal?.aborted) return Promise.resolve();
+  if (ms <= 0 || signal?.aborted || !hasTimers()) return Promise.resolve();
   return new Promise((resolve) => {
     const done = (): void => {
       clearTimeout(timer);

@@ -2,7 +2,7 @@
  * The adapter for an app that owns its pages. It reads the app as passages, operates the controls the
  * app declares, and marks verified quotes. It never decides anything: the runner and its gate do.
  */
-import type { AppAdapter, ApprovalInfo, ControlKind, PageInfo, Passage, Risk, RunOutcome, SavedView, SnapshotRequest } from '../types.js';
+import type { AppAdapter, ApprovalInfo, Box, ControlKind, PageInfo, Passage, Risk, RunOutcome, SavedView, SnapshotRequest, TextRange } from '../types.js';
 import type { PointTarget } from './pointing.js';
 import { Marks } from './marks.js';
 type Maybe<T> = T | Promise<T>;
@@ -51,6 +51,8 @@ export interface DomControl {
     describe?(): Maybe<Partial<ApprovalInfo>>;
     /** Does the thing. Only ever called after the person approved, for a control that asks. */
     run?(): Maybe<RunOutcome | void>;
+    /** Using it only changes what of the page can be read. The ask is put again after it. */
+    rereads?: boolean;
 }
 export interface DomAdapterConfig {
     /** One line describing the app, for the planner. */
@@ -71,6 +73,10 @@ export interface DomAdapterConfig {
     /** The element that scrolls, when it is not the document. */
     scroller?: ElementLookup;
     back?(): Maybe<boolean>;
+    /** True for a page whose passages `read` took from a copy, before it was opened. */
+    isAhead?(pageId: string): boolean;
+    /** The browser's own way back or forward, tried when no page was opened here yet. False when there is none. */
+    browse?(way: 'back' | 'forward'): boolean;
     showView?(view: SavedView): Maybe<void>;
     /** Shared with the rest of the layer. Made here when left out. */
     marks?: Marks;
@@ -85,14 +91,20 @@ export interface DomAdapterConfig {
 }
 export interface DomAdapter extends AppAdapter {
     readonly marks: Marks;
+    /** still: the page is not moved, because the person is scrolling it. */
+    highlight(passageId: string, range: TextRange, note?: string, still?: boolean): Promise<Box | void | false>;
+    /** The page on screen, as the app says it. */
+    here(): string;
+    /** Scrolls a list that draws only some of its rows until one with these words is there. False when there is no such list or row. */
+    bring(text: string, ms: number): Promise<boolean>;
     /** Brings a passage into view and flashes it, for a person's own click on a finding or a source. */
     reveal(passageId: string, page?: string): Promise<boolean>;
     /** What is at this place on the screen, for a person who points at it. Null over nothing, and over what may not be read. */
     pointAt(x: number, y: number): PointTarget | null;
     /** The passage after or before the one pointed at, for pointing with the keyboard. */
     pointStep(from: PointTarget | null, by: 1 | -1): PointTarget | null;
-    /** What the person means by "this" in the next ask. loose: the pointer only rested there. Null forgets it. */
-    point(target: PointTarget | null, loose?: boolean): void;
+    /** What the person means by "this" in the next ask, or by "these" when there are several. loose: the pointer only rested there. Null forgets it. */
+    point(target: PointTarget | PointTarget[] | null, loose?: boolean): void;
     /** True while run() is carrying out this control, so the app can tell its own clicks from Open Idiom's. */
     running(controlId: string): boolean;
     destroy(): void;

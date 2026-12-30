@@ -423,7 +423,7 @@ describe('the pill while Open Idiom works', () => {
     expect(await width()).toBeLessThanOrEqual(62);
   });
 
-  it('keeps the caption to two lines, rolling a long line on to the word being said', async () => {
+  it('keeps the caption to three lines, rolling a long line on to the word being said', async () => {
     const page = await open({ viewport: { width: 360, height: 640 } });
     const long = 'Here. $48,000, closing January 15, with legal returning the redlines this week and a call with the buyer on Friday.';
     const view = (): Promise<{ h: number; top: number; first: boolean; last: boolean }> => page.evaluate(() => {
@@ -435,17 +435,17 @@ describe('the pill while Open Idiom works', () => {
       return { h: Math.round(box.height), top: m.scrollTop, first: shown(words[0]!), last: shown(on[on.length - 1] ?? words[0]!) };
     });
     await page.evaluate((t) => { window.bar.setState('speaking'); window.line = window.bar.say(t); }, long);
-    expect(await view()).toEqual({ h: 42, top: 0, first: true, last: true });
+    expect(await view()).toEqual({ h: 63, top: 0, first: true, last: true });
     for (let i = 0; i < long.split(' ').length; i++) {
       await page.evaluate((k) => window.line.word(k), i);
       const v = await view();
-      expect(v.h).toBeLessThanOrEqual(42);
+      expect(v.h).toBeLessThanOrEqual(63);
       expect(v.last).toBe(true);
     }
     expect((await view()).first).toBe(false);
     // A line shown whole at once keeps its start in view.
     await page.evaluate((t) => { window.line = window.bar.say(t); window.line.done(); }, long);
-    expect(await view()).toEqual({ h: 42, top: 0, first: true, last: false });
+    expect(await view()).toEqual({ h: 63, top: 0, first: true, last: false });
   });
 });
 
@@ -896,7 +896,7 @@ describe('pointing', () => {
     expect(await visible(page, '.chip')).toBe(false);
     await page.evaluate(() => { window.bar.setPointing(false); window.bar.setAbout({ text: '$48,000', kind: 'figure' }); });
     expect(await text(page, '.about')).toBe('$48,000');
-    expect(await page.locator('#host .chip').allTextContents()).toEqual(['Where does this come from?', 'What does this include?']);
+    expect(await page.locator('#host .chip').allTextContents()).toEqual(['Where does this come from?', 'What does this include?', 'Point at one more']);
     expect(await focused(page)).toContain('box');
     await page.keyboard.type('Why so high?');
     await page.keyboard.press('Enter');

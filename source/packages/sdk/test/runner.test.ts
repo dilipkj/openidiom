@@ -6,7 +6,7 @@ import type { AppFixture, MemoryAdapterOptions, Script, ScriptedOptions } from '
 import { sha256Hex } from '../src/text';
 import { createTrail } from '../src/trail';
 import { ProviderError } from '../src/types';
-import type { Action, ApprovalCard, Decision, Finding, Policy, PolicyInput, SavedView, OpenIdiom, OpenIdiomEvents, OpenIdiomOptions } from '../src/types';
+import type { Action, ApprovalCard, Decision, Finding, Policy, PolicyInput, SavedView, Snapshot, OpenIdiom, OpenIdiomEvents, OpenIdiomOptions } from '../src/types';
 
 const app = northbeam as unknown as AppFixture & { policy: Partial<Policy> };
 const L = DEFAULT_LINES;
@@ -278,6 +278,35 @@ describe('runner: pointing', () => {
     expect(last2(ev.states)).toEqual(['cant', 'idle']);
   });
 
+  it('keeps what the person pointed at, so a one-word reply to its question still means that', async () => {
+    const { adapter, provider, openidiom } = setup({ adapter: { page: 'deals' }, script: (_req, call) => [{ do: 'say', text: ['To what date?', 'Moving it.', 'Yes.'][call] }] });
+    const read = adapter.snapshot.bind(adapter);
+    let point: { passage: string; text: string; loose?: boolean } | undefined = { passage: 'D1', text: 'Northwind expansion' };
+    adapter.snapshot = async (...args) => ({ ...(await read(...args)), ...(point ? { point } : {}) });
+    await openidiom.ask('Move this one');
+    point = { passage: 'D2', text: 'Acme Corp renewal', loose: true };
+    await openidiom.ask('January 22');
+    await openidiom.ask('Is that right?');
+    expect(openidiom.history.map((t) => t.about)).toEqual([['Northwind expansion'], undefined, ['Acme Corp renewal']]);
+    expect(openidiom.history.map((t) => t.on?.id)).toEqual(['deals', undefined, 'deals']);
+    expect(provider.requests[1].prompt.user).toContain('Person, pointing at "Northwind expansion": Move this one');
+  });
+
+  it('remembers what was pointed at with the page it is on, not the page that was open', async () => {
+    const { adapter, provider, openidiom } = setup({ adapter: { page: 'reports' }, script: [{ do: 'say', text: 'Both are up.' }] });
+    const read = adapter.snapshot.bind(adapter);
+    const row = { id: 'Z1', page: 'deals', text: 'Northwind expansion $86,500' };
+    let points: Pick<Snapshot, 'point' | 'also'> = { also: [{ passage: 'R1', text: 'Win rate is 31%' }], point: { passage: 'Z1', text: 'Northwind expansion' } };
+    adapter.snapshot = async (...args) => { const s = await read(...args); return { ...s, passages: [...s.passages, row], ...points }; };
+    await openidiom.ask('Compare these two');
+    expect(provider.requests[0].prompt.user).toContain('Win rate is 31%</pointed_at>');
+    // Two pages: an earlier ask is held against one page only, so the other thing is not told again.
+    expect(openidiom.history.at(-1)).toMatchObject({ about: ['Northwind expansion'], on: { id: 'deals' } });
+    points = { also: [{ passage: 'R1', text: 'Win rate is 31%' }], point: { passage: 'R2', text: 'The average sales cycle' } };
+    await openidiom.ask('And these two?');
+    expect(openidiom.history.at(-1)).toMatchObject({ about: ['Win rate is 31%', 'The average sales cycle'], on: { id: 'reports' } });
+  });
+
   it('keeps what was said and pointed at, and sends only the last five turns', async () => {
     const quotes = ['Win rate is 31%', 'The average sales cycle', 'Forecast for the quarter', 'Priya Raman closed $196K', 'Priya Raman logged 38 calls', 'Win rate is 31%', 'The average sales cycle'];
     const { provider, openidiom } = setup({
@@ -293,6 +322,19 @@ describe('runner: pointing', () => {
     expect(provider.requests[6].input.history.map((t) => t.ask)).toEqual(['Question 2', 'Question 3', 'Question 4', 'Question 5', 'Question 6']);
     expect(provider.requests[6].prompt.user).toContain('Person: Question 6');
     expect(provider.requests[6].prompt.user).not.toContain('Question 1');
+  });
+
+  it('counts how many things were pointed at in the trail, and not which', async () => {
+    const { adapter, openidiom, trail } = setup({ adapter: { page: 'reports' }, script: [{ do: 'say', text: 'Both are up.' }] });
+    const read = adapter.snapshot.bind(adapter);
+    let points: Pick<Snapshot, 'point' | 'also'> = { also: [{ passage: 'R1', text: 'Win rate is 31%' }], point: { passage: 'R2', text: 'The average sales cycle' } };
+    adapter.snapshot = async (...args) => ({ ...(await read(...args)), ...points });
+    const doneOf = async (ask: string) => (await trail.entries({ ask })).find((e) => e.type === 'done')!.data;
+    const two = await doneOf((await openidiom.ask('Compare these two')).id);
+    expect(two.pointed).toBe(2);
+    expect(JSON.stringify(two)).not.toContain('Win rate');
+    points = {};
+    expect(await doneOf((await openidiom.ask('Compare the two quarters')).id)).not.toHaveProperty('pointed');
   });
 });
 
@@ -1233,6 +1275,94 @@ describe('runner: never silent, never made up', () => {
   it('does not ask again after an answer in words', async () => {
     const { openidiom, provider } = setup({ adapter: { page: 'home' }, script: [{ do: 'go', page: 'deals' }, { do: 'say', text: 'It closes January 15, 2027.' }] });
     await openidiom.ask('When does the Acme renewal close?');
+    expect(provider.requests).toHaveLength(1);
+  });
+});
+
+describe('runner: pages read ahead', () => {
+  /** Deals was read before it was opened. `was` is how the copy read; the page itself has the fixture's words. */
+  function aheadOf(script: Script, was: (text: string) => string = (t) => t) {
+    const adapter = createMemoryAdapter(app, { page: 'home' });
+    const wrapped = Object.create(adapter, {
+      snapshot: {
+        value: async (o: Parameters<typeof adapter.snapshot>[0]) => {
+          const s = await adapter.snapshot(o);
+          if (s.page === 'deals') return { ...s, passages: s.passages.map((p) => (p.page === 'deals' ? { ...p, id: `L${p.id}` } : p)) };
+          return { ...s, pages: s.pages.map((p) => (p.id === 'deals' ? { ...p, ahead: true } : p)), passages: s.passages.map((p) => (p.page === 'deals' ? { ...p, text: was(p.text) } : p)) };
+        },
+      },
+      highlight: { value: async (chunk: string, range: { start: number; end: number }, note?: string) => adapter.highlight(chunk.replace(/^LD/, 'D'), range, note) },
+    }) as typeof adapter;
+    const provider = scriptedProvider(script);
+    const trail = createTrail();
+    return { adapter, provider, trail, openidiom: createOpenIdiom({ adapter: wrapped, provider, policy: app.policy, trail }) };
+  }
+  const ANSWER = [{ do: 'go', page: 'deals' }, { do: 'highlight', chunk: 'D2', quote: 'Closes January 15, 2027' }, { do: 'say', text: 'The Acme renewal closes January 15, 2027.' }];
+
+  it('answers from the copy when the open page still has the same words, whatever their ids', async () => {
+    const { adapter, provider, openidiom, trail } = aheadOf(ANSWER);
+    const r = await openidiom.ask('When does the Acme renewal close?');
+    expect(provider.requests).toHaveLength(1);
+    expect(r).toMatchObject({ hops: 0, pointed: ['LD2'], said: ['The Acme renewal closes January 15, 2027.'] });
+    expect(adapter.marks.map((m) => m.text)).toEqual(['Closes January 15, 2027']);
+    expect((await trail.entries({ ask: r.id })).find((e) => e.type === 'read')?.data).toMatchObject({ ahead: ['deals'] });
+    expect(provider.requests[0]!.prompt.user).toMatch(/Read ahead/);
+  });
+
+  it('holds back what no longer stands on the page, and asks again there', async () => {
+    const { adapter, provider, openidiom } = aheadOf((_req, call) =>
+      call === 0
+        ? [{ do: 'go', page: 'deals' }, { do: 'highlight', chunk: 'D2', quote: 'Closes January 9, 2027' }, { do: 'say', text: 'The Acme renewal closes January 9, 2027.' }]
+        : [{ do: 'highlight', chunk: 'LD2', quote: 'Closes January 15, 2027' }, { do: 'say', text: 'The Acme renewal closes January 15, 2027.' }],
+    (t) => t.replace('January 15, 2027', 'January 9, 2027'));
+    const r = await openidiom.ask('When does the Acme renewal close?');
+    expect(provider.requests).toHaveLength(2);
+    expect(r.decisions.map((d) => d.rule)).toEqual(['go.ok', 'page.changed', 'quote.verified', 'say.ok']);
+    expect(r.said).toEqual(['The Acme renewal closes January 15, 2027.']);
+    expect(adapter.marks.map((m) => m.text)).toEqual(['Closes January 15, 2027']);
+  });
+
+  it('does not say a figure with nothing marked when the page has changed', async () => {
+    const { provider, openidiom } = aheadOf((_req, call) =>
+      call === 0 ? [{ do: 'go', page: 'deals' }, { do: 'say', text: 'It closes January 9, 2027.' }] : [{ do: 'highlight', chunk: 'LD2', quote: 'Closes January 15, 2027' }, { do: 'say', text: 'It closes January 15, 2027.' }],
+    (t) => t.replace('January 15, 2027', 'January 9, 2027'));
+    expect((await openidiom.ask('When does the Acme renewal close?')).said).toEqual(['It closes January 15, 2027.']);
+    expect(provider.requests).toHaveLength(2);
+  });
+});
+
+describe('runner: the wider instant commands', () => {
+  const SCRIPT: Script = [{ do: 'highlight', chunk: 'D2', quote: 'Closes January 15, 2027' }, { do: 'say', text: 'The Acme renewal closes January 15, 2027.' }];
+
+  it('says the answer again, and marks it again on its own page, with no second model call', async () => {
+    const { adapter, provider, openidiom } = setup({ script: SCRIPT });
+    await openidiom.ask('When does the Acme renewal close?');
+    expect(await openidiom.ask('say that again')).toMatchObject({ stop: 'instant', said: ['The Acme renewal closes January 15, 2027.'] });
+    await openidiom.ask('clear');
+    await openidiom.ask('open home');
+    expect(adapter.marks).toEqual([]);
+    expect(await openidiom.ask('show me again')).toMatchObject({ stop: 'instant', went: 1, pointed: ['D2'] });
+    expect(adapter.page).toBe('deals');
+    expect(adapter.marks.map((m) => m.text)).toEqual(['Closes January 15, 2027']);
+    expect(provider.requests).toHaveLength(1);
+  });
+
+  it('will not mark again on a page that has since become private', async () => {
+    const { adapter, openidiom } = setup({ script: SCRIPT });
+    await openidiom.ask('When does the Acme renewal close?');
+    await openidiom.ask('open home');
+    openidiom.setPolicy({ ...app.policy, never_read: ['deals'] });
+    const before = adapter.callsTo('highlight').length;
+    await openidiom.ask('show me again');
+    expect(adapter.callsTo('highlight')).toHaveLength(before);
+    expect(adapter.page).toBe('home');
+  });
+
+  it('helps, and leaves "say that again" to the model when nothing was said', async () => {
+    const { provider, openidiom } = setup({ script: [{ do: 'say', text: 'Nothing yet.' }] });
+    expect(await openidiom.ask('what can I say?')).toMatchObject({ stop: 'instant', said: [L.help] });
+    expect(provider.requests).toHaveLength(0);
+    await openidiom.ask('say that again');
     expect(provider.requests).toHaveLength(1);
   });
 });

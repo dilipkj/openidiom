@@ -17,7 +17,7 @@ Usage: node openidiom-eval.mjs [flags]
   --base-url <url>    OpenAI-compatible server, such as http://localhost:11434/v1.
   --url <url>         Your Open Idiom server, for --provider proxy.
   --app <file>        App fixture (pages, passages, controls, policy). Default: the ask file's.
-  --asks <file>       Ask file. Default: the 66 Northbeam asks that come with the kit.
+  --asks <file>       Ask file. Default: the 74 Northbeam asks that come with the kit.
   --only <ids>        Comma-separated ask ids; a trailing * matches a prefix (L*).
   --concurrency <n>   Asks at once (default 4).
   --loaded <mode>     all (default): every page's text is in the snapshot.

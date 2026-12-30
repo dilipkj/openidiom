@@ -78,7 +78,7 @@ describe('DEFAULT_POLICY', () => {
       },
       model_hosts: ['*'],
       sites: { allow: [], block: [] },
-      say_max_words: 14,
+      say_max_words: 24,
       limits: { highlights: 3, findings: 3, inks: 2, hops: 2, prompt_chars: 24000 },
       trail: { keep_days: 30, ask_text: true, quote_text: false },
       roles: {},
@@ -414,6 +414,16 @@ describe('canRead', () => {
     expect(canRead(NORTHBEAM, { id: 'reports' })).toBe(true);
   });
 
+  it('finds a private page behind the # of an app that routes there, and lets nothing in by it', () => {
+    const shut = policyOf({ never_read: ['/billing*'] });
+    for (const url of ['/#/billing', '/#!/billing/7', '/#billing', '/app#/billing?tab=2', '/app/index.html#//billing']) expect(canRead(shut, { id: 'u2', url: ORIGIN + url }), url).toBe(false);
+    for (const url of ['/#/deals', '/deals', '/deals#', '/#/my/billing']) expect(canRead(shut, { id: 'u2', url: ORIGIN + url }), url).toBe(true);
+    // Anyone can put "#/deals" after the address of a page that is not on the list.
+    const listed = policyOf({ may_read: ['/deals*', '*#/tasks*'] });
+    expect(canRead(listed, { id: 'u2', url: `${ORIGIN}/salaries#/deals` })).toBe(false);
+    expect(canRead(listed, { id: 'u2', url: `${ORIGIN}/#/tasks` })).toBe(true);
+  });
+
   it('reads nothing for junk', () => {
     expect(canRead(p, null as unknown as PageInfo)).toBe(false);
     expect(canRead(p, { id: '' })).toBe(false);
@@ -580,6 +590,19 @@ describe('filterSnapshot', () => {
     expect(point({ text: 'words on a chart' })).toEqual({ text: 'words on a chart' });
   });
 
+  it('holds every thing pointed at to the same rules, and keeps the last one that may be read as the point', () => {
+    const snap = northbeamSnapshot('deals');
+    const policy = policyOf({ may_read: ['*'], never_read: ['billing'] });
+    const D1 = { passage: 'D1', text: 'Northwind expansion' };
+    const D2 = { passage: 'D2', text: 'Acme Corp renewal' };
+    const kept = (also: Snapshot['also'], point: Snapshot['point']) => { const s = filterSnapshot(policy, { ...snap, also, point }).snapshot; return [s.also, s.point]; };
+    expect(kept([D1], D2)).toEqual([[D1], D2]);
+    expect(kept([{ passage: 'B2', text: 'Visa ending 4242' }], D2)).toEqual([undefined, D2]);
+    expect(kept([D1], { passage: 'B2', text: 'Visa ending 4242' })).toEqual([undefined, D1]);
+    // A part of a slate counts only while that slate is open.
+    expect(kept(undefined, { block: 'b1', column: 'Owner', text: 'Owner' })).toEqual([undefined, { text: 'Owner' }]);
+  });
+
   it('drops on-screen ids and selections from pages it withheld, and the title of an unreadable page', () => {
     const snap = northbeamSnapshot('billing');
     snap.inView = ['B1', 'B2', 'H1'];
@@ -657,6 +680,13 @@ describe('navVerdict', () => {
     expect(navVerdict(policyOf({ navigation: { same_origin: false } as Policy['navigation'] }), page({ url: 'data:text/html,hi' }), from)).toMatchObject({ verdict: 'block', rule: 'nav.never' });
     expect(navVerdict(policyOf({ navigation: { same_origin: false, never: [] } as unknown as Policy['navigation'] }), page({ url: 'javascript:alert(1)' }), from)).toMatchObject({ verdict: 'block', rule: 'nav.never' });
     expect(navVerdict(policyOf({ navigation: { never: ['*/admin/*'] } as Policy['navigation'] }), page({ url: '/admin/users' }), from).verdict).toBe('block');
+  });
+
+  it('goes by the page behind the # too', () => {
+    const p = policyOf({ navigation: { never: ['/admin/*'], needs_say_so: ['/checkout*'] } as unknown as Policy['navigation'] });
+    expect(navVerdict(p, page({ url: '#/admin/users' }), from)).toMatchObject({ verdict: 'block', rule: 'nav.never' });
+    expect(navVerdict(p, page({ url: `${ORIGIN}/#!/checkout` }), from).verdict).toBe('ask');
+    expect(navVerdict(p, page({ url: '#/reports' }), from).verdict).toBe('allow');
   });
 
   it('asks for needs_say_so words in the name, and in the URL', () => {

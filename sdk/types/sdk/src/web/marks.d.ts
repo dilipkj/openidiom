@@ -70,9 +70,11 @@ export declare class Marks {
     });
     /**
      * Highlights the range, brings it into view and adds the margin note. Returns where the quote
-     * will be once the scroll ends, in viewport pixels, clamped to the viewport.
+     * will be once the scroll ends, in viewport pixels, clamped to the viewport. still: the page is not moved.
      */
-    highlight(range: Range, note?: string): Box;
+    highlight(range: Range, note?: string, still?: boolean): Box;
+    /** The words that are highlighted now. */
+    words(): string[];
     /** Circles or underlines the range in the ink colour. Does not scroll. */
     ink(range: Range, shape: 'circle' | 'underline'): Box;
     /** highlights: highlights and their notes. all: ink as well. */

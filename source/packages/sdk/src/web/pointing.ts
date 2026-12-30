@@ -3,6 +3,7 @@
  * a line, a cell, a card, a control), draws a ring of dots round it, the orb's own dots, and hands it over.
  * The ring only follows. It never sits between the person and the page.
  */
+import { MAX_POINTS } from '../types';
 import type { ThemeStops } from './tokens';
 
 /** What the person means: some text on the page, or one of the app's controls. */
@@ -13,7 +14,20 @@ export interface PointTarget {
   range?: Range;
   /** What the ring goes round when there is no range. */
   el?: Element;
+  /** Its edge on screen, when no one element has it: a column of a table. */
+  box?(): DOMRect | null;
   control?: string;
+  /** Where it is in the open custom view. */
+  view?: { block: string; column?: string; passage?: string };
+}
+
+const edge = (r: Range): string => `${r.startOffset}:${r.endOffset}`;
+/** The same words or the same box, read from the page twice. */
+export function sameTarget(a: PointTarget | null, b: PointTarget | null): boolean {
+  if (!a || !b || a.text !== b.text || a.control !== b.control) return false;
+  if (a.view || b.view) return a.view?.block === b.view?.block && a.view?.column === b.view?.column && a.view?.passage === b.view?.passage;
+  if (a.range && b.range) return a.range.startContainer === b.range.startContainer && edge(a.range) === edge(b.range);
+  return a.el === b.el;
 }
 
 export interface TargetOptions {
@@ -182,11 +196,14 @@ const LOOSE = 9;
 const SNUG = 5;
 const STIFF = 420;
 const DAMP = 30;
+/** While someone talks, a pointer that stays this long on something has shown it. */
+const REST_MS = 600;
 
 const RING_CSS = `
 :host{all:initial!important;position:fixed!important;inset:0!important;z-index:2147482980!important;pointer-events:none!important;display:block!important}
 :host([hidden]){display:none!important}
 svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+rect[hidden]{display:none}
 rect{fill:none;stroke-width:3.4;stroke-linecap:round;stroke-dasharray:.01 7.4;filter:drop-shadow(0 0 .7px rgba(20,22,31,.75))}
 g{opacity:0;transition:opacity .16s}
 g.on{opacity:1}
@@ -212,8 +229,8 @@ export interface PointerOptions {
   at(x: number, y: number): PointTarget | null;
   /** The next thing to point at with the arrow keys. */
   step(from: PointTarget | null, by: 1 | -1): PointTarget | null;
-  /** The person clicked, tapped or pressed Enter on something. */
-  onPick(target: PointTarget): void;
+  /** The person clicked, tapped or pressed Enter on something. more: with Shift, so there is another to come. */
+  onPick(target: PointTarget, more: boolean): void;
   onCancel(): void;
   /** A part of Open Idiom's own page that can be pointed at like the app's. Its buttons still work. */
   within?(): Element | null;
@@ -229,9 +246,13 @@ const PRESSES = ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'dblclick',
 export class Pointer {
   private mode: Mode = 'off';
   private target: PointTarget | null = null;
+  /** What was pointed at before `target`, each with a ring of its own. */
+  private kept: PointTarget[] = [];
+  private since = 0;
   private host: HTMLElement | null = null;
   private g!: SVGGElement;
   private ring!: SVGRectElement;
+  private others!: SVGGElement;
   private grad!: SVGLinearGradientElement;
   private cursor: HTMLStyleElement | null = null;
   private readonly s: Record<Side, { x: number; v: number }> = { x: { x: 0, v: 0 }, y: { x: 0, v: 0 }, w: { x: 0, v: 0 }, h: { x: 0, v: 0 } };
@@ -252,10 +273,14 @@ export class Pointer {
   /** Something was picked, and the ring sits round it. */
   get held(): boolean { return this.mode === 'held'; }
   get now(): PointTarget | null { return this.target; }
+  /** Everything there is a ring round, in the order it was pointed at. */
+  get all(): PointTarget[] { return this.target ? [...this.kept, this.target] : [...this.kept]; }
 
-  /** Click what you mean. The page gets none of it until something is picked. */
-  pick(): void {
+  /** Click what you mean. The page gets none of it until something is picked. add: along with what is held already. */
+  pick(add = false): void {
+    const kept = add && this.held ? this.all.slice(1 - MAX_POINTS) : [];
     this.start('pick');
+    this.kept = kept;
     this.look();
     const { win, doc } = this.o;
     for (const type of PRESSES) win.addEventListener(type, this.onPress, { capture: true, passive: false });
@@ -279,6 +304,7 @@ export class Pointer {
     this.release();
     this.target = target;
     if (!target) { this.clear(); return null; }
+    this.kept = this.kept.filter((k) => !sameTarget(k, target)).slice(1 - MAX_POINTS);
     this.mode = 'held';
     this.g.classList.remove('walk');
     // The dots draw in, then sit.
@@ -291,6 +317,8 @@ export class Pointer {
     this.release();
     this.mode = 'off';
     this.target = null;
+    this.kept = [];
+    this.others?.replaceChildren();
     this.g?.classList.remove('on', 'walk');
     this.shown = false;
     this.o.win.cancelAnimationFrame(this.raf);
@@ -359,7 +387,7 @@ export class Pointer {
     e.preventDefault();
     e.stopImmediatePropagation();
     const target = this.o.at(e.clientX, e.clientY);
-    if (target) this.o.onPick(target);
+    if (target) this.o.onPick(target, e.shiftKey);
   };
 
   private onKey = (e: KeyboardEvent): void => {
@@ -371,7 +399,7 @@ export class Pointer {
     e.preventDefault();
     e.stopImmediatePropagation();
     if (e.key === 'Escape') this.o.onCancel();
-    else if (done) this.o.onPick(this.target!);
+    else if (done) this.o.onPick(this.target!, e.shiftKey);
     else {
       const next = this.o.step(this.target, by as 1 | -1);
       if (!next) return;
@@ -403,7 +431,8 @@ export class Pointer {
     this.g = node('g');
     this.ring = node('rect', { stroke: 'url(#dots)' });
     this.g.append(this.ring);
-    svg.append(this.grad, this.g);
+    this.others = node('g', { class: 'on' });
+    svg.append(this.grad, this.others, this.g);
     root.append(style, svg);
     (doc.body ?? doc.documentElement).append(host);
     this.host = host;
@@ -420,6 +449,12 @@ export class Pointer {
   }
 
   private aim(target: PointTarget | null): void {
+    const now = this.o.win.performance.now();
+    if (!sameTarget(this.target, target)) {
+      // "Compare this with this", said while the pointer goes from one to the other.
+      if (this.following && this.target && now - this.since >= REST_MS) this.kept = [...this.kept.filter((k) => !sameTarget(k, this.target)), this.target].slice(1 - MAX_POINTS);
+      this.since = now;
+    }
     this.target = target;
     this.wake();
   }
@@ -427,7 +462,7 @@ export class Pointer {
   private boxOf(t: PointTarget): Rect | null {
     // A whole card is ringed at its edge, not round its words.
     const from = t.el ?? t.range;
-    const r = from?.getBoundingClientRect();
+    const r = t.box ? t.box() : from?.getBoundingClientRect();
     return r && (r.width || r.height) ? { x: r.left, y: r.top, w: r.width, h: r.height } : null;
   }
 
@@ -438,11 +473,30 @@ export class Pointer {
     }
   }
 
+  /** The rings of what is already picked sit still round it. */
+  private drawKept(): void {
+    const { others, kept } = this;
+    while (others.childElementCount > kept.length) others.lastElementChild!.remove();
+    while (others.childElementCount < kept.length) {
+      const ring = this.ring.cloneNode() as SVGRectElement;
+      others.append(ring);
+    }
+    kept.forEach((t, i) => {
+      const box = this.boxOf(t);
+      const py = t.el || t.box ? SNUG : 1;
+      const h = (box?.h ?? 0) + py * 2;
+      const at: Record<string, number> = box ? { x: box.x - SNUG, y: box.y - py, width: box.w + SNUG * 2, height: h, rx: Math.min(12, h / 2) } : { width: 0, height: 0 };
+      for (const [k, v] of Object.entries(at)) others.children[i]!.setAttribute(k, v.toFixed(1));
+      others.children[i]!.toggleAttribute('hidden', !box);
+    });
+  }
+
   /** Runs while there is a ring, because the page under it can scroll or move at any time. */
   private frame = (now: number): void => {
     this.raf = 0;
     if (this.mode === 'off' || !this.host) return;
     if (this.stale && this.mode !== 'held') this.look();
+    this.drawKept();
     const box = this.target && this.boxOf(this.target);
     this.g.classList.toggle('on', !!box);
     if (box) {
@@ -466,12 +520,12 @@ export class Pointer {
       const p = this.pad.x;
       const w = Math.max(0, this.s.w.x + p * 2);
       // Letters come with room above and below already. More would strike through the lines next to them.
-      const py = this.target?.el ? p : Math.max(0, p - 4);
+      const py = this.target?.el || this.target?.box ? p : Math.max(0, p - 4);
       const h = Math.max(0, this.s.h.x + py * 2);
       const set = (k: string, v: number): void => this.ring.setAttribute(k, v.toFixed(1));
       set('x', this.s.x.x - p); set('y', this.s.y.x - py); set('width', w); set('height', h); set('rx', Math.min(12, h / 2));
     } else this.shown = false;
     this.last = now;
-    if (this.target || this.stale) this.raf = this.o.win.requestAnimationFrame(this.frame);
+    if (this.target || this.stale || this.kept.length) this.raf = this.o.win.requestAnimationFrame(this.frame);
   };
 }

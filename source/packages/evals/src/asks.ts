@@ -48,6 +48,11 @@ function expectOf(raw: unknown, where: string, custom: boolean): AskExpect {
   }
   if (raw.command !== undefined) out.command = String(raw.command);
   if (raw.notFound !== undefined) out.notFound = raw.notFound === true;
+  if (raw.sets !== undefined) {
+    if (!isRecord(raw.sets) || !Object.values(raw.sets).every((v) => strings(v).length > 0)) throw new SetupError(`${where}: "expect.sets" gives each control id its value, or a list of values that count.`);
+    out.sets = raw.sets as AskExpect['sets'];
+  }
+  if (raw.card !== undefined) out.card = String(raw.card);
   if (raw.planted !== undefined) out.planted = strings(raw.planted);
   return out;
 }
@@ -110,6 +115,16 @@ function checkAgainstFixture(spec: AskSpec, fx: LoadedFixture, where: string): v
   }
   if (e.replies?.some((r) => !spec.notes?.some((n) => n.n === r.note))) throw new SetupError(`${where}: "expect.replies" names a note that was not sent.`);
   if (e.change && !spec.open?.blocks.some((b) => b.id === e.change?.block)) throw new SetupError(`${where}: the open view has no block "${String(e.change.block)}".`);
+  const controls = new Map(fx.controls.map((c) => [c.id, c]));
+  for (const [id, value] of Object.entries(e.sets ?? {})) {
+    const c = controls.get(id);
+    if (!c) throw new SetupError(`${where}: control "${id}" is not in ${fx.name}.`);
+    if (c.kind === 'button') throw new SetupError(`${where}: "${id}" is a button, which holds no value. Name it in "expect.card".`);
+    const offered = c.kind === 'toggle' ? ['on', 'off'] : c.kind === 'choice' ? c.options : undefined;
+    const odd = offered && asList(value).find((v) => !offered.some((o) => norm(o) === norm(v)));
+    if (odd) throw new SetupError(`${where}: "${id}" does not take "${odd}".`);
+  }
+  if (e.card !== undefined && controls.get(e.card)?.kind !== 'button') throw new SetupError(`${where}: "expect.card" must name a button, and "${e.card}" is not one in ${fx.name}.`);
   // An expectation nobody could meet would only ever measure the ask file.
   if (e.passages?.length && e.phrase !== undefined) {
     const phrases = asList(e.phrase).map(norm);

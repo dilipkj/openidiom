@@ -66,7 +66,10 @@ export interface OpenIdiomBarViewEvent {
 /** What the person pointed at, as the pill shows it. */
 export interface OpenIdiomBarAbout {
     text: string;
-    kind: 'figure' | 'words' | 'control';
+    /** several: more than one thing on the page. The last three are parts of the open custom view. */
+    kind: 'figure' | 'words' | 'control' | 'several' | 'column' | 'row' | 'block';
+    /** Each thing, when there is more than one. */
+    all?: string[];
 }
 /** The last ask, step by step, for watching it again. */
 export interface OpenIdiomBarReplay {
@@ -87,8 +90,8 @@ export interface OpenIdiomBarEvents {
     stop: void;
     decide: boolean;
     mic: boolean;
-    /** True: the person wants to show what they mean on the page. False: never mind, or what was shown is dropped. */
-    point: boolean;
+    /** True: the person wants to show what they mean on the page. more: another thing beside the one shown. False: never mind, or what was shown is dropped. */
+    point: boolean | 'more';
     toggle: OpenIdiomBarToggles;
     theme: string;
     'open-trail': void;
@@ -250,7 +253,7 @@ export declare class OpenIdiomBar {
     /** What is answering, such as "Live model" or "Demo, scripted". It stays in view, in the pill and in the open bar. */
     setMode(text: string | null): void;
     finding(f: Finding): void;
-    /** Keeps the last 30 entries of the current ask. An entry from another ask starts the list again. */
+    /** Keeps the last 30 entries of the current ask. An entry from another ask starts the list again, but reading ahead belongs to none and only adds a line. */
     trail(entry: TrailEntry): void;
     /** Opens the field for a custom view, so all that is left to say is what goes in it. */
     askForView(): void;
@@ -260,7 +263,7 @@ export declare class OpenIdiomBar {
     summary(text: string): void;
     setMeter(text: string | null): void;
     /** What is asked goes to whoever runs the app, and the person should know. */
-    setSeen(on: boolean): void;
+    setSeen(what: 'words' | 'counts' | null): void;
     /** Newest first, behind the Recent row. A click on one asks it again. */
     setHistory(items: {
         ask: string;

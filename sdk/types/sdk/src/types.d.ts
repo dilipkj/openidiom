@@ -4,7 +4,7 @@
  * Every module in the SDK, the server, the extension and the evals codes against this file.
  * Change it only by adding. See docs/ARCHITECTURE.md for the behaviour behind each type.
  */
-export declare const VERSION = "0.1.2";
+export declare const VERSION = "0.1.3";
 export interface PageInfo {
     /** Stable id the model may name in a go action. Letters, digits and hyphens. */
     id: string;
@@ -16,6 +16,11 @@ export interface PageInfo {
     aliases?: string[];
     /** True when this page's passages are part of the snapshot. False means "can go there, cannot see it yet". */
     loaded?: boolean;
+    /**
+     * The passages were read from a copy, before the page was opened. Parts may be missing, and an answer from
+     * them is checked against the real page once it is open.
+     */
+    ahead?: boolean;
 }
 export interface Passage {
     /** Stable id scoped to the snapshot, such as P12 or D3. Upper case. */
@@ -46,16 +51,27 @@ export interface ControlInfo {
     value?: string;
     /** When set, the control is not available right now and this says why. */
     notReady?: string;
+    /** Using it only changes what of the page can be read, such as looking further down a long list. The ask is put again after it. */
+    rereads?: boolean;
 }
 /** The thing under the person's pointer: words in a passage, or a control. */
 export interface PointedAt {
     passage?: string;
     control?: string;
+    /** The block of the open custom view it is in, and the column when they pointed at a heading or a cell. */
+    block?: string;
+    column?: string;
     /** The words pointed at, such as one figure in a row. */
     text: string;
     /** The pointer was only resting there while the person talked. It counts only if they say "this" or "that". */
     loose?: boolean;
+    /** The page it was on, when the ask has since led to another one. */
+    on?: Pick<PageInfo, 'id' | 'url'>;
 }
+/** How many things a person can point at for one ask. */
+export declare const MAX_POINTS = 4;
+/** Everything the person points at, in the order they pointed. */
+export declare const pointsOf: (snap: Pick<Snapshot, 'point' | 'also'>) => PointedAt[];
 export interface Snapshot {
     /** One line describing the app, used in the planner prompt. */
     app?: string;
@@ -77,6 +93,8 @@ export interface Snapshot {
     };
     /** What the person is pointing at while they ask, so "this" and "here" mean something. */
     point?: PointedAt;
+    /** What they pointed at before `point`, in order, when they point at several things. "These" and "both" mean all of them. */
+    also?: PointedAt[];
     /** Present when the app has slates on. `open` is the one on screen. */
     slates?: {
         open?: SlateOutline;
@@ -383,7 +401,10 @@ export interface Policy {
 }
 /** A policy object, or the text of a policy file (JSON, or the small YAML subset in docs/POLICY.md). */
 export type PolicyInput = Partial<Policy> | string;
-/** Character offsets into Passage.text. End is exclusive. */
+/**
+ * Where a quote stands in Passage.text, exactly as the app handed it over. Counted in UTF-16 units, as JavaScript
+ * strings are, from zero, with the end left out: `text.slice(start, end)` is the quote.
+ */
 export interface TextRange {
     start: number;
     end: number;
@@ -438,6 +459,10 @@ export interface Turn {
     ask: string;
     said: string;
     pointed: string[];
+    /** What the person pointed at when they asked, in their page's words. */
+    about?: string[];
+    /** The page those words were on. A policy that does not let that page be read keeps them out, and so does leaving this out. */
+    on?: Pick<PageInfo, 'id' | 'url'>;
     /** The custom view this ask made or changed, by its title. */
     slate?: string;
 }
@@ -498,6 +523,8 @@ export interface Provider {
     model: string;
     /** What to call it, for people, such as "Demo, scripted". Default: id and model. */
     label?: string;
+    /** How many lines it already holds for this ask, when `plan` will give those and call no model. The trail then has no `model` entry. */
+    kept?(input: PlanInput): number;
     plan(req: PlanRequest, opts: PlanCallOptions): Promise<PlanResult>;
 }
 export type ProviderErrorCode = 'auth' | 'rate_limit' | 'allowance' | 'bad_request' | 'network' | 'server' | 'unavailable' | 'not_configured';
@@ -569,8 +596,8 @@ export interface AppAdapter {
     snapshot(request?: SnapshotRequest): Promise<Snapshot>;
     /** Navigate. Resolves once the destination can be read. */
     go(pageId: string): Promise<void>;
-    /** Mark a verified quote and bring it into view. Returns where it landed, for the orb. */
-    highlight(passageId: string, range: TextRange, note?: string): Promise<Box | void>;
+    /** Mark a verified quote and bring it into view. Returns where it landed, for the orb. False: those words are nowhere on the page. */
+    highlight(passageId: string, range: TextRange, note?: string): Promise<Box | void | false>;
     ink(passageId: string, range: TextRange, shape: 'circle' | 'underline'): Promise<Box | void>;
     /** highlights: on every new ask. all: on "clear". */
     clearMarks(scope: 'highlights' | 'all'): Promise<void>;
@@ -591,13 +618,16 @@ export interface AppAdapter {
     /** Returns false when there was nothing to do. */
     scroll?(cmd: ScrollCommand): Promise<boolean>;
     back?(): Promise<boolean>;
+    /** The way back again, after back(). */
+    forward?(): Promise<boolean>;
     showView?(view: SavedView): Promise<void>;
     /** Draws a new slate, or makes a change to the open one. The action has passed the gate. */
     showSlate?(action: SlateAction, ask: string): Promise<void>;
     /** A request the app answers itself with no model, such as "save this slate". Null when it is not one. */
     command?(text: string): Promise<{
         name: string;
-        say?: string;
+        say?: string; /** What the person pointed at, when the request was about it. */
+        about?: string[];
     } | null>;
 }
 export type OrbState = 'idle' | 'listening' | 'thinking' | 'going' | 'landed' | 'speaking' | 'ask' | 'done' | 'cant'
@@ -690,6 +720,8 @@ export interface AskResult {
     said: string[];
     /** Passage ids that were highlighted. */
     pointed: string[];
+    /** What the person pointed at while they asked, in their order. Left out when they pointed at nothing. */
+    about?: string[];
     /** Page ids visited, in order, starting with the page the ask began on. */
     pages: string[];
     verified: number;
@@ -803,6 +835,8 @@ export interface Lines {
     unconfirmed: string;
     offline: string;
     goAsk: string;
+    /** The answer to "help" and "what can I say". */
+    help: string;
 }
 export interface OpenIdiomOptions {
     adapter: AppAdapter;
@@ -836,11 +870,13 @@ export interface OpenIdiom {
     /**
      * byCode: the words came from code and not from the person. They may decline an open card, never approve it.
      * The handle that `init` returns always sets it: there, a yes counts only when it is typed or spoken in the bar.
+     * resumes: the id of the ask this one carries on with after a full page load, for the trail.
      */
     ask(text: string, opts?: {
         via?: 'typed' | 'voice';
         handsFree?: boolean;
         byCode?: boolean;
+        resumes?: string;
     }): Promise<AskResult>;
     /** Run one action from outside the planner under the same gate, for example from a WebMCP tool. */
     perform(action: Action, opts?: {

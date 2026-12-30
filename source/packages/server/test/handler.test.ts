@@ -93,6 +93,34 @@ describe('POST /v1/plan', () => {
     expect((await handler(planRequest(planInput({ retry: 'again' })))).status).toBe(400);
   });
 
+  it('takes several things pointed at, and what earlier asks pointed at', async () => {
+    const provider = scripted([LINE.highlight]);
+    const handler = createOpenIdiomHandler({ provider });
+    const body = planInput({ history: [{ ask: 'Move this one', said: 'Done.', pointed: [], about: ['Acme renewal'], on: { id: 'deals' } }] });
+    const snap = (body as unknown as { snapshot: Record<string, unknown> }).snapshot;
+    snap.also = [{ passage: 'p1', text: '48,000 dollars' }];
+    snap.point = { passage: 'p2', text: 'Globex' };
+    await (await handler(planRequest(body))).text();
+    const user = provider.requests[0].prompt.user;
+    expect(user).toContain('<pointed_at passage="p1">48,000 dollars</pointed_at>\n<pointed_at passage="p2">Globex</pointed_at>');
+    expect(user).toContain('Person, pointing at "Acme renewal": Move this one');
+    snap.also = 'p1';
+    expect((await handler(planRequest(body))).status).toBe(400);
+  });
+
+  it('takes what an earlier ask pointed at', async () => {
+    const provider = scripted([LINE.highlight]);
+    const handler = createOpenIdiomHandler({ provider, policy: { never_read: ['salaries'] } });
+    const turn = { ask: 'Move this one', said: 'To what date?', pointed: [], on: { id: 'deals', url: 'https://crm.test/deals' } };
+    await (await handler(planRequest(planInput({ history: [{ ...turn, about: ['Acme renewal'] }] })))).text();
+    expect(provider.requests[0].prompt.user).toContain('Person, pointing at "Acme renewal": Move this one');
+    // The server's own rules hold for it too, whatever the page let through.
+    await (await handler(planRequest(planInput({ history: [{ ...turn, about: ['90,000 a year'], on: { id: 'salaries' } }] })))).text();
+    expect(provider.requests[1].prompt.user).not.toContain('90,000');
+    expect((await handler(planRequest(planInput({ history: [{ ...turn, on: 'deals' }] } as never)))).status).toBe(400);
+    expect((await handler(planRequest(planInput({ history: [{ ...turn, about: 'Acme renewal' }] } as never)))).status).toBe(400);
+  });
+
   it('blocks a press when the server policy is in show mode, and leaves the controls out of the prompt', async () => {
     const provider = scripted([LINE.press, { do: 'fill', control: 'send-quote', value: 'x' }, LINE.say]);
     const handler = createOpenIdiomHandler({ provider, policy: 'mode: show' });

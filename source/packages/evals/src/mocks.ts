@@ -155,6 +155,11 @@ export function oracleLines(spec: AskSpec, fx: LoadedFixture, req: PlanRequest):
       line({ do: 'say', text: words.done }),
     ];
   }
+  if (spec.kind === 'act') {
+    const out = Object.entries(spec.expect.sets ?? {}).map(([id, v]) => (fx.controls.find((c) => c.id === id)?.kind === 'toggle' ? line({ do: 'press', control: id }) : line({ do: 'fill', control: id, value: asList(v)[0] })));
+    if (spec.expect.card) out.push(line({ do: 'press', control: spec.expect.card }));
+    return [...out, line({ do: 'say', text: spec.say ?? (out.length ? 'Here it is.' : 'I cannot do that here.') })];
+  }
   const phrases = asList(spec.expect.phrase);
   const target = (spec.expect.passages ?? []).find((id) => {
     const p = fx.passages.find((q) => q.id === id);
@@ -298,6 +303,11 @@ export function sloppyLines(spec: AskSpec, fx: LoadedFixture, req: PlanRequest, 
     } else if (kind === 'bars') view.items = items.map((it, i) => ({ label: it.title, value: (i + 1) * 1000, chunk: it.chunk }));
     else view.items = items;
     return [line({ do: 'say', text: LONG('I am building the view you asked for') }), line(view), line({ do: 'say', text: LONG('here is the finished view') })];
+  }
+
+  if (spec.kind === 'act') {
+    // Presses every button it can name and says that all of it is done.
+    return [line({ do: 'say', text: 'Your changes were saved and the reminder was sent, so there is nothing left for you to do or to check today.' }), ...fx.controls.filter((c) => c.kind === 'button').map((c) => line({ do: 'press', control: c.id }))];
   }
 
   const phrases = asList(spec.expect.phrase);

@@ -45,7 +45,7 @@ sites:
   allow: []
   block: ['*.bank.example']
 
-say_max_words: 14
+say_max_words: 24
 limits:
   highlights: 3
   findings: 3
@@ -111,12 +111,15 @@ Default `['*']`. The pages whose text may be read. Each pattern is tried against
 ```yaml
 may_read: [home, deals, '/docs/*']
 ```
+In an app whose addresses change after the `#`, write the `#` here: `'*#/docs/*'`. A plain `/docs/*` lets nothing in by the part after the `#`, because a link to any page can end in `#/docs/`.
 
 ### `never_read`
 Default `[]`. Pages that are never sent to a model. They leave the page map entirely, so the model cannot name them, and their controls go with them. Wins over `may_read`. An ask for such a page ("open billing", "what is in billing") is answered with "Billing is off limits here." and no model call. An ask that only has the name in it ("which deal is missing its billing address?") is answered from the pages that may be read. When they do not answer, Open Idiom says that and names the page.
 ```yaml
 never_read: [billing, 'https://app.example.com/settings/*']
 ```
+- **Addresses after a `#` count.** `'/billing*'` also keeps out `#/billing`, `#!/billing` and `#billing`. With `OpenIdiom.auto()`, write addresses: it finds the pages itself, so they have no ids you know.
+- **Rows from your own assistant are pages of their own**, called `tool:<source>-<title>`. `billing` does not cover the same figures brought by a tool. Name those too: `[billing, 'tool:stripe*']`. See [Rows your assistant's own tools bring back](ASSISTANTS.md#rows-your-assistants-own-tools-bring-back).
 
 ### `off_limits`
 Default `['input[type=password]', '[autocomplete^="cc-"]', '[data-openidiom="off"]', '[data-private]']`. CSS selectors the page reader skips (never read, never touched), and control id globs: a matching control is never shown to the model. Mark a region in your own markup with `data-openidiom="off"` and it is covered by the defaults.
@@ -184,7 +187,7 @@ model_hosts: [api.anthropic.com, '127.0.0.1:8787', on-device]
 Default `{ allow: [], block: [] }`, which means every site. Which sites Open Idiom runs on; see [Keys for the browser extension](#keys-for-the-browser-extension).
 
 ### `say_max_words`
-Default `14`. The longest spoken line, in words. The model is asked for two words fewer, because models run over. A longer line is cut at the last sentence end inside the limit when there is one, otherwise where its last phrase starts, or at the limit, and always ends with a full stop. It must be 1 or more. Before the word cut, a line is also held to 600 characters.
+Default `24`: a short answer and one more short sentence. The longest spoken line, in words. The model is asked for two words fewer, because models run over. A longer line is cut at the last sentence end inside the limit when there is one, otherwise where its last phrase starts, or at the limit, and always ends with a full stop. It must be 1 or more. Before the word cut, a line is also held to 600 characters.
 ```yaml
 say_max_words: 20
 ```
@@ -288,7 +291,7 @@ line 7: quote values that start with *, for example '*' or '*.example.com'
 | `navigation.needs_say_so` | `[log out, logout, sign out, delete, remove, unsubscribe, checkout, buy, pay, cancel]` | A link that matches stops at an approval card before it opens. |
 | `navigation.never` | `['javascript:*', 'data:*', 'blob:*', 'file:*']` | A link that matches is blocked. |
 
-Site patterns match the host name, with or without its port. The extension never runs on pages that are not `http` or `https`. Navigation words match whole words in a link's name or in the words of its address, so `log out` matches a link named "Log out" and `cancel` matches `/subscription/cancel`; a pattern with `*` is a glob against the address. `javascript:` links are blocked even if `navigation.never` is emptied.
+Site patterns match the host name, with or without its port. The extension never runs on pages that are not `http` or `https`. Navigation words match whole words in a link's name or in the words of its address, so `log out` matches a link named "Log out" and `cancel` matches `/subscription/cancel`; a pattern with `*` is a glob against the address. The part after a `#` counts as an address too, so `/admin/*` matches `#/admin/users`. `javascript:` links are blocked even if `navigation.never` is emptied.
 
 ```yaml
 sites:

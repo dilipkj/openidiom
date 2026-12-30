@@ -19,6 +19,14 @@ export interface AutoConfig extends Partial<Omit<OpenIdiomConfig, 'pages' | 'cur
     /** Most controls found on a page. Default 30. */
     maxControls?: number;
     /**
+     * Read the pages in the app's menu before they are opened, so an answer on one of them comes in one step.
+     * true: ask the server for the page and read it with every script taken out. 'scripts': open each page in a
+     * hidden frame and let it run, for an app whose pages are empty until a script draws them. That is a full
+     * visit, so counters and anything else a visit sets off will see it. false: read a page only once it is open.
+     * Default true.
+     */
+    ahead?: boolean | 'scripts';
+    /**
      * Carry an ask over a full page load: when opening a page reloads the document, the ask is kept
      * in this tab's sessionStorage and asked again once Open Idiom starts on the new page. Default true.
      */

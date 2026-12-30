@@ -7,7 +7,8 @@ import { init } from 'openidiom/web';
 /** CopilotKit reads a tool's arguments from a schema object. These tools bring plain JSON Schema. */
 const schema = (json) => ({ '~standard': { version: 1, vendor: 'openidiom', validate: (value) => ({ value }), jsonSchema: { input: () => json, output: () => json } } });
 
-export function useOnPage(config) {
+/** `tools` names the assistant's own tools whose rows belong on the page: { search_payments: { source: 'Ledger' } }. */
+export function useOnPage({ tools = {}, ...config }) {
   const { copilotkit } = useCopilotKit();
   const { agent } = useAgent();
   const chat = useRef();
@@ -45,4 +46,7 @@ export function useOnPage(config) {
     link.current.attach(onPage);
     return () => onPage.destroy();
   }, []);
+
+  // What those tools bring back is marked in the app's own lists as soon as CopilotKit hears of it, before the assistant writes a word.
+  useEffect(() => agent.subscribe(link.current.follow(tools)).unsubscribe, [agent]);
 }

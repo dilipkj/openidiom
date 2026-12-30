@@ -58,6 +58,7 @@ Everything is read from the environment at start. A setting with a bad value sto
 | `OPENIDIOM_DAILY_SHARES_PER_IP` | `20` | New links a day from one network address, and for one install. |
 | `OPENIDIOM_ADMIN_PASSWORD` | none | Turns on the activity page at `/admin`, which this password opens. At least 12 characters. See [Run and manage it](MANAGE.md#3-see-what-people-ask). |
 | `OPENIDIOM_ACTIVITY_DAYS` | `7` | Days an ask stays on the activity page. |
+| `OPENIDIOM_ACTIVITY_MOST` | `20000` | Entries the activity page keeps, about seven for each ask. The oldest go first. At least 100. |
 | `OPENIDIOM_STATIC_DIR` | none | A folder of built pages to serve from the same address. See "One address for everything". |
 | `OPENIDIOM_CONNECTOR_DIR` | none | A folder with `app.html`, `reader.html` or both, and `connector.json`. Turns on the Claude connector at `/mcp`. It needs no model key. See [CONNECTOR.md](CONNECTOR.md). |
 | `OPENIDIOM_PUBLIC_URL` | the request's `Host` | This server's public address, such as `https://openidiom.example.com`, for the connector. Set it when a proxy changes the `Host` header. |
@@ -173,7 +174,7 @@ Stored, only with the allowance on:
 
 Stored, only with `OPENIDIOM_ADMIN_PASSWORD` set:
 
-- `activity.jsonl`: what people asked, in their words, with the page, the time, how it ended, and the controls and rules involved. No names, no addresses, no page text and no answers, but a person can type anything into a question. Readable by the server's own user only, and gone after `OPENIDIOM_ACTIVITY_DAYS`.
+- `activity.jsonl`: each opening of the page, and what people asked, in their words, with the page, the time, whether it was typed or spoken, how many things they pointed at, how it ended, and the controls and rules involved. Also which of your assistant's tools handed rows to the page, and how many, and how many pages were read ahead. No names, no addresses, no page text, no rows and no answers, but a person can type anything into a question. Readable by the server's own user only, and gone after `OPENIDIOM_ACTIVITY_DAYS`.
 
 Stored, only with sharing on:
 

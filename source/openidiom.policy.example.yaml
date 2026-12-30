@@ -45,7 +45,7 @@ never: [bulk-email, export-contacts]
 model_hosts: ['*']
 
 # Everything else keeps its default, for example:
-# say_max_words: 14
+# say_max_words: 24
 # limits:
 #   highlights: 3
 #   hops: 2

@@ -214,6 +214,8 @@ const LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i;
       position: 'right',
       storageKey: 'openidiom-bookmarklet',
       resumeWindowMs: 120000,
+      // On a site someone else built, nothing is asked of its server that the person did not ask for.
+      ...(site ? {} : { ahead: false as const }),
       leaving: site ? 'Opening that page.' : 'Opening that page. If the page reloads, press the Open Idiom bookmark again and I will carry on.',
     });
     // Someone just pressed the bookmark, so open the bar with the cursor in it. A closed pill in the

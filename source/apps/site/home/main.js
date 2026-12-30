@@ -8,12 +8,14 @@ const PROMPT = 'Read https://raw.githubusercontent.com/dilipkj/openidiom/main/do
 const state = { ...START };
 const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 let held = false;
+let stepHeld = false;
 
 const look = (v, path) => path.split('.').reduce((o, k) => (o == null ? o : o[k]), v);
 const fill = (v, text) => text.replace(/\{%([\w.]+)%\}/g, (_, p) => String(look(v, p) ?? ''));
 
 const bound = [...document.querySelectorAll('[data-b]')].map((el) => [el, JSON.parse(el.dataset.b)]);
 const words = [...document.querySelectorAll('[data-t]')];
+const steps = [...document.querySelectorAll('[data-step]')];
 
 function paint() {
   const v = vals(state);
@@ -23,6 +25,7 @@ function paint() {
       if (el.getAttribute(name) !== next) el.setAttribute(name, next);
     }
   }
+  steps.forEach((el, i) => el.classList.toggle('on', i === state.step));
   for (const el of words) {
     const next = String(look(v, el.dataset.t) ?? '');
     if (el.textContent !== next) el.textContent = next;
@@ -31,23 +34,28 @@ function paint() {
 function set(change) {
   Object.assign(state, change);
   paint();
+  if ('full' in change) { tellFrame(); requestAnimationFrame(fit); }
 }
 
-/** The step nearest the middle of the screen is the one the pinned picture shows. */
-function track(pick) {
-  const els = [...document.querySelectorAll('[data-step]')];
-  if (!els.length) return;
-  let step = pick ?? state.step;
-  if (pick === undefined) {
-    const mid = window.innerHeight * 0.5;
-    let best = Infinity;
-    els.forEach((el, i) => {
-      const r = el.getBoundingClientRect();
-      const d = Math.abs((r.top + r.bottom) / 2 - mid);
-      if (d < best) { best = d; step = i; }
-    });
-  }
-  if (step !== state.step) set({ step });
+/**
+ * The app in Play. It is laid out a little larger than its place and scaled down, so its first page fits with
+ * nothing to scroll. While nobody has clicked into it, the wheel belongs to this page: see `play.ts` in the app.
+ */
+const frame = document.querySelector('[data-appwin] iframe');
+const ROOM = 730;
+function fit() {
+  if (!frame) return;
+  const box = frame.parentElement;
+  const h = box.clientHeight - (box.querySelector('.appexit')?.offsetHeight ?? 0);
+  const wide = box.clientWidth > 720;
+  const k = wide && h > 0 ? Math.min(1, Math.max(0.72, h / ROOM)) : 1;
+  frame.style.flex = 'none';
+  frame.style.width = `${box.clientWidth / k}px`;
+  frame.style.height = `${h / k}px`;
+  frame.style.transform = k === 1 ? 'none' : `scale(${k})`;
+}
+function tellFrame() {
+  try { frame?.contentDocument?.documentElement.classList.toggle('play-full', state.full); } catch { /* not ready */ }
 }
 
 function full() {
@@ -69,7 +77,7 @@ document.addEventListener('click', (e) => {
   if (!el) return;
   const [what, n] = el.dataset.on.split(':');
   if (what === 'hero') { held = true; set({ hero: Number(n) }); }
-  else if (what === 'step') track(Number(n));
+  else if (what === 'step') { stepHeld = true; set({ step: Number(n) }); }
   else if (what === 'copy') copy();
   else if (what === 'full') full();
 });
@@ -81,10 +89,22 @@ document.addEventListener('fullscreenchange', () => {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && state.full && !document.fullscreenElement) full();
 });
-window.addEventListener('scroll', () => track(), { passive: true });
-window.addEventListener('resize', () => track(), { passive: true });
+document.addEventListener('keydown', (e) => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target instanceof Element && e.target.matches('[data-step]')) { e.preventDefault(); e.target.click(); }
+});
+if (frame) {
+  new ResizeObserver(fit).observe(frame.parentElement);
+  frame.addEventListener('load', tellFrame);
+  fit();
+}
+
+/** The steps take turns while they are on screen, until someone picks one. Beside each other only: on a phone each has its own picture. */
+let seen = false;
+if (steps.length && 'IntersectionObserver' in window) {
+  new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; }, { threshold: 0.5 }).observe(document.querySelector('#does'));
+  if (!still) setInterval(() => { if (seen && !stepHeld && !document.hidden && window.innerWidth > 900) set({ step: (state.step + 1) % 4 }); }, 5200);
+}
 
 if (!still) setInterval(() => { if (!held && !document.hidden) set({ hero: (state.hero + 1) % 4 }); }, 4200);
 setTimeout(() => set({ tryit: true }), 5000);
 window.OI.start(document);
-track();

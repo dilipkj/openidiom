@@ -94,7 +94,7 @@ See that it lands, in a real browser, with pictures. No key, and nothing to down
 npx openidiom-check http://localhost:5173
 ```
 
-Then measure it. The eval kit runs its 66 sample asks with a stand-in model and no key:
+Then measure it. The eval kit runs its 74 sample asks with a stand-in model and no key:
 
 ```
 npx openidiom-eval                               # with the SDK installed

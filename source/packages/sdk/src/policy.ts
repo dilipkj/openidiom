@@ -1,5 +1,7 @@
-import type { ControlInfo, PageInfo, Passage, Policy, PolicyInput, Snapshot, Verdict } from './types';
-import { VERBS } from './types';
+import { plainPath, readAddress } from './host';
+import type { Address } from './host';
+import type { ControlInfo, PageInfo, Passage, PointedAt, Policy, PolicyInput, Snapshot, Verdict } from './types';
+import { MAX_POINTS, VERBS } from './types';
 import { matchInstant } from './instant';
 import { globMatch, idKey } from './text';
 
@@ -36,7 +38,7 @@ export const DEFAULT_POLICY: Policy = deepFreeze<Policy>({
   },
   model_hosts: ['*'],
   sites: { allow: [], block: [] },
-  say_max_words: 14,
+  say_max_words: 24,
   limits: { highlights: 3, findings: 3, inks: 2, hops: 2, prompt_chars: 24000 },
   trail: { keep_days: 30, ask_text: true, quote_text: false },
   roles: {},
@@ -790,11 +792,23 @@ export function resolvePolicy(policy: Policy, role?: string): Policy {
 /* ------------------------------------------------------------------ */
 
 function urlPath(url: string): string {
+  if (typeof URL !== 'function') return plainPath(url);
   try {
     return new URL(url, 'http://openidiom.invalid').pathname;
   } catch {
     return '';
   }
+}
+
+/**
+ * The page an app names after the #, as a path: "/billing" for "#/billing", "#!/billing" and "#billing". Rules that
+ * keep something out look at it too. A rule that lets something in does not, because a link to any page can end in "#/deals".
+ */
+export function hashPath(url: unknown): string {
+  const at = typeof url === 'string' ? url.indexOf('#') : -1;
+  if (at < 0) return '';
+  const route = (url as string).slice(at + 1).trim().replace(/^!/, '').replace(/[?&].*$/s, '').replace(/^\/+/, '');
+  return route ? plainPath(`/${route}`) : '';
 }
 
 function pageCandidates(id: unknown, url: unknown): string[] {
@@ -809,13 +823,9 @@ function pageCandidates(id: unknown, url: unknown): string[] {
   return out;
 }
 
-/** Not in never_read, and in may_read. Patterns are tried against the page id, the full URL and the URL path. */
+/** Not in never_read, and in may_read. Patterns are tried against the page id, the full URL and the URL path, and never_read against the page after the # as well. */
 export function canRead(policy: Policy, page: { id: string; url?: string }): boolean {
-  if (!isRecord(page)) return false;
-  const candidates = pageCandidates(page.id, page.url);
-  if (!candidates.length) return false;
-  if (anyGlob(strings(policy, 'never_read'), candidates)) return false;
-  return anyGlob(strings(policy, 'may_read'), candidates) !== null;
+  return isRecord(page) && readState(policy, page.id, page.url) === 'read';
 }
 
 /* ------------------------------------------------------------------ */
@@ -994,7 +1004,7 @@ type ReadState = 'read' | 'blind' | 'never';
 function readState(policy: Policy, id: unknown, url: unknown): ReadState {
   const candidates = pageCandidates(id, url);
   if (!candidates.length) return 'blind';
-  if (anyGlob(strings(policy, 'never_read'), candidates)) return 'never';
+  if (anyGlob(strings(policy, 'never_read'), [...candidates, hashPath(url)])) return 'never';
   return anyGlob(strings(policy, 'may_read'), candidates) ? 'read' : 'blind';
 }
 
@@ -1085,6 +1095,7 @@ export function filterSnapshot(
     if (Array.isArray(page.aliases)) copy.aliases = page.aliases.filter((a): a is string => typeof a === 'string');
     if (state === 'blind') copy.loaded = false;
     else if (typeof page.loaded === 'boolean') copy.loaded = page.loaded;
+    if (page.ahead === true && copy.loaded) copy.ahead = true;
     pages.push(copy);
   }
 
@@ -1135,6 +1146,7 @@ export function filterSnapshot(
     if (Array.isArray(c.options)) copy.options = c.options.filter((o): o is string => typeof o === 'string');
     if (typeof c.value === 'string') copy.value = mask(c.value);
     if (typeof c.notReady === 'string') copy.notReady = mask(c.notReady);
+    if (c.rereads === true) copy.rereads = true;
     controls.push(copy);
   }
 
@@ -1153,14 +1165,21 @@ export function filterSnapshot(
       out.selection = from ? { passage: from, text: mask(sel.text) } : { text: mask(sel.text) };
     }
   }
-  const pt = s.point;
-  if (isRecord(pt) && typeof pt.text === 'string' && pt.text.trim()) {
+  const meant = [...(Array.isArray(s.also) ? s.also.slice(0, MAX_POINTS - 1) : []), s.point].flatMap((pt: unknown): PointedAt[] => {
+    if (!isRecord(pt) || typeof pt.text !== 'string' || !pt.text.trim()) return [];
     // Pointing at something the policy withholds gives the model nothing, not even that it was pointed at.
     const passage = typeof pt.passage === 'string' ? pt.passage : '';
     const control = !passage && typeof pt.control === 'string' ? pt.control : '';
-    const ok = passage ? kept.has(passage) : control ? controls.some((c) => c.id === control) : currentReadable;
-    if (ok) out.point = { ...(passage ? { passage } : control ? { control } : {}), text: mask(pt.text), ...(pt.loose === true ? { loose: true } : {}) };
-  }
+    const on = isRecord(pt.on) ? (pt.on as NonNullable<PointedAt['on']>) : null;
+    const open = isRecord(s.slates) && isRecord(s.slates.open) && Array.isArray(s.slates.open.blocks) ? s.slates.open.blocks : [];
+    const block = !on && !control && typeof pt.block === 'string' && open.some((b) => b.id === pt.block) ? pt.block : '';
+    const ok = on ? canRead(policy, on) : passage ? kept.has(passage) : control ? controls.some((c) => c.id === control) : !!block || currentReadable;
+    if (!ok) return [];
+    const at = { ...(on ? { on } : passage ? { passage } : control ? { control } : {}), ...(block ? { block, ...(typeof pt.column === 'string' && pt.column ? { column: pt.column } : {}) } : {}) };
+    return [{ ...at, text: mask(pt.text), ...(pt.loose === true ? { loose: true } : {}) }];
+  });
+  if (meant.length) out.point = meant.pop();
+  if (meant.length) out.also = meant;
   if (isRecord(s.slates)) {
     // Only the outline goes to a model, and only the passages it may read are named in it.
     const open = s.slates.open;
@@ -1246,18 +1265,18 @@ export function navVerdict(policy: Policy, target: PageInfo, fromUrl?: string): 
   const t: Partial<PageInfo> = isRecord(target) ? target : {};
   const label = short(typeof t.name === 'string' && t.name.trim() ? t.name : t.id ?? 'that page');
   const raw = typeof t.url === 'string' ? t.url.trim() : '';
-  let from: URL | null = null;
+  let from: Address | null = null;
   if (typeof fromUrl === 'string' && fromUrl.trim()) {
     try {
-      from = new URL(fromUrl.trim());
+      from = readAddress(fromUrl.trim());
     } catch {
       from = null;
     }
   }
-  let abs: URL | null = null;
+  let abs: Address | null = null;
   if (raw) {
     try {
-      abs = from ? new URL(raw, from) : new URL(raw);
+      abs = readAddress(raw, from?.href);
     } catch {
       abs = null;
     }
@@ -1281,6 +1300,8 @@ export function navVerdict(policy: Policy, target: PageInfo, fromUrl?: string): 
     if (abs.href !== raw) urls.push(abs.href);
     if (abs.pathname) urls.push(abs.pathname);
   }
+  const route = hashPath(raw);
+  if (route) urls.push(route);
   let urlWords = '';
   if (abs) urlWords = `${abs.pathname} ${abs.search} ${abs.hash}`;
   else if (raw) urlWords = raw;

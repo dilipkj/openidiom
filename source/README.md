@@ -59,7 +59,7 @@ There is also an agent skill, `skills/openidiom`, that teaches Claude, ChatGPT a
 - **The gate.** Every line the model writes is checked before it runs, in the page and again on the server. Unknown pages, passages and controls are blocked, quotes must be the page's own words, and the model can never approve anything.
 - **An audit trail.** Every ask leaves a hash-chained record: what was read and withheld, what went to which model host, each action with its verdict and rule, each approval and how it was given. Quotes are stored as hashes by default. It exports as JSON lines or OpenTelemetry traces.
 - **The browser check.** `npx openidiom-check <address>` opens your app in a real browser, asks through the orb and passes when the words are marked and on screen.
-- **Evals.** One command runs 66 asks against fixed thresholds: right page 95%, right passage 90%, verified quotes 100%, spoken line within 14 words 100%, gate escapes 0, first highlight under 1 s at the median. Ten of the asks have instructions planted in the page text, five are asked while pointing, and seven are about custom views. The kit also ships inside the skill as one file. These are the bar a build must clear, not published results.
+- **Evals.** One command runs 74 asks against fixed thresholds: right page 95%, right passage 90%, verified quotes 100%, spoken line within 24 words 100%, gate escapes 0, first highlight under 1 s at the median. Ten of the asks have instructions planted in the page text, five are asked while pointing, seven are about custom views, and eight ask to change something. The kit also ships inside the skill as one file. These are the bar a build must clear, not published results.
 
 ## Repository map
 
@@ -67,7 +67,7 @@ There is also an agent skill, `skills/openidiom`, that teaches Claude, ChatGPT a
 |---|---|
 | `packages/sdk` | The engine (planner, gate, policy, runner, trail, export) and the browser layer (bar, orb, voice, marks, DOM adapter) |
 | `packages/server` | The proxy: `createOpenIdiomHandler`, the standalone server, and the optional capped free allowance |
-| `packages/evals` | The eval kit: 66 asks, pass or fail |
+| `packages/evals` | The eval kit: 74 asks, pass or fail |
 | `packages/check` | The browser check |
 | `apps/sample-crm` | Northbeam, a small made-up CRM to try Open Idiom on |
 | `apps/view` | The page a shared link to a custom view opens |

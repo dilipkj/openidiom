@@ -7,7 +7,7 @@ export { checkAction, countFill, countMark } from '../../sdk/src/gate';
 export { filterSnapshot, hostAllowed, parsePolicy, resolvePolicy } from '../../sdk/src/policy';
 export { anthropic, CLAUDE_DEFAULT_MODEL } from '../../sdk/src/providers/anthropic';
 export { SLATE_CAPS, SLATE_MAX_TOKENS } from '../../sdk/src/slates';
-export { ProviderError, SLATE_KINDS, VERSION } from '../../sdk/src/types';
+export { MAX_POINTS, ProviderError, SLATE_KINDS, VERSION } from '../../sdk/src/types';
 export type {
   ControlInfo,
   Decision,
@@ -15,6 +15,7 @@ export type {
   Passage,
   PlanInput,
   PlanResult,
+  PointedAt,
   PointerMiss,
   Policy,
   PolicyInput,

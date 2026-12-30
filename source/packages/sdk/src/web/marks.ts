@@ -40,11 +40,14 @@ const SHAPE_OF: Partial<Record<MarkStyle, Shape>> = {
 const hasFill = (style: MarkStyle): boolean => style.startsWith('highlight');
 
 type Shape = 'circle' | 'underline' | 'bracket';
-type Place = 'margin' | 'beside' | 'before' | 'above' | 'below';
+const ROW = 'tr,[role="row"]';
+type Place = 'margin' | 'row' | 'beside' | 'before' | 'above' | 'below';
 
 interface Mark {
   kind: 'highlight' | 'ink';
   range: Range;
+  /** A highlight's words when it was made. */
+  words?: string;
   shape?: Shape;
   note?: string;
   /** Chosen once when the note lands; resizes keep it unless the margin gets too narrow. */
@@ -269,6 +272,21 @@ function alive(range: Range, doc: Document): boolean {
   const a = range.startContainer;
   const b = range.endContainer;
   return !!a && !!b && a.isConnected && b.isConnected && a.ownerDocument === doc && !range.collapsed;
+}
+
+/** Where the words of the table row a quote is in end, or null outside a table. */
+function rowEnd(range: Range): number | null {
+  const row = startElement(range)?.closest(ROW);
+  if (!row) return null;
+  const all = row.ownerDocument.createRange();
+  let right = -Infinity;
+  const walker = row.ownerDocument.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    if (!/\S/.test((n as Text).data)) continue;
+    all.selectNodeContents(n);
+    for (const b of Array.from(all.getClientRects())) right = Math.max(right, b.right);
+  }
+  return Number.isFinite(right) ? right : null;
 }
 
 function startElement(range: Range): Element | null {
@@ -496,9 +514,9 @@ export class Marks {
 
   /**
    * Highlights the range, brings it into view and adds the margin note. Returns where the quote
-   * will be once the scroll ends, in viewport pixels, clamped to the viewport.
+   * will be once the scroll ends, in viewport pixels, clamped to the viewport. still: the page is not moved.
    */
-  highlight(range: Range, note?: string): Box {
+  highlight(range: Range, note?: string, still = false): Box {
     if (this.dead || !this.usable(range)) return { ...ZERO };
     try {
       this.mount();
@@ -511,16 +529,18 @@ export class Marks {
       }
       const text = typeof note === 'string' ? cutTo(note.replace(/\s+/g, ' ').trim(), 60) : '';
       const mark: Mark = {
-        kind: 'highlight', range, seed: hash(range.toString().slice(0, 400)), clips, backdrop,
+        kind: 'highlight', range, words: range.toString(), seed: hash(range.toString().slice(0, 400)), clips, backdrop,
         el: null, svg: null, boxes: [], anims: [],
       };
       if (text) mark.note = text;
       this.dress(mark);
       const landed: { box: Rect | null } = { box: null };
-      this.reveal(range, target, clips, (lines, ahead) => {
+      const land = (lines: Rect[], ahead: { dx: number; dy: number }): void => {
         landed.box = shift(union(lines), ahead.dx, ahead.dy);
         this.place(mark, lines, true);
-      });
+      };
+      if (still) land(lineBoxes(range), { dx: 0, dy: 0 });
+      else this.reveal(range, target, clips, land);
       if (!landed.box) {
         this.drop(mark);
         return { ...ZERO };
@@ -540,6 +560,12 @@ export class Marks {
     } catch {
       return { ...ZERO };
     }
+  }
+
+  /** The words that are highlighted now. */
+  words(): string[] {
+    if (this.marks.length) this.layout();
+    return this.marks.flatMap((m) => (m.kind === 'highlight' && m.words !== undefined ? [m.words] : []));
   }
 
   /** Circles or underlines the range in the ink colour. Does not scroll. */
@@ -823,7 +849,8 @@ export class Marks {
     try {
       this.mount();
       for (const m of this.marks.slice()) {
-        if (!alive(m.range, this.doc!)) {
+        // A long list uses its rows again for others as it scrolls, and a mark never stays on words it was not made for.
+        if (!alive(m.range, this.doc!) || (m.words !== undefined && m.range.toString() !== m.words)) {
           this.drop(m);
           this.marks = this.marks.filter((x) => x !== m);
           continue;
@@ -994,18 +1021,23 @@ export class Marks {
       // A drawing round the quote needs a little more air than a fill does.
       const gap = m.shape || this.look === 'spotlight' ? 8 : 3;
       const beside = vw - EDGE - (last.right + 8 + gap);
+      // In a table, the empty space after the row's last words, which leaves the row's own cells readable.
+      const end = rtl ? null : rowEnd(m.range);
+      const wall = Math.min(vw - EDGE, ...m.clips.filter((c) => !c.closest(ROW)).map((c) => c.getBoundingClientRect().right - 4));
+      const after = end === null ? 0 : wall - end - 12;
       // The note leans, so its right end sits higher than its left.
       const tilt = 3;
       const before = first.left - 8 - gap - EDGE;
       const spot = (at: Place): void => {
-        ({ w, h } = this.dressNote(el!, m, at, rtl, at === 'beside' ? Math.min(max, beside) : at === 'before' ? Math.min(max, before) : max, fresh));
-        x = at === 'beside' ? last.right + 8 + gap : at === 'before' ? first.left - 8 - gap - w : clamp(rtl ? first.right - w : first.left - 4, EDGE, Math.max(EDGE, vw - EDGE - w));
-        y = at === 'beside' ? (last.top + last.bottom - h) / 2 : at === 'before' ? (first.top + first.bottom - h) / 2 : at === 'above' ? first.top - h - gap : last.bottom + gap + tilt;
+        ({ w, h } = this.dressNote(el!, m, at, rtl, at === 'row' ? Math.min(max, after) : at === 'beside' ? Math.min(max, beside) : at === 'before' ? Math.min(max, before) : max, fresh));
+        x = at === 'row' ? end! + 12 : at === 'beside' ? last.right + 8 + gap : at === 'before' ? first.left - 8 - gap - w : clamp(rtl ? first.right - w : first.left - 4, EDGE, Math.max(EDGE, vw - EDGE - w));
+        y = at === 'row' || at === 'beside' ? (last.top + last.bottom - h) / 2 : at === 'before' ? (first.top + first.bottom - h) / 2 : at === 'above' ? first.top - h - gap : last.bottom + gap + tilt;
       };
-      if ((place === 'beside' && beside < 60) || (place === 'before' && before < 60)) place = undefined;
+      if ((place === 'beside' && beside < 60) || (place === 'before' && before < 60) || (place === 'row' && after < 90)) place = undefined;
       if (!place) {
         // The spot that covers the least of what is written there, so a note in a table leaves the next row readable.
         const spots: Place[] = [];
+        if (after >= 90) spots.push('row');
         if (first.top - o.top > 40) spots.push('above');
         spots.push('below');
         if (!rtl && beside >= 60) spots.push('beside');
@@ -1013,7 +1045,7 @@ export class Marks {
         let least = Infinity;
         for (const at of spots) {
           spot(at);
-          const covered = this.covers({ left: x, top: y, right: x + w, bottom: y + h }, m.range);
+          const covered = this.covers({ left: x, top: y, right: x + w, bottom: y + h }, m.range, el);
           if (covered >= least) continue;
           least = covered;
           place = at;
@@ -1037,7 +1069,7 @@ export class Marks {
     const color = this.strokeFor(under);
     const key = `${place}|${Math.round(maxWidth)}|${rtl}|${color}|${under.join(',')}`;
     if (!fresh && m.key === key && m.noteW !== undefined && m.noteH !== undefined) return { w: m.noteW, h: m.noteH };
-    const arrow = place === 'margin' || place === 'beside' ? (rtl ? '\u2192' : '\u2190') : place === 'above' ? '\u2193' : '\u2191';
+    const arrow = place === 'margin' || place === 'beside' || place === 'row' ? (rtl ? '\u2192' : '\u2190') : place === 'above' ? '\u2193' : '\u2191';
     const label = place === 'before' ? `${m.note} \u2192` : rtl && place === 'margin' ? `${m.note} ${arrow}` : `${arrow} ${m.note}`;
     if (el.textContent !== label) el.textContent = label;
     const visibility = el.style.visibility;
@@ -1060,10 +1092,16 @@ export class Marks {
   }
 
   /** How much writing a box would hide, in square pixels. The quote's own words count, since they are the answer. */
-  private covers(box: Rect, quote: Range): number {
+  private covers(box: Rect, quote: Range, own: Element): number {
     const doc = this.doc!;
     const seen = new Set<Element>();
     const texts: Rect[] = lineBoxes(quote);
+    for (const m of this.marks) {
+      if (!m.el || m.el === own) continue;
+      // Its edges lean and have a little air, so two notes on neighboring rows may touch.
+      const r = m.el.getBoundingClientRect();
+      if (r.width) texts.push({ left: r.left, right: r.right, top: r.top + 6, bottom: r.bottom - 6 });
+    }
     for (let y = box.top + 4; y < box.bottom; y += 9) {
       for (let x = box.left + 4; x < box.right; x += 14) {
         const el = doc.elementFromPoint(x, y);

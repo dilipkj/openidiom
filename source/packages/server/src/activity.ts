@@ -52,11 +52,12 @@ export interface Activity {
   handle(req: Request, path: string, call: ActivityCall): Promise<Response>;
 }
 
-export type AskOutcome = 'answered' | 'changed' | 'declined' | 'blocked' | 'unanswered' | 'waiting' | 'opened' | 'handed' | 'error' | 'unfinished';
+/** shown and unshown are about rows the app's own assistant handed to the page. The others are about an ask. */
+export type AskOutcome = 'shown' | 'unshown' | 'answered' | 'changed' | 'declined' | 'blocked' | 'unanswered' | 'waiting' | 'opened' | 'handed' | 'error' | 'unfinished';
 
 export interface ActivityAsk {
   at: string;
-  /** Null when the policy does not keep the words (`trail.ask_text: false`). */
+  /** Null when the policy does not keep the words (`trail.ask_text: false`), and when nobody asked. */
   text: string | null;
   page: string;
   outcome: AskOutcome;
@@ -65,6 +66,26 @@ export interface ActivityAsk {
   /** The rule that said no, by name. */
   rule: string;
   ms: number | null;
+  /** Rows the app's own assistant handed to the page: where they came from, how many there are and how many were marked. */
+  rows?: { source: string; of: number; marked: number };
+  /** The answer was written on the page before and brought over a page load, so no model was asked again. */
+  kept?: true;
+}
+
+/** Visits, and how many ways of working each one joined up. A visit is one opening of the page, and says nothing about who. */
+export interface ActivityVisits {
+  opened: number;
+  /** Someone asked at least once. Asks made by the app's own code are not counted. */
+  asked: number;
+  /** Asked, and also pointed at something, got a view, or said yes or no to a change. */
+  joined: number;
+  pointed: number;
+  spoke: number;
+  views: number;
+  /** A card asked them to approve something. */
+  cards: number;
+  /** They said yes or no to one, and did not only walk away. */
+  decided: number;
 }
 
 /** Paths of the activity page, wherever a proxy mounts it. */
@@ -80,14 +101,16 @@ const BATCHES = 120;
 
 /** What is kept of each kind of entry. Anything else in an entry is dropped before it is stored. */
 const KEEP: Record<string, string[]> = {
-  ask: ['text', 'page', 'via'],
+  ask: ['text', 'page', 'via', 'by_code', 'resumes'],
+  // Only for rows an assistant handed over, pages read ahead and an answer brought along.
+  read: ['via', 'source', 'of', 'shown', 'marked', 'rule'],
   policy: ['rule'],
   action: ['do', 'verdict', 'rule'],
   approval: ['target', 'decision'],
   ran: ['control'],
   instant: ['name'],
   error: ['code'],
-  done: ['stop', 'ms', 'verified', 'went', 'acted', 'views', 'keyword', 'handed_off'],
+  done: ['stop', 'ms', 'verified', 'went', 'acted', 'views', 'pointed', 'keyword', 'handed_off'],
 };
 
 export function activityMemory(): ActivityStore {
@@ -101,14 +124,21 @@ export function activityMemory(): ActivityStore {
 
 function clean(raw: unknown, at: string, visit: string): ActivityRow | null {
   const e = (raw ?? {}) as { ask?: unknown; seq?: unknown; type?: unknown; data?: unknown };
-  if (typeof e.ask !== 'string' || !e.ask || e.ask.length > 80 || typeof e.type !== 'string' || !Object.hasOwn(KEEP, e.type)) return null;
+  if (typeof e.ask !== 'string' || e.ask.length > 80 || typeof e.type !== 'string' || !Object.hasOwn(KEEP, e.type)) return null;
   if (typeof e.seq !== 'number' || !Number.isSafeInteger(e.seq) || e.seq < 1) return null;
   const from = (typeof e.data === 'object' && e.data !== null ? e.data : {}) as Record<string, unknown>;
+  // Rows are handed over and pages read ahead with no ask. Everything else belongs to one, and what an ask read is not kept.
+  if (e.ask ? e.type === 'read' && from.via !== 'kept' : e.type !== 'read' || (from.via !== 'tool' && from.via !== 'ahead')) return null;
   const data: ActivityRow['data'] = {};
   for (const key of KEEP[e.type]!) {
     const v = from[key];
     if (typeof v === 'string' && v) data[key] = v.slice(0, key === 'text' ? 500 : 120);
     else if (typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v))) data[key] = v;
+  }
+  if (e.type === 'read' && Array.isArray(from.pages)) {
+    // The ids of pages read ahead mean something on that one document only, so they are counted.
+    if (from.via === 'ahead') data.pages = Math.min(from.pages.length, 100);
+    else if (typeof from.pages[0] === 'string') data.page = from.pages[0].slice(0, 120);
   }
   return { at, visit, ask: e.ask, seq: e.seq, type: e.type, data };
 }
@@ -116,16 +146,17 @@ function clean(raw: unknown, at: string, visit: string): ActivityRow | null {
 const words = (v: unknown): string => (typeof v === 'string' ? v : '');
 const some = (v: unknown): boolean => typeof v === 'number' && v > 0;
 
-/** One ask, from its entries in order. Null for what nobody asked, and for commands such as "scroll down". */
+/** One ask, from its entries in order. Null for what nobody asked, and for commands such as "scroll down" that no rule or card stopped. */
 function askOf(rows: ActivityRow[]): ActivityAsk | null {
+  if (!rows[0]!.ask) return rows[0]!.data.via === 'tool' ? rowsOf(rows[0]!) : null;
   const ask = rows.find((r) => r.type === 'ask');
-  if (rows.some((r) => r.type === 'instant')) return null;
+  const instant = rows.find((r) => r.type === 'instant');
   const card = rows.filter((r) => r.type === 'approval' && r.data.decision !== 'held' && r.data.decision !== 'changed').at(-1);
-  // The app's own confirm() has a card and no ask. The person still said yes or no to something.
-  if (!ask && !card) return null;
   const done = rows.find((r) => r.type === 'done')?.data;
   // Only rules somebody wrote. A quote that is not on the page is refused too, but that is a miss.
   const rule = rows.map((r) => (r.type === 'policy' || (r.type === 'action' && r.data.verdict === 'block') ? words(r.data.rule).replace(/^server\./, '') : '')).find((r) => /^(policy|nav)\./.test(r)) ?? '';
+  // The app's own confirm() has a card and no ask. The person still said yes or no to something.
+  if (!card && (instant ? !rule : !ask)) return null;
   const ran = rows.find((r) => r.type === 'ran');
   const failed = rows.some((r) => r.type === 'error');
 
@@ -144,30 +175,66 @@ function askOf(rows: ActivityRow[]): ActivityAsk | null {
 
   return {
     at: (ask ?? rows[0]!).at,
-    text: ask ? words(ask.data.text) || null : null,
+    text: words(ask?.data.text) || words(instant?.data.name) || null,
     page: words(ask?.data.page),
     outcome,
     about: words(card?.data.target) || words(ran?.data.control),
     rule: outcome === 'blocked' ? rule : '',
     ms: typeof done?.ms === 'number' ? done.ms : null,
+    ...(rows.some((r) => r.type === 'read' && r.data.via === 'kept') ? { kept: true as const } : {}),
   };
+}
+
+/** What the visits in these rows add up to. */
+export function activityVisits(rows: ActivityRow[]): ActivityVisits {
+  const by = new Map<string, ActivityRow[]>();
+  for (const row of rows) by.set(row.visit, [...(by.get(row.visit) ?? []), row]);
+  const all = [...by.values()].map((list) => {
+    const code = new Set(list.filter((r) => r.data.by_code === true).map((r) => r.ask));
+    const own = list.filter((r) => !code.has(r.ask));
+    const has = (type: string, fits: (d: ActivityRow['data']) => boolean = () => true): boolean => own.some((r) => r.type === type && fits(r.data));
+    const asked = has('ask') || has('instant');
+    const pointed = has('done', (d) => some(d.pointed));
+    const views = has('done', (d) => some(d.views));
+    const cards = has('approval', (d) => d.decision === 'asked');
+    const decided = has('approval', (d) => d.decision === 'approved' || d.decision === 'declined');
+    return { asked, joined: asked && (pointed || views || decided), pointed, spoke: has('ask', (d) => d.via === 'voice'), views, cards, decided };
+  });
+  const count = (key: keyof (typeof all)[number]): number => all.filter((v) => v[key]).length;
+  return { opened: all.length, asked: count('asked'), joined: count('joined'), pointed: count('pointed'), spoke: count('spoke'), views: count('views'), cards: count('cards'), decided: count('decided') };
+}
+
+function rowsOf({ at, data }: ActivityRow): ActivityAsk {
+  const rows = { source: words(data.source), of: Number(data.of) || 0, marked: Number(data.marked) || 0 };
+  return { at, text: null, page: words(data.page), outcome: data.rule ? 'blocked' : data.shown === true ? 'shown' : 'unshown', about: '', rule: words(data.rule), ms: null, rows };
 }
 
 /** Every ask in these rows, newest first. */
 export function activityAsks(rows: ActivityRow[]): ActivityAsk[] {
   const by = new Map<string, ActivityRow[]>();
+  const resumed = new Set<unknown>();
   for (const row of rows) {
-    const id = `${row.visit}/${row.ask}`;
+    if (row.data.resumes) resumed.add(row.data.resumes);
+    const id = `${row.visit}/${row.ask || `#${row.seq}`}`;
     const list = by.get(id);
     if (list) list.push(row);
     else by.set(id, [row]);
   }
   return [...by.values()]
-    .map((list) => askOf(list.sort((a, b) => a.seq - b.seq)))
+    .map((list) => {
+      const one = askOf(list.sort((a, b) => a.seq - b.seq));
+      // The page closed under it and the next one carried on, so it is listed there.
+      return one?.outcome === 'unfinished' && resumed.has(list[0]!.ask) ? null : one;
+    })
     .filter((a): a is ActivityAsk => a !== null)
     // Asks that came in one batch have the same time, and the later one is the newer.
     .reverse()
     .sort((a, b) => b.at.localeCompare(a.at));
+}
+
+/** How many times a page was read in the background before anyone opened it. */
+export function activityAhead(rows: ActivityRow[]): number {
+  return rows.reduce((sum, r) => sum + (r.type === 'read' && r.data.via === 'ahead' ? Number(r.data.pages) || 0 : 0), 0);
 }
 
 const digest = async (text: string): Promise<Uint8Array> => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
@@ -243,6 +310,12 @@ export function createActivity(opts: ActivityOptions): Activity {
     return inTurn(async () => {
       const at = now().toISOString();
       const fresh: ActivityRow[] = [];
+      // The first batch of a visit counts it, also when nobody asked anything.
+      const open: ActivityRow = { at, visit, ask: '', seq: 0, type: 'open', data: {} };
+      if (!seen.has(keyOf(open))) {
+        seen.add(keyOf(open));
+        fresh.push(open);
+      }
       for (const e of entries) {
         const row = clean(e, at, visit);
         // A page that did not hear back sends the same entries again.
@@ -274,7 +347,7 @@ export function createActivity(opts: ActivityOptions): Activity {
     }
     return inTurn(async () => {
       if (prune()) await store.replace(rows);
-      return json(200, { asks: activityAsks(rows).slice(0, 1000), days, settings: call.settings });
+      return json(200, { asks: activityAsks(rows).slice(0, 1000), visits: activityVisits(rows), ahead: activityAhead(rows), days, settings: call.settings });
     });
   }
 

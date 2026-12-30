@@ -6,17 +6,23 @@
  * The engine part (checking, changing, refreshing) is ../slates.ts and never touches the page.
  */
 import type { Policy, SentNote, Slate, SlateAction, SlateKind, SlateNote, Snapshot, SnapshotRequest } from '../types';
+import { pointsOf } from '../types';
 import { filterSnapshot, neverReadPages } from '../policy';
-import { SLATE_CAPS, SLATE_KIND_NAMES, answerNotes, changeSlate, makeSlate, notesToSend, outlineSlate, refreshSlate, reviveSlate, viewBlock, pagesOf } from '../slates';
+import { SLATE_CAPS, SLATE_KIND_NAMES, answerNotes, changeSlate, checkSlate, makeSlate, notesToSend, outlineSlate, refreshSlate, reviveSlate, viewBlock, pagesOf } from '../slates';
 import type { SlateBlockView, SlateRefresh, SlateViewRow } from '../slates';
-import { clip } from '../text';
+import { clip, idKey, passageKey } from '../text';
+import { isToolPage, rowsFrom } from '../handoff';
 import { controlVerdict } from '../policy';
 import { packView } from '../shared';
 import type { SharedView } from '../shared';
 import type { DomAdapter, ElementLookup } from './adapter';
+import { givenName, howMany } from './given';
+import type { Given, Shelf } from './given';
 import { readLook } from './look';
 import type { SlateLook } from './look';
 import { createNotes } from './notes';
+import { elementAt, sameTarget } from './pointing';
+import type { PointTarget } from './pointing';
 import { ShareError, createSharing, drawShareBox, roomFor } from './share';
 import type { ShareConfig, SharedLink } from './share';
 import { SHEET_CSS, aboutRow, createDrawer, kindsFor, lookVars, maker } from './sheet';
@@ -87,7 +93,8 @@ export interface DeskParts {
   key: string;
   config: SlatesConfig;
   root?: ElementLookup;
-  adapter: DomAdapter;
+  /** The page, with the rows the app's own tools brought back. */
+  shelf: Shelf;
   /** Id of the app's page, as it says itself. */
   current(): string;
   policy(): Policy;
@@ -116,6 +123,8 @@ export interface Desk extends SlateDesk {
   redress(): void;
   /** Said out loud while a note is being written: it goes in the note. */
   dictate(text: string): boolean;
+  /** The open view, for a pointer that works on it as on the page. */
+  readonly sheet: Element | null;
   destroy(): void;
 }
 
@@ -154,7 +163,8 @@ const kindOf = (word: string): SlateKind | undefined => KIND_WORDS.find(([re]) =
 
 export function createDesk(parts: DeskParts): Desk {
   const { doc, win, config } = parts;
-  const base = parts.adapter;
+  const { shelf } = parts;
+  const base = shelf.adapter;
   const storeKey = `${parts.key}:slates`;
   const store: SlateStore = config.store ?? {
     load: () => {
@@ -198,6 +208,9 @@ export function createDesk(parts: DeskParts): Desk {
   let worn: Record<string, string> = {};
   let poll = 0;
 
+  /** The view a hand-over drew last. A second tool in the same answer adds to it. */
+  let fed = { id: '', at: 0 };
+
   const isSaved = (id: string): boolean => saved.some((s) => s.id === id);
   const now = (): string => new Date().toISOString();
   const tell = (): void => {
@@ -228,7 +241,8 @@ export function createDesk(parts: DeskParts): Desk {
   };
   /** The view an ask can change: the open one, or the one the person had last. */
   const current = (): Slate | null => open ?? saved.find((s) => s.id === lastId) ?? (draft?.id === lastId ? draft : null);
-  const put = (slate: Slate): void => {
+  const put = (next: Slate): void => {
+    const slate = wholeTotals(next);
     open = slate;
     lastId = slate.id;
     if (isSaved(slate.id)) {
@@ -260,17 +274,122 @@ export function createDesk(parts: DeskParts): Desk {
     if (open) {
       delete snap.inView;
       delete snap.selection;
-      delete snap.point;
     }
+    // While a view is open the page is under it, and "this" is something on the view.
+    const points = pointsOf(snap).filter((p) => !!p.block === !!open);
+    delete snap.point;
+    delete snap.also;
+    if (points.length) snap.point = points.pop();
+    if (points.length) snap.also = points;
     return snap;
   }
   /** Names of the pages the policy keeps from the model, as they were at the last read. */
   let unread: string[] = [];
   const readable = async (): Promise<Snapshot> => {
     const all = await snapshot();
+    // Rows that were handed over on an earlier visit are not here now, which is not the same as not allowed.
+    const used = [...saved, ...(open ? [open] : []), ...(draft ? [draft] : [])].flatMap((s) => s.blocks.flatMap((b) => b.rows.flatMap((r) => [r.page, ...(r.more ?? []).map((m) => m.page)])));
+    for (const id of new Set(used)) if (isToolPage(id) && !all.pages.some((p) => idKey(p.id) === id)) all.pages.push({ id, name: names.get(id) ?? givenName(id), loaded: false });
     unread = neverReadPages(parts.policy(), all).map((p) => p.name || p.id);
     return filterSnapshot(parts.policy(), all).snapshot;
   };
+
+  /* ---- rows from the app's own tools ---- */
+
+  /** A sum over some of the rows would read as the sum of them all. */
+  function wholeTotals(slate: Slate): Slate {
+    const partOf = (page: string): boolean => {
+      const g = shelf.list.find((x) => x.id === page);
+      return !!g && g.total > g.rows.length;
+    };
+    const cut = (b: Slate['blocks'][number]): boolean => !!b.total && b.rows.some((r) => partOf(r.page));
+    if (!slate.blocks.some(cut)) return slate;
+    return { ...slate, blocks: slate.blocks.map((b) => {
+      if (!cut(b)) return b;
+      const { total: _, ...rest } = b;
+      return rest;
+    }) };
+  }
+
+  const clock = (at: number): string => new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  /** Rows that were handed over are as old as the call that got them, whenever the view was drawn. */
+  function checkedAt(slate: Slate, time: string): string {
+    const pages = [...new Set(slate.blocks.flatMap((b) => b.rows.map((r) => r.page)))];
+    const from = shelf.list.filter((g) => pages.includes(g.id));
+    const told = from.map((g) => `${from.length > 1 ? `${g.title}: ` : ''}${g.total > g.rows.length || g.rows.length > SLATE_CAPS.rows ? `${howMany(g, SLATE_CAPS.rows).replace(/^t/, 'T')}. ` : ''}Fetched at ${clock(g.at)}.`).join(' ');
+    return pages.every(isToolPage) ? told : `Checked at ${time}.${told ? ` ${told}` : ''}`;
+  }
+
+  /** Asks the sources of a view for their rows again. What to tell the person, when one of them cannot be asked. */
+  async function giveAgain(slate: Slate): Promise<string> {
+    const pages = new Set(slate.blocks.flatMap((b) => b.rows.map((r) => r.page)));
+    let old: Given | null = null;
+    for (const g of shelf.list.filter((x) => pages.has(x.id))) {
+      try {
+        const data = g.again ? await g.again() : undefined;
+        const rows = data === undefined ? null : rowsFrom(data);
+        if (rows?.rows.length) shelf.take({ ...g, data, total: undefined }, rows);
+        else old = g;
+      } catch {
+        old = g;
+      }
+    }
+    if (old) return `${old.name} is as it was at ${clock(old.at)}. Ask again for newer rows.`;
+    return [...pages].some((p) => isToolPage(p) && !shelf.list.some((g) => g.id === p)) ? 'Some of this was fetched on an earlier visit. Ask again for newer rows.' : '';
+  }
+
+  /** The rows as a table, straight from the tool's own columns. No model is asked, so it is there at once. Only when somebody asks for one. */
+  async function drawGiven(g: Given, near = 0, from?: Snapshot): Promise<boolean> {
+    const snap = from ?? (await readable());
+    const first = Math.floor(near / SLATE_CAPS.rows) * SLATE_CAPS.rows;
+    const columns = g.columns.slice(0, SLATE_CAPS.columns);
+    const rows = snap.passages.filter((p) => p.page === g.id).map((p) => ({ p, at: shelf.row(p.id)?.i ?? 0 })).filter((r) => r.at >= first && r.at < first + SLATE_CAPS.rows).map(({ p, at }) => ({
+      chunk: p.id,
+      cells: shelf.cells(g, at, p.text).slice(0, columns.length),
+    }));
+    const block = { kind: 'table', title: first ? `${g.title}, from row ${first + 1}` : g.title, columns, rows };
+    const action = checkSlate({ do: 'slate', title: g.title, blocks: [block] }, snap)?.action;
+    if (!action?.blocks || dead) return false;
+    const joins = !!open && open.id === fed.id && Date.now() - fed.at < 30_000 && open.blocks.length < SLATE_CAPS.blocks;
+    const at = now();
+    undo = [];
+    news = [];
+    if (joins && open) {
+      const had = open.blocks.find((b) => b.rows.some((r) => r.page === g.id));
+      const base = had ? changeSlate(open, { do: 'slate', change: [{ block: had.id, title: block.title, columns: action.blocks[0]!.columns, rows: action.blocks[0]!.rows }] }, snap, at) : changeSlate(open, { do: 'slate', change: [{ add: action.blocks[0]! }] }, snap, at);
+      put(base);
+    } else {
+      const slate = makeSlate(action, snap, { id: newId(), ask: '', at });
+      draft = slate;
+      put(slate);
+    }
+    // Rows past the ones drawn are known, and are not news.
+    put({ ...open!, seen: open!.seen.filter((s) => !isToolPage(s.page)) });
+    names.set(g.id, g.name);
+    fed = { id: open!.id, at: Date.now() };
+    mountSheet();
+    draw();
+    tell();
+    return true;
+  }
+
+  /** The rows an answer points at, on the view. */
+  let hit = new Set<string>();
+  const rowNode = (chunk: string): HTMLElement | null => sheet?.querySelector<HTMLElement>(`[data-chunk="${chunk}"]`) ?? null;
+  function mark(): void {
+    for (const node of sheet?.querySelectorAll('[data-chunk]') ?? []) node.classList.toggle('hit', hit.has(node.getAttribute('data-chunk')!));
+  }
+  async function pointIn(g: Given, i: number, chunk: string): Promise<{ x: number; y: number; w: number; h: number } | undefined> {
+    const id = passageKey(chunk);
+    if (!rowNode(id)) await drawGiven(g, i);
+    const node = rowNode(id);
+    if (!node) return undefined;
+    hit.add(id);
+    mark();
+    node.scrollIntoView({ block: 'center' });
+    const r = node.getBoundingClientRect();
+    return { x: r.left, y: r.top, w: r.width, h: r.height };
+  }
 
   /* ---- the sheet over the page ---- */
 
@@ -400,10 +519,15 @@ export function createDesk(parts: DeskParts): Desk {
 
   /* ---- drawing ---- */
 
-  const pageName = (id: string): string => names.get(id) ?? (id ? id[0]!.toUpperCase() + id.slice(1) : 'the page');
+  const pageName = (id: string): string => names.get(id) ?? (isToolPage(id) ? givenName(id) : null) ?? (id ? id[0]!.toUpperCase() + id.slice(1) : 'the page');
 
   const { el, button, icon } = maker(doc);
   function openSource(row: { chunk: string; page: string }): void {
+    if (isToolPage(row.page)) {
+      const at = shelf.list.find((g) => g.id === row.page)?.url;
+      if (at) win.open(at, '_blank', 'noopener,noreferrer');
+      return;
+    }
     close();
     void base.reveal(row.chunk, row.page);
   }
@@ -432,10 +556,123 @@ export function createDesk(parts: DeskParts): Desk {
     doc,
     pageName,
     onSource: openSource,
+    canOpen: (page) => !isToolPage(page) || !!shelf.list.find((g) => g.id === page)?.url,
     onKind: (block, kind) => edit({ do: 'slate', change: [{ block, kind }] }, block),
     own: ownComponent,
   });
   const { drawBlock } = drawer;
+
+  /* ---- pointing at a part of the view ---- */
+
+  const upFrom = (at: Element): Element | null => at.assignedSlot ?? at.parentElement;
+
+  /** The cell, row, column or block an element on the sheet belongs to. The app's own table counts the same as ours. */
+  function targetOn(from: Element | null): PointTarget | null {
+    if (!open || !sheet) return null;
+    let cell: Element | null = null;
+    for (let at = from; at && at !== sheet; at = upFrom(at)) {
+      if (at.hasAttribute('data-openidiom-ui') || at.hasAttribute('data-openidiom-note')) return null;
+      if (at.matches('th,td')) cell = at;
+      const spot = at.tagName === 'H2' ? undefined : drawer.spots.get(at);
+      const id = spot ? spot.block : at.matches('section.bk') ? (drawer.spots.get(at.querySelector('h2') ?? at)?.block ?? '') : null;
+      if (id === null) continue;
+      const block = open.blocks.find((b) => b.id === id);
+      if (!block) return null;
+      const view = viewBlock(block);
+      const column = cell ? view.columns[(cell as HTMLTableCellElement).cellIndex]?.name : undefined;
+      const row = spot?.row ? view.rows.find((r) => r.key === spot.row) : undefined;
+      if (row && cell && column) return { text: clip(row.cells[(cell as HTMLTableCellElement).cellIndex]?.text, 200) || column, el: cell, view: { block: id, column, passage: row.chunk } };
+      if (row) return { text: spot!.about, el: at, view: { block: id, passage: row.chunk } };
+      if (cell && column) return { text: column, el: cell, box: () => columnBox(cell!), view: { block: id, column } };
+      return { text: view.title, el: at, view: { block: id } };
+    }
+    return null;
+  }
+
+  /** What the person points at now, so "drop this column" needs no model. */
+  let shown: PointTarget[] = [];
+  /** They only rested there while they talked, so one "this" is the last of them. */
+  let restedOnly = false;
+
+  /** An ask that only shapes the part of the view the person points at, done at once. Null when it is about something else. */
+  function shape(q: string): string | null {
+    const meant = restedOnly && !/\b(?:these|those|them|both)\b/.test(q) ? shown.slice(-1) : shown;
+    const at = meant.flatMap((t) => t.view ?? []);
+    if (!open || !at.length || at.length < meant.length) return null;
+    const views = open.blocks.map(viewBlock);
+    const view = views.find((v) => v.id === at[0]!.block);
+    if (!view) return null;
+    const { column } = at[0]!;
+    const ONE = '(?:this|that|it|these|those|them)';
+    const AWAY = '(?:drop|hide|remove|delete|lose|take away|get rid of)';
+    const is = (re: string): RegExpExecArray | null => new RegExp(`^(?:${re})$`).exec(q);
+    const away = (what: string): boolean => !!is(`${AWAY} ${ONE}${what}|take ${ONE}${what} (?:out|off|away)`);
+    const columns = at.every((a) => a.column && !a.passage);
+    if (at.every((a) => a.column) && away(columns ? '(?: columns?)?' : ' columns?')) {
+      const blocks = [...new Set(at.map((a) => a.block))];
+      if (blocks.some((b) => views.find((v) => v.id === b)!.columns.length <= new Set(at.filter((a) => a.block === b).map((a) => a.column)).size)) return 'That is all there is in it, so I left it.';
+      edit({ do: 'slate', change: blocks.map((b) => ({ block: b, hide: [...new Set(at.filter((a) => a.block === b).map((a) => a.column!))] })) });
+      const names = [...new Set(at.map((a) => a.column!))];
+      return `${listed(names)} ${names.length === 1 ? 'is' : 'are'} hidden.`;
+    }
+    if (at.every((a) => a.passage && a.block === view.id) && away(at.some((a) => a.column) ? ' (?:rows?|ones?|lines?|cards?)' : '(?: (?:rows?|ones?|lines?|cards?))?')) {
+      const rest = view.rows.filter((r) => !at.some((a) => a.passage === r.chunk)).map((r) => r.chunk);
+      if (!rest.length) return 'Nothing would be left, so I kept it.';
+      edit({ do: 'slate', change: [{ block: view.id, only: rest }] });
+      return at.length === 1 ? 'Took it out.' : 'Took them out.';
+    }
+    if (at.length > 1) return null;
+    if (column && is(`sort(?: it)?(?: by| on)? ${ONE}(?: column)?`)) {
+      const desc = view.columns.find((c) => c.name === column)?.type === 'amount';
+      edit({ do: 'slate', change: [{ block: view.id, sort: column, desc }] });
+      return `Sorted by ${column.toLowerCase()}${desc ? ', largest first' : ''}.`;
+    }
+    if (column && is(`group(?: it)? by ${ONE}(?: column)?`)) {
+      edit({ do: 'slate', change: [{ block: view.id, group: column }] });
+      return `Grouped by ${column.toLowerCase()}.`;
+    }
+    const make = is(`(?:make|turn|show|draw) ${ONE}(?: (?:view|block|section|part|table|list))?(?: (?:to|into|as|be|look like))?(?: an?| some)? ((?:key )?(?:tables?|timelines?|cards?|figures|numbers|bars|bar charts?|charts?|lists?))`);
+    const kind = make ? kindOf(make[1]!) : undefined;
+    if (kind && kind !== view.kind) {
+      if (!kindsFor(view).includes(kind)) return `${view.title} has no ${kind === 'timeline' ? 'dates' : 'amounts'} to draw that with.`;
+      edit({ do: 'slate', change: [{ block: view.id, kind }] });
+      return `Here it is as ${kind === 'cards' || kind === 'numbers' || kind === 'bars' ? '' : 'a '}${SLATE_KIND_NAMES[kind].toLowerCase()}.`;
+    }
+    const move = is(`(?:move|put|show) ${ONE}(?: (?:block|section|part|table))? (?:to the |at the |on )?(top|first|up|down|last|bottom)`);
+    if (move && views.length > 1) {
+      const to = ({ top: 'first', bottom: 'last' } as Record<string, string>)[move[1]!] ?? move[1]!;
+      edit({ do: 'slate', change: [{ block: view.id, move: to as 'first' }] });
+      return 'Moved.';
+    }
+    if (!column && !at[0]!.passage && views.length > 1 && away('(?: (?:block|section|part|table|chart|timeline|list))?')) {
+      edit({ do: 'slate', change: [{ block: view.id, remove: true }] });
+      return 'Took it out.';
+    }
+    return null;
+  }
+
+  /** A heading stands for its whole column, so the ring goes round all of it. */
+  function columnBox(th: Element): DOMRect | null {
+    const top = th.getBoundingClientRect();
+    const table = th.closest('table')?.getBoundingClientRect();
+    return top.width ? new DOMRect(top.left, top.top, top.width, Math.max(top.height, (table?.bottom ?? top.bottom) - top.top)) : null;
+  }
+
+  /** Blocks, their columns and their rows, from top to bottom, for pointing with the keyboard. */
+  function stepOn(from: PointTarget | null, by: 1 | -1): PointTarget | null {
+    if (!sheet) return null;
+    const all: Element[] = [];
+    for (const section of sheet.querySelectorAll('section.bk')) {
+      const slot = section.querySelector('slot');
+      const body = [section, ...(slot?.assignedElements() ?? [])];
+      all.push(section, ...body.flatMap((b) => [...b.querySelectorAll('thead th')]), ...body.flatMap((b) => [...b.querySelectorAll('*')]).filter((e) => drawer.spots.get(e)?.row));
+    }
+    const targets = all.map(targetOn).filter((t): t is PointTarget => !!t);
+    const at = targets.findIndex((t) => sameTarget(t, from));
+    const next = targets[at < 0 ? (by > 0 ? 0 : targets.length - 1) : at + by] ?? null;
+    next?.el?.scrollIntoView({ block: 'nearest' });
+    return next;
+  }
 
   /* ---- notes ---- */
 
@@ -522,7 +759,7 @@ export function createDesk(parts: DeskParts): Desk {
     const time = new Date(slate.checked).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     // "Every payment" sounds complete. When the policy kept a page out, the person hears which one.
     const without = unread.length && WANTS_ALL.test(slate.ask) ? ` ${listed(unread)} ${unread.length === 1 ? 'is private in this app, so it is' : 'are private in this app, so they are'} not included.` : '';
-    const meta = el('p', 'meta', `${kept ? 'Your view' : 'Draft view'} from ${from.join(', ')}. Checked at ${time}.${without}`);
+    const meta = el('p', 'meta', `${kept ? 'Your view' : 'Draft view'} from ${from.join(', ')}. ${checkedAt(slate, time)}${without}`);
     const small = (label: string, face: string, run: () => void): HTMLButtonElement => {
       const b = button('', 'b i', run);
       b.title = label;
@@ -576,6 +813,7 @@ export function createDesk(parts: DeskParts): Desk {
     drawn = next;
     inner.append(grid);
     sheet.replaceChildren(inner);
+    mark();
     notes.draw();
     sheet.scrollTop = top;
     if (focus === 'title') title.focus({ preventScroll: true });
@@ -956,6 +1194,7 @@ export function createDesk(parts: DeskParts): Desk {
   async function refresh(): Promise<SlateRefresh | null> {
     if (!open) return null;
     const slate = open;
+    const asked = await giveAgain(slate);
     const got = refreshSlate(slate, await readable(), now());
     if (open !== slate) return null;
     news = got.fresh;
@@ -963,7 +1202,7 @@ export function createDesk(parts: DeskParts): Desk {
     draw();
     tell();
     void takeIn();
-    parts.status(got.changed ? `${plural(got.changed, 'value')} changed.` : got.gone ? `${plural(got.gone, 'row')} no longer in the app.` : 'Everything still matches the app.');
+    parts.status(asked ? asked : got.changed ? `${plural(got.changed, 'value')} changed.` : got.gone ? `${plural(got.gone, 'row')} no longer in the app.` : 'Everything still matches the app.');
     return got;
   }
 
@@ -1001,13 +1240,16 @@ export function createDesk(parts: DeskParts): Desk {
     return `Here it is as ${kind === 'cards' || kind === 'numbers' || kind === 'bars' ? '' : 'a '}${SLATE_KIND_NAMES[kind].toLowerCase()}.`;
   }
 
-  async function command(text: string): Promise<{ name: string; say?: string } | null> {
+  async function command(text: string): Promise<{ name: string; say?: string; about?: string[] } | null> {
     const raw = text.trim().replace(/[.!?]+$/, '');
     const q = raw.toLowerCase().replace(/^(?:please|ok|okay|now|and)\s+/, '').replace(/\s+please$/, '').replace(/\s+/g, ' ');
     const thing = '(?:(?:this|the|my|that)(?: \\w+)? )?(?:slate|view|page|dashboard)';
     const is = (re: string): RegExpExecArray | null => new RegExp(`^(?:${re})$`, 'i').exec(q);
     const said = (part: string | undefined): string => (part ? clip(raw.slice(raw.toLowerCase().lastIndexOf(part.toLowerCase())), SLATE_CAPS.title).replace(/^["']|["']$/g, '') : '');
     if (open) {
+      const about = shown.map((t) => t.text);
+      const shaped = shape(q);
+      if (shaped) return { name: 'shape slate', say: shaped, about };
       const named = is(`(?:save|keep) (?:it|this|that|${thing}) (?:as|and call it|under) (.+)`) ?? is(`(?:call|name|rename) (?:it|this|that|${thing})(?: to| as)? (.+)`);
       if (named) {
         const title = said(named[1]);
@@ -1077,21 +1319,65 @@ export function createDesk(parts: DeskParts): Desk {
     close();
     return fn(...args);
   };
+  const onView = (g: Given): boolean => !!open?.blocks.some((b) => b.rows.some((r) => r.page === g.id));
+  shelf.views = {
+    draw: (g, snap) => drawGiven(g, 0, snap),
+    read: () => snapshot(),
+    covered: () => open !== null,
+    uncover: () => void (open && close()),
+    onShow: () => new Set((open?.blocks ?? []).flatMap((b) => b.rows.map((r) => r.page))),
+  };
   const adapter: DomAdapter = {
     ...base,
     snapshot,
-    go: uncover(base.go),
-    highlight: uncover(base.highlight),
-    ink: uncover(base.ink),
+    point: (t, loose) => {
+      shown = t ? [t].flat() : [];
+      restedOnly = loose === true;
+      base.point(t, loose);
+    },
+    pointAt: (x, y) => (open && sheet ? targetOn(elementAt(doc, x, y)) : base.pointAt(x, y)),
+    pointStep: (from, by) => (open && sheet ? stepOn(from, by) : base.pointStep(from, by)),
+    go: async (page) => {
+      const g = shelf.list.find((x) => x.id === idKey(page));
+      if (g) await drawGiven(g);
+      else {
+        close();
+        await base.go(page);
+      }
+    },
+    highlight: async (id, range, note, still) => {
+      const row = shelf.row(id);
+      if (row && onView(row.g)) return pointIn(row.g, row.i, id);
+      // A row's mark takes the view away itself, once the row is found on the page.
+      if (!row) close();
+      return base.highlight(id, range, note, still);
+    },
+    ink: async (id, range, shape) => {
+      const row = shelf.row(id);
+      if (row && onView(row.g)) return pointIn(row.g, row.i, id);
+      if (!row) close();
+      return base.ink(id, range, shape);
+    },
+    clearMarks: async (scope) => {
+      hit = new Set();
+      mark();
+      await base.clearMarks(scope);
+    },
     fill: base.fill && uncover(base.fill),
     setToggle: base.setToggle && uncover(base.setToggle),
     describe: base.describe && uncover(base.describe),
-    reveal: uncover(base.reveal),
+    reveal: async (id, page) => {
+      const row = shelf.row(id);
+      if (row && onView(row.g)) return !!(await pointIn(row.g, row.i, id));
+      if (!row) close();
+      return base.reveal(id, page);
+    },
     back: async () => {
       if (!open) return base.back?.() ?? false;
       close();
       return true;
     },
+    forward: base.forward && uncover(base.forward),
     scroll: async (cmd) => {
       if (!open || !sheet) return base.scroll?.(cmd) ?? false;
       const before = sheet.scrollTop;
@@ -1125,6 +1411,9 @@ export function createDesk(parts: DeskParts): Desk {
     },
     get draft() {
       return draft;
+    },
+    get sheet() {
+      return sheet;
     },
     get hasNav() {
       return navBox() !== null;

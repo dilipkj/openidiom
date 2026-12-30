@@ -15,3 +15,5 @@ export * from './trail';
 export * from './runner';
 export * from './export';
 export * from './testing';
+export { rowsFrom } from './handoff';
+export type { DataRows, SharedData, SharedResult } from './handoff';

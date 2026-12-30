@@ -5,7 +5,7 @@
  */
 export * from '../../sdk/src/types';
 export { createOpenIdiom } from '../../sdk/src/runner';
-export { parsePolicy, resolvePolicy, filterSnapshot, controlVerdict, navVerdict, hostAllowed, redactText } from '../../sdk/src/policy';
+export { parsePolicy, resolvePolicy, filterSnapshot, controlVerdict, navVerdict, hostAllowed, hashPath, redactText } from '../../sdk/src/policy';
 export { findQuote, normMap, countWords, findQuotes, globMatch, matchAny, passageKey, idKey } from '../../sdk/src/text';
 export { createLineFeeder } from '../../sdk/src/planner';
 export { matchInstant } from '../../sdk/src/instant';

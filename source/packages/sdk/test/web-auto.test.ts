@@ -254,6 +254,8 @@ const decide = (page: Page, approve: boolean, how: 'click' | 'word'): Promise<bo
 const log = async (page: Page): Promise<string> => (await page.textContent('#log')) ?? '';
 const controls = (page: Page): Promise<ControlInfo[]> =>
   page.evaluate(async () => (await (window as Win).__openidiomBookmarklet!.handle!()!.adapter.snapshot()).controls);
+const pageNames = (page: Page): Promise<string[]> =>
+  page.evaluate(async () => (await (window as Win).__openidiomBookmarklet!.handle!()!.adapter.snapshot()).pages.map((p) => p.name));
 
 describe('finding the controls of a page that declared none', () => {
   it('names each control the way a person would, and tells two alike apart', async () => {
@@ -450,9 +452,6 @@ describe('acting on found controls', () => {
 });
 
 describe('links that do something instead of opening a page', () => {
-  const pageNames = (page: Page): Promise<string[]> =>
-    page.evaluate(async () => (await (window as Win).__openidiomBookmarklet!.handle!()!.adapter.snapshot()).pages.map((p) => p.name));
-
   it('offers a download as a control that waits, never as a page', async () => {
     const page = await open('/billing.html');
     const names = await pageNames(page);
@@ -514,6 +513,73 @@ describe('moving between pages', () => {
     expect(done.said).toEqual(['The next invoice is 240 dollars.']);
     // Kept once, used once.
     expect(await page.evaluate(() => sessionStorage.getItem('openidiom:resume'))).toBeNull();
+    // The record says that the second is the first one carrying on.
+    const entries = await page.evaluate(() => (window as unknown as { __openidiomBookmarklet: { handle(): { trail: { entries(): Promise<{ type: string; ask: string; data: { resumes?: string } }[]> } } } }).__openidiomBookmarklet.handle().trail.entries());
+    const both = entries.filter((e) => e.type === 'ask');
+    expect(both).toHaveLength(2);
+    expect(both.map((e) => e.data.resumes)).toEqual([undefined, both[0]!.ask]);
+  });
+
+  // Routers change the address first and draw after, so the page just left is still on screen for a moment.
+  for (const [what, query] of [
+    ['links such as "#/reports"', 'style=slash'],
+    ['links such as "#reports"', 'style=name'],
+    ['a page that draws late', 'style=slash&wait=600'],
+    ['a page that says it is loading first', 'style=name&wait=600&loading'],
+  ] as const) {
+    it(`finds the answer behind ${what}`, async () => {
+      const page = await open(`/hash.html?${query}`);
+      const r = await ask(page, 'what is the win rate?');
+      expect(r.said).toEqual(['Opening reports.', 'The win rate is 41 percent.']);
+      expect(r.verified).toBe(1);
+      expect(asks.map((a) => a.hop)).toEqual([0, 1]);
+      expect(asks[1]!.snapshot.passages.map((p) => p.text).join(' ')).not.toContain('first day of each month');
+      // The page now holds an element named "reports". The address is still the reports page.
+      expect(asks[1]!.snapshot.pages.map((p) => p.name)).toContain('Home');
+      const back = await ask(page, 'when is the next invoice due?');
+      expect(back.said).toEqual(['Opening billing.', 'The next invoice is 240 dollars.']);
+    });
+  }
+
+  for (const style of ['slash', 'name']) {
+    it(`keeps a private page behind the # from the model (${style})`, async () => {
+      const page = await open(`/hash.html?style=${style}`);
+      await page.evaluate(() => (window as unknown as { __openidiomBookmarklet: { handle(): { setPolicy(p: object): unknown } } }).__openidiomBookmarklet.handle().setPolicy({ version: 1, never_read: ['/billing*'] }));
+      expect((await ask(page, 'when is the next invoice due?')).verified).toBe(0);
+      // The person opens it, and asks there.
+      await page.getByRole('link', { name: 'Billing' }).click();
+      await page.getByText('The next invoice is $240').waitFor();
+      expect((await ask(page, 'when is the next invoice due?')).verified).toBe(0);
+      expect(JSON.stringify(asks)).not.toContain('$240');
+      expect(asks.flatMap((a) => a.snapshot.pages.map((p) => p.name))).not.toContain('Billing');
+    });
+  }
+
+  it('leaves out links to a spot on the page, and bare links built as buttons', async () => {
+    const page = await open('/hash.html?style=name');
+    const names = await pageNames(page);
+    expect(names).toEqual(['Larkspur hash app', 'Home', 'Reports', 'Billing', 'Wipe data']);
+  });
+
+  it("never runs a link's own script when only the fragment changes", async () => {
+    const page = await open('/hash.html?style=name');
+    const id = await page.evaluate(async () => {
+      const a = (window as Win).__openidiomBookmarklet!.handle!()!.adapter as unknown as { snapshot(): Promise<Snapshot>; go(id: string): Promise<void> };
+      const to = (await a.snapshot()).pages.find((p) => p.name === 'Wipe data')!.id;
+      await a.go(to);
+      return to;
+    });
+    expect(id).toBeTruthy();
+    expect(new URL(page.url()).hash).toBe('#wipe');
+    expect(await log(page)).toBe('');
+  });
+
+  it('carries on when the page it opened never changes', async () => {
+    const page = await open('/hash.html?style=slash&still');
+    const t0 = Date.now();
+    const r = await ask(page, 'what is the win rate?');
+    expect(r.verified).toBe(0);
+    expect(Date.now() - t0).toBeLessThan(8000);
   });
 
   it('gives a button that pays a click-only card on the page it lands on', async () => {

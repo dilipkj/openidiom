@@ -48,7 +48,7 @@ Quote anything YAML could misread: CSS selectors with `[` (`"[data-private]"`, o
 | `navigation.never` | list | `javascript:*`, `data:*`, `blob:*`, `file:*` | A match is blocked |
 | `model_hosts` | list | `["*"]` | The only hosts a model call may go to. `"*"` allows any; `"on-device"` allows the browser's own model |
 | `sites.allow`, `sites.block` | lists | `[]`, `[]` | The extension only: host globs. An empty allow list means every site that is not blocked |
-| `say_max_words` | number | `14` | Longer spoken lines are cut at a sentence end or the word limit |
+| `say_max_words` | number | `24` | Longer spoken lines are cut at a sentence end or the word limit |
 | `limits.highlights` | number | `3` | Per answer |
 | `limits.findings` | number | `3` | Per answer |
 | `limits.inks` | number | `2` | Per answer |

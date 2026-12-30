@@ -5,6 +5,7 @@ import { OpenIdiomBar } from './bar.js';
 import type { ColorScheme, OpenIdiomBarFeatures } from './bar.js';
 import type { InkId, MarkStyle } from './marks.js';
 import type { DomAdapter, DomAdapterConfig, DomControl, DomPage } from './adapter.js';
+import type { SharedData, SharedResult } from '../handoff.js';
 import type { SlateDesk, SlatesConfig } from './slates.js';
 export * from '../index.js';
 export { openaiCompatible } from '../providers/openai.js';
@@ -78,6 +79,8 @@ export interface OpenIdiomConfig {
     current(): string;
     go(pageId: string): void | Promise<void>;
     read?: DomAdapterConfig['read'];
+    /** For a `read` that hands over copies fetched ahead of time: true for such a page, so an answer from it is checked once it is open. */
+    isAhead?: DomAdapterConfig['isAhead'];
     controls?: DomControl[] | (() => DomControl[]);
     policy?: PolicyInput;
     /** A provider, or a function that picks one per ask. Null means the offline keyword matcher. */
@@ -129,6 +132,8 @@ export interface OpenIdiomConfig {
     /** Where the trail is kept. Default: this browser's localStorage, or memory when that is not available. */
     trail?: TrailStore;
     actor?: string;
+    /** The date and time the assistant goes by. Default: the browser's. */
+    now?: () => Date;
     role?: string;
     position?: 'center' | 'right';
     /** What the assistant is called: in the prompt, the bar, its own lines and the trail's reasons. Default "Open Idiom". */
@@ -138,6 +143,8 @@ export interface OpenIdiomConfig {
     /** Draws a saved view. Left out, a small built-in panel shows it. */
     showView?(view: SavedView): void | Promise<void>;
     back?: DomAdapterConfig['back'];
+    /** Goes back or forward in the browser's own history when Open Idiom opened no page here itself. */
+    browse?: DomAdapterConfig['browse'];
     scroller?: DomAdapterConfig['scroller'];
     /** The bar's host element. Default: a new element at the end of the body. */
     mount?: HTMLElement;
@@ -161,6 +168,14 @@ export interface OpenIdiomConfig {
 export interface OpenIdiomHandle extends OpenIdiom {
     readonly bar: OpenIdiomBar;
     readonly adapter: DomAdapter;
+    /**
+     * Rows the app's own agent or tool brought back. They are marked in the app's own list at once, with no model in
+     * between, and can be asked about like a page of the app: the policy, the quote check and the masks all hold.
+     * Only the app's code can call this.
+     */
+    give(data: SharedData): Promise<SharedResult>;
+    /** Forgets rows that were given: those of one source, or all. */
+    forget(source?: string): void;
     /** Null unless `customViews` is on. */
     readonly customViews: SlateDesk | null;
     /** The earlier name of `customViews`. */

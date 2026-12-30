@@ -24,6 +24,11 @@ button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:va
 .top{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between}
 .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:28px 0 14px}
 .tabs b{font-variant-numeric:tabular-nums;font-weight:600;opacity:.75;margin-left:4px}
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:28px 0 0}
+.sum div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.sum dd{font-size:34px;line-height:1.1;font-weight:600;letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}
+.sum dt{color:var(--ink);font-weight:600;margin-top:4px}
+.sum p{font-size:14px;margin:2px 0 0}
 .list{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:14px}
 .list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;padding:14px 18px;border-top:1px solid var(--line)}
 .list li:first-child{border-top:0}
@@ -33,12 +38,14 @@ button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:va
 .o.changed{color:var(--good)}
 .d{grid-column:1/-1;font-size:14px;color:var(--mut);overflow-wrap:anywhere}
 .none{padding:28px 18px;background:var(--card);border:1px solid var(--line);border-radius:14px;margin:0;max-width:none}
-dl{margin:0;display:grid;grid-template-columns:minmax(120px,220px) minmax(0,1fr);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 18px}
-dt,dd{margin:0;padding:10px 0}
-dt{color:var(--mut)}
+#set{margin:0;display:grid;grid-template-columns:minmax(120px,220px) minmax(0,1fr);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 18px}
+dl,dt,dd{margin:0}
+#set dt,#set dd{padding:10px 0}
+#set dt{color:var(--mut)}
 dd{overflow-wrap:anywhere}
 .err{color:var(--bad)}
-@media (max-width:520px){main{padding-top:24px}.list li{grid-template-columns:minmax(0,1fr)}.o{white-space:normal}dl{grid-template-columns:minmax(0,1fr)}dt{padding-bottom:0}dd{padding-top:0}}
+@media (max-width:760px){.sum{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){main{padding-top:24px}.list li{grid-template-columns:minmax(0,1fr)}.o{white-space:normal}#set{grid-template-columns:minmax(0,1fr)}#set dt{padding-bottom:0}#set dd{padding-top:0}}
 </style>
 </head>
 <body>
@@ -47,9 +54,11 @@ dd{overflow-wrap:anywhere}
 <form id="gate"><label for="pass">Admin password</label><input id="pass" type="password" autocomplete="current-password" required><button>Open</button></form>
 <p id="note" class="err" role="alert"></p>
 <div id="shown" hidden>
+<div class="sum" id="sum"></div>
 <div class="tabs" id="tabs"></div>
 <ul class="list" id="list"></ul>
 <p class="none" id="none"></p>
+<p id="ahead" hidden></p>
 <h2>Settings in force</h2>
 <dl id="set"></dl>
 <p>These come from the server's settings and its policy file. Change them there and restart. An app can also have rules of its own.</p>
@@ -57,12 +66,13 @@ dd{overflow-wrap:anywhere}
 </main>
 <template id="t-tab"><button type="button"><span></span><b></b></button></template>
 <template id="t-row"><li><span class="q"></span><span class="o"></span><span class="d"></span></li></template>
+<template id="t-sum"><div><dl><dd></dd><dt></dt></dl><p></p></div></template>
 <template id="t-set"><dt></dt><dd></dd></template>
 <script>
 {
 const $ = (id) => document.getElementById(id);
 const copy = (id) => $(id).content.cloneNode(true);
-const NAMES = { answered: 'Answered', changed: 'Approved and done', declined: 'Declined', blocked: 'Blocked by a rule', unanswered: 'No answer', waiting: 'Left waiting', opened: 'Opened a page', handed: 'Passed to your assistant', error: 'Something broke', unfinished: 'Not finished' };
+const NAMES = { shown: 'Shown on the page', unshown: 'Not on the page', answered: 'Answered', changed: 'Approved and done', declined: 'Declined', blocked: 'Blocked by a rule', unanswered: 'No answer', waiting: 'Left waiting', opened: 'Opened a page', handed: 'Passed to your assistant', error: 'Something broke', unfinished: 'Not finished' };
 const TABS = [
   ['All', () => true, 'Nothing yet. Ask something in your app, then press Refresh.'],
   ['No answer', (a) => a.outcome === 'unanswered' || a.outcome === 'error', 'Every ask found something.'],
@@ -74,7 +84,23 @@ let data = null;
 let tab = 0;
 try { pass = sessionStorage.getItem('openidiom-admin') || ''; } catch {}
 
+function sums(v) {
+  return [
+    [v.opened, 'Opened it', 'Each time the page was opened'],
+    [v.asked, 'Asked', v.spoke + ' of them by voice'],
+    [v.joined, 'Joined moves up', 'Asked, and also pointed (' + v.pointed + '), got a view (' + v.views + ') or decided on a change'],
+    [v.decided, 'Decided', v.cards ? 'Of ' + v.cards + ' who saw a card' : 'No one has seen a card yet'],
+  ];
+}
 function draw() {
+  $('sum').hidden = !data.visits;
+  $('sum').replaceChildren(...(data.visits ? sums(data.visits) : []).map(([n, name, more]) => {
+    const box = copy('t-sum').firstElementChild;
+    box.querySelector('dd').textContent = n;
+    box.querySelector('dt').textContent = name;
+    box.querySelector('p').textContent = more;
+    return box;
+  }));
   $('tabs').replaceChildren(...TABS.map(([name, fits], i) => {
     const b = copy('t-tab').firstElementChild;
     b.children[0].textContent = name;
@@ -90,19 +116,21 @@ function draw() {
   $('list').replaceChildren(...asks.map((a) => {
     const li = copy('t-row').firstElementChild;
     const [q, o, d] = li.children;
-    q.textContent = a.text || (a.about ? 'A change in the app' : 'Words not kept');
+    q.textContent = a.rows ? 'Rows from ' + a.rows.source : a.text || (a.about ? 'A change in the app' : 'Words not kept');
     o.textContent = NAMES[a.outcome] || a.outcome;
     o.classList.add(a.outcome);
-    d.textContent = [new Date(a.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }), a.page && 'on ' + a.page, a.about && 'control: ' + a.about, a.rule && 'rule: ' + a.rule, a.ms != null && (a.ms / 1000).toFixed(1) + ' s'].filter(Boolean).join(' \\u00b7 ');
+    d.textContent = [new Date(a.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }), a.rows ? a.rows.marked + ' of ' + a.rows.of + ' marked' : '', a.page && (a.rows ? 'as ' : 'on ') + a.page, a.kept && 'answer brought from the page before', a.about && 'control: ' + a.about, a.rule && 'rule: ' + a.rule, a.ms != null && (a.ms / 1000).toFixed(1) + ' s'].filter(Boolean).join(' \\u00b7 ');
     return li;
   }));
+  $('ahead').hidden = !data.ahead;
+  $('ahead').textContent = 'Pages read ahead, before anyone opened them: ' + data.ahead;
   $('set').replaceChildren(...Object.entries(data.settings).flatMap(([k, v]) => {
     const row = copy('t-set');
     row.children[0].textContent = k;
     row.children[1].textContent = Array.isArray(v) ? v.join(', ') || 'None' : String(v);
     return [...row.children];
   }));
-  $('about').textContent = 'What people asked in your app in the last ' + (data.days === 1 ? 'day' : data.days + ' days') + ', and how it ended. It does not say who asked.';
+  $('about').textContent = 'What people asked in your app, and the rows its own assistant put on the page, in the last ' + (data.days === 1 ? 'day' : data.days + ' days') + ', and how it ended. It does not say who asked.';
 }
 async function load() {
   $('note').textContent = '';

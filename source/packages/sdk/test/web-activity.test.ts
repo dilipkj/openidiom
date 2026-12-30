@@ -84,6 +84,8 @@ describe('the activity page', () => {
     const rows = () => admin.locator('#list li').evaluateAll((all) => all.map((li) => [li.children[0]!.textContent, li.children[1]!.textContent]));
     expect(await rows()).toEqual([['Save the order', 'Approved and done'], ['Who is the driver?', 'No answer'], ['When does 1042 ship?', 'Answered']]);
     expect(await admin.locator('main').innerText()).not.toContain('Maya');
+    // One visit. The asks came from code, so nobody is counted as asking. The person did approve.
+    expect(await admin.locator('#sum dl').evaluateAll((all) => all.map((d) => [d.children[1]!.textContent, d.children[0]!.textContent]))).toEqual([['Opened it', '1'], ['Asked', '0'], ['Joined moves up', '0'], ['Decided', '0']]);
     await admin.getByRole('button', { name: /^No answer/ }).click();
     expect(await rows()).toEqual([['Who is the driver?', 'No answer']]);
 
@@ -95,6 +97,50 @@ describe('the activity page', () => {
     expect(await admin.locator('img').count()).toBe(0);
     await admin.setViewportSize({ width: 360, height: 700 });
     expect(await admin.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  }, 30_000);
+
+  it("lists rows from the app's own assistant, without what they say", async () => {
+    const app = await open('/');
+    const sent = app.waitForResponse((r) => r.url().endsWith('/v1/activity') && r.request().postData()!.includes('Payroll'));
+    await app.evaluate(async () => {
+      const { app: a } = window as unknown as Win;
+      a.setPolicy({ version: 1, never_read: ['tool:payroll*'] });
+      await a.give({ source: 'Warehouse', data: [{ order: 'Order 1042', driver: 'Priya Example' }] });
+      await a.give({ source: 'Payroll', data: [{ who: 'Priya Example', pay: '$90,000' }] });
+    });
+    const body = (await sent).request().postData()!;
+    expect(body).not.toMatch(/Priya|90,000|1042/);
+
+    const admin = await open('/admin');
+    await admin.getByLabel('Admin password').fill(PASSWORD);
+    await admin.getByRole('button', { name: 'Open' }).click();
+    const row = (name: string) => admin.locator('#list li').filter({ hasText: name });
+    await row('Rows from Warehouse').waitFor();
+    expect(await row('Rows from Warehouse').innerText()).toMatch(/Shown on the page[\s\S]*1 of 1 marked · as tool:warehouse/);
+    await admin.getByRole('button', { name: /^Blocked/ }).click();
+    expect(await row('Rows from Payroll').innerText()).toMatch(/Blocked by a rule[\s\S]*rule: policy\.never_read/);
+    expect(await row('Rows from Warehouse').count()).toBe(0);
+  }, 30_000);
+
+  it('counts pages read ahead without their addresses, and leaves the steps of the last ask in the bar', async () => {
+    const app = await open('/');
+    const sent = app.waitForResponse((r) => r.url().endsWith('/v1/activity') && r.request().postData()!.includes('"ahead"'));
+    await app.evaluate(async () => {
+      const { app: a } = window as unknown as Win;
+      await a.ask('When does 1042 ship?');
+      await a.trail.append('', 'read', { via: 'ahead', pages: ['u2', 'u3'], asked: ['https://orders.example.test/team?who=priya', 'https://orders.example.test/billing'] });
+    });
+    expect((await sent).request().postData()).not.toMatch(/priya|orders\.example/);
+    await app.getByRole('button', { name: /^Ask / }).click();
+    await app.getByRole('button', { name: 'Settings' }).click();
+    await app.getByRole('button', { name: 'Trail' }).click();
+    await app.getByText('Read 2 pages ahead').waitFor();
+    expect(await app.getByText('You asked: When does 1042 ship?').count()).toBe(1);
+
+    const admin = await open('/admin');
+    await admin.getByLabel('Admin password').fill(PASSWORD);
+    await admin.getByRole('button', { name: 'Open' }).click();
+    await admin.getByText('Pages read ahead, before anyone opened them: 2').waitFor();
   }, 30_000);
 
   it('tells the person in the bar, and only while it is on', async () => {
@@ -113,5 +159,41 @@ describe('the activity page', () => {
     });
     await settings();
     expect(await note.count()).toBe(0);
+  });
+
+  it('counts without the words when the app asks for that, and stops when the server has it off', async () => {
+    const app = await open('/');
+    const start = (url: string) => app.evaluate((to) => {
+      const w = window as unknown as Win & { OpenIdiom: { init(c: object): OpenIdiomHandle; proxy(c: object): unknown } };
+      w.app.destroy();
+      w.app = w.OpenIdiom.init({ app: 'Orders', pages: [{ id: 'orders', name: 'Orders' }], current: () => 'orders', go() {}, welcome: false, provider: w.OpenIdiom.proxy({ url: location.origin }), activity: { url: to, words: false } });
+    }, url);
+    await start(node.url);
+    const sent = app.waitForRequest((r) => r.url().endsWith('/v1/activity') && r.postData()!.includes('"done"'));
+    await app.evaluate(() => (window as unknown as Win).app.ask('When does 1042 ship?'));
+    const body = (await sent).postData()!;
+    expect(body).toContain('"page":"orders"');
+    for (const word of ['1042', 'ship', 'March']) expect(body).not.toContain(word);
+    const settings = async () => {
+      await app.getByRole('button', { name: /^Ask / }).click();
+      await app.getByRole('button', { name: 'Settings' }).click();
+      await app.getByRole('button', { name: 'Color and ink' }).waitFor();
+    };
+    await settings();
+    await app.getByText('The people who run this app count how it is used. They do not see what you ask.').waitFor();
+
+    let calls = 0;
+    await app.route('**/off/v1/activity', (route) => {
+      calls++;
+      return route.fulfill({ status: 503, json: { error: 'activity_off', message: 'Off.' } });
+    });
+    const off = app.waitForResponse((r) => r.url().includes('/off/'));
+    await start(`${node.url}/off`);
+    await off;
+    await app.evaluate(() => (window as unknown as Win).app.ask('When does 1042 ship?'));
+    await app.waitForTimeout(1800);
+    expect(calls).toBe(1);
+    await settings();
+    expect(await app.getByText('The people who run this app').count()).toBe(0);
   });
 });

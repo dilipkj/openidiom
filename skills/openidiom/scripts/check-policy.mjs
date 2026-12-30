@@ -344,7 +344,7 @@ function checkPolicy(data, where) {
     const dropped = DEFAULT_REDACT.filter((s) => !data.redact.includes(s));
     if (dropped.length) warn('redact', `replaces the defaults and no longer masks ${dropped.join(', ')}`);
   }
-  if (intOf(data.say_max_words) && data.say_max_words > 25) warn('say_max_words', 'is long for speech. 14 is the default');
+  if (intOf(data.say_max_words) && data.say_max_words > 30) warn('say_max_words', 'is long for speech. 24 is the default');
   if (isMap(data.trail) && data.trail.quote_text === true) warn('trail.quote_text', 'is true: quote text is stored in the trail, not only its hash');
   if (isMap(data.navigation) && data.navigation.same_origin === false) warn('navigation.same_origin', 'is false: Open Idiom may open links to other sites');
   return { errors, warnings };

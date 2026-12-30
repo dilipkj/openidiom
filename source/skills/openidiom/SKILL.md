@@ -4,7 +4,7 @@ description: Add Open Idiom, the open-source show me layer, to a web app, a sing
 license: MIT
 compatibility: Works in Claude, ChatGPT and Codex. The SDK path needs a web app with a build step and Node 20 or later; the script path needs only a browser. Voice uses the browser's speech recognition and synthesis where they exist. Real answers need a model; demos run with no key.
 metadata:
-  version: "0.1.2"
+  version: "0.1.3"
   status: "preview"
 ---
 
@@ -81,7 +81,7 @@ The model answers only with JSON objects, one per line, in this order. Each line
 | fill | `{"do":"fill","control":"acme-close-date","value":"January 22, 2027"}` | Field or choice. Only when asked to DO something, in the person's words |
 | press | `{"do":"press","control":"acme-save"}` | Button; a toggle takes `"to":"on"` or `"off"`. After fills, before the say line |
 | highlight | `{"do":"highlight","chunk":"D5","quote":"...","note":"..."}` | One to three, on one page. Quote copied exactly, note at most 5 words |
-| say | `{"do":"say","text":"..."}` | Exactly one, at most 14 words, spoken. The answer and its key figure first |
+| say | `{"do":"say","text":"..."}` | Exactly one, at most 24 words, spoken. The answer and its key figure first, then the one thing that matters most. Never a row read out |
 | finding | `{"do":"finding","chunk":"D5","claim":"..."}` | Up to three. One factual sentence the passage supports |
 | ink | `{"do":"ink","shape":"circle","chunk":"D5","quote":"$48,000"}` | The single key figure. circle or underline |
 | view | `{"do":"view","kind":"table","title":"...","columns":[...],"rows":[...]}` | Only when a layout is asked for: table, timeline, steps, checklist, numbers, bars, cards. A short say line before and after |
@@ -98,7 +98,7 @@ Every line is checked before it runs, in the page and again on the server behind
 - A verified pointer on another page navigates there first, logged as implied. A blocked press never navigates.
 - Other origins are blocked under `same_origin`; links like log out, delete, unsubscribe or checkout ask first; `javascript:`, `data:`, `blob:` and `file:` never run.
 - Fill on a button or press on a field is blocked; a choice value must be one of its options. Policy can tighten a control's risk, never loosen it.
-- Per answer: 3 highlights, 3 findings, 2 inks, 2 say lines, 14 spoken words (a long line is cut, not dropped).
+- Per answer: 3 highlights, 3 findings, 2 inks, 2 say lines, 24 spoken words (a long line is cut, not dropped).
 - Page text reaches the model only inside `<page_data>` tags declared as data. Model and page text is set with `textContent`, never `innerHTML`.
 - A blocked line is logged with its rule id (`quote.not_found`, `id.control`, `policy.never` ...), never silently repaired.
 

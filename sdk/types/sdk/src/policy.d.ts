@@ -21,7 +21,12 @@ export declare function stringifyPolicy(policy: Policy): string;
  * parsePolicy gives a policy that is turned off, never a looser one.
  */
 export declare function resolvePolicy(policy: Policy, role?: string): Policy;
-/** Not in never_read, and in may_read. Patterns are tried against the page id, the full URL and the URL path. */
+/**
+ * The page an app names after the #, as a path: "/billing" for "#/billing", "#!/billing" and "#billing". Rules that
+ * keep something out look at it too. A rule that lets something in does not, because a link to any page can end in "#/deals".
+ */
+export declare function hashPath(url: unknown): string;
+/** Not in never_read, and in may_read. Patterns are tried against the page id, the full URL and the URL path, and never_read against the page after the # as well. */
 export declare function canRead(policy: Policy, page: {
     id: string;
     url?: string;

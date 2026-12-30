@@ -28,7 +28,7 @@ const engineFromPage = {
   setup(b) {
     b.onResolve({ filter: /^\.\.\/index$/ }, () => ({ path: 'engine', namespace: 'page' }));
     b.onLoad({ filter: /.*/, namespace: 'page' }, () => ({
-      contents: 'if(!window.OpenIdiom)throw new Error("Load openidiom.js before this script.");export const {buildPrompt,clip,filterSnapshot,hostAllowed,ProviderError}=window.OpenIdiom;',
+      contents: 'if(!window.OpenIdiom)throw new Error("Load openidiom.js before this script.");export const {buildPrompt,clip,filterSnapshot,hostAllowed,pointsOf,ProviderError}=window.OpenIdiom;',
     }));
   },
 };

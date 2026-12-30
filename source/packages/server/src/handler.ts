@@ -35,7 +35,7 @@ import type { SpeechEngine } from './speech';
 
 export const MAX_BODY_BYTES = 256 * 1024;
 const MAX_REGISTER_BYTES = 4 * 1024;
-/** The longest line the voice says. A say line is about 14 words, and an approval line is not much longer. */
+/** The longest line the voice says. A say line is at most 24 words by default, and an approval line is not longer. */
 const MAX_SPOKEN_CHARS = 300;
 const DEFAULT_MAX_TOKENS = 700;
 const PROBE_MS = 5 * 60 * 1000;
@@ -261,6 +261,16 @@ export function createOpenIdiomHandler(opts: OpenIdiomHandlerOptions = {}): Open
   }
 
   /** Who is asking: a free allowance install, the team's own auth, or nobody needs to say. A Response is the refusal. */
+  /**
+   * With the allowance on, anyone may register and ask. So a page this server serves itself may send its activity without
+   * registering first: opening a page must not use up one of the new installs its network gets in a day. Only a browser
+   * can say `same-origin`, and a page cannot say it for itself.
+   */
+  async function activityCaller(req: Request): Promise<unknown> {
+    if (allowance?.enabled && !bearer(req) && req.headers.get('sec-fetch-site') === 'same-origin') return {};
+    return caller(req);
+  }
+
   async function caller(req: Request): Promise<{ install: string | null; role?: string } | Response> {
     const token = bearer(req);
     let install: string | null = null;
@@ -619,7 +629,7 @@ export function createOpenIdiomHandler(opts: OpenIdiomHandlerOptions = {}): Open
         res = method === 'GET' ? await allowanceLeft(req, info, done) : failure(405, 'method_not_allowed', 'Use GET.', { allow: 'GET' });
       } else if (ACTIVITY_PATH.test(path)) {
         res = opts.activity
-          ? await opts.activity.handle(req, path, { caller: () => caller(req), ip: clientIp(req, info), settings: settings() })
+          ? await opts.activity.handle(req, path, { caller: () => activityCaller(req), ip: clientIp(req, info), settings: settings() })
           : failure(503, 'activity_off', 'The activity page is switched off on this server.');
       } else if (/\/(v1\/shares|view)(\/|$)/.test(path)) {
         res = opts.shares

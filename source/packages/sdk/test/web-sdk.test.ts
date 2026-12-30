@@ -847,6 +847,45 @@ describe('pointing', () => {
     expect(await sent(page)).toEqual([{ passage: 'H2', text: '$318K', loose: true }]);
   });
 
+  const cell = (page: Page, text: string): Locator => page.locator('main').getByText(text, { exact: true }).first();
+
+  it('keeps picking while Shift is down, and Escape calls off only the last one', async () => {
+    const page = await open('deals');
+    await start(page);
+    await cell(page, 'Northwind expansion').click({ modifiers: ['Shift'] });
+    await cell(page, 'Globex pilot').click({ modifiers: ['Shift'] });
+    await page.keyboard.press('Escape');
+    expect(await chip(page).textContent()).toBe('Northwind expansion + Globex pilot');
+    await page.keyboard.press('Escape');
+    expect(await chip(page).isVisible()).toBe(false);
+  });
+
+  it('takes two things the pointer rests on while the person talks, in their order', async () => {
+    const page = await open('deals');
+    await page.getByRole('button', { name: 'Skip' }).click();
+    const over = async (name: string): Promise<void> => {
+      const at = (await cell(page, name).boundingBox())!;
+      await page.mouse.move(at.x + 20, at.y + 8, { steps: 4 });
+    };
+    await over('Northwind expansion');
+    const got = await page.evaluate(() => {
+      const S = (window as unknown as { OpenIdiom: { Pointer: new (o: unknown) => { follow(): void; hold(): unknown; all: { text: string }[]; destroy(): void } } }).OpenIdiom;
+      const { adapter } = (window as unknown as { northbeam: { openidiom: { adapter: { pointAt(x: number, y: number): unknown } } } }).northbeam.openidiom;
+      const p = new S.Pointer({ doc: document, win: window, stops: ['#a00', '#0a0', '#00a'], at: (x: number, y: number) => adapter.pointAt(x, y), step: () => null, onPick() {}, onCancel() {} });
+      (window as unknown as { __p: typeof p }).__p = p;
+      return p.all.length;
+    });
+    expect(got).toBe(0);
+    await page.mouse.move(5, 5);
+    await over('Northwind expansion');
+    await page.evaluate(() => (window as unknown as { __p: { follow(): void } }).__p.follow());
+    await page.waitForTimeout(700);
+    await over('Globex pilot');
+    await page.waitForTimeout(50);
+    expect(await page.evaluate(() => { const p = (window as unknown as { __p: { hold(): unknown; all: { text: string }[]; destroy(): void } }).__p; p.hold(); const all = p.all.map((t) => t.text); p.destroy(); return all; })).toEqual(['Northwind expansion', 'Globex pilot']);
+  });
+
+
   it('names a picture by its own words, and gives back every listener and element', async () => {
     const page = await open('home');
     const got = await page.evaluate(() => {

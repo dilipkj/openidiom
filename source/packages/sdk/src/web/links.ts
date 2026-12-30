@@ -42,3 +42,52 @@ export function linkAction(el: Element, base?: string): LinkAction | null {
   // under "/api/" too, or has "API" further down its address, and those stay pages.
   return parts.length > 1 && /^api$/i.test(parts[0]) && !/\.html?$/i.test(last) ? 'action' : null;
 }
+
+/** Bare names already taken for pages, such as "#deals". They stay pages when the page they open has an element of that name. */
+const named = new WeakMap<Document, Set<string>>();
+const WIDGET = '[role="button"],[role="tab"],[aria-controls],[aria-expanded],[aria-haspopup],[onclick],[data-toggle],[data-bs-toggle]';
+
+/**
+ * The part of a fragment that names a page of the app, or '' when it only names a spot on the page.
+ * "#/deals" and "#!deals" are pages. "#deals" is one when nothing on the page has that name, since
+ * then there is no spot to scroll to and only the app's own router can answer it.
+ */
+function pageHash(u: URL, doc: Document): string {
+  const hash = u.hash;
+  if (/^#(?:\/|!)./.test(hash) || hash === '#/') return hash;
+  if (!/^#[a-z][\w./-]*$/i.test(hash) || /^#top$/i.test(hash)) return '';
+  const here = new URL(doc.location.href);
+  if (u.origin !== here.origin || u.pathname !== here.pathname || u.search !== here.search) return '';
+  let known = named.get(doc);
+  if (!known) named.set(doc, (known = new Set()));
+  if (known.has(hash)) return hash;
+  const name = hash.slice(1);
+  const spot = doc.getElementById(name) ?? doc.getElementsByName(name)[0];
+  // A link that carries its own address as its id is not a spot to scroll to.
+  if (spot && !spot.getAttribute('href')?.endsWith(hash)) return '';
+  known.add(hash);
+  return hash;
+}
+
+/** The address that tells one page of an app from another. A fragment stays in it only when it names a page. */
+export function pageUrl(href: string, doc: Document): string {
+  try {
+    const u = new URL(href, doc.baseURI);
+    u.hash = pageHash(u, doc);
+    return u.href;
+  } catch {
+    return href;
+  }
+}
+
+/** True for a link to a spot on this page, or a bare "#name" on something built as a button or a tab. Neither opens a page. */
+export function staysHere(el: Element, href: string, doc: Document): boolean {
+  try {
+    const u = new URL(href, doc.baseURI);
+    const same = u.href.split('#')[0] === doc.location.href.split('#')[0];
+    if (!same || !u.href.includes('#')) return false;
+    return !pageHash(u, doc) || (!/^#[/!]/.test(u.hash) && el.matches(WIDGET));
+  } catch {
+    return false;
+  }
+}

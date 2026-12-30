@@ -223,6 +223,13 @@ describe('one row from several pages', () => {
     expect(one('D7', 'January 20, 2027')).toBe('January 20');
     expect(one('D2', 'January 15, 2026')).toBe('');
   });
+  it('lets each clause of a cell come from another of its passages, and drops only the clause that none of them has', () => {
+    const what = (chunk: unknown, text: string) => checkSlate({ do: 'slate', blocks: [{ kind: 'timeline', columns: ['When', 'What', 'Amount'], rows: [{ chunk, cells: ['January 15, 2027', text, '$48,000'] }] }] }, app())!.action.blocks![0]!.rows[0]!.cells[1];
+    const both = 'Closes January 15, 2027; 5% off if signed before';
+    expect(what(['D2', 'D5'], both)).toBe(both);
+    expect(what('D2', both)).toBe('Closes January 15, 2027');
+    expect(what('D2', '9% off; closes January 15, 2027')).toBe('');
+  });
 });
 
 describe('a name and a detail', () => {

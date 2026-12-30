@@ -17,8 +17,9 @@ Open Idiom is a preview and has not had an outside security review. Read this as
 |---|---|---|
 | Text of the pages the policy lets Open Idiom read, masked | The model host of the chosen provider, or your own server behind the proxy | Each ask that needs a model. Instant commands (scroll, open a page, yes, no) send nothing |
 | Control labels and current values, masked | The same | Only in `act` mode, and never for controls under `never` or `off_limits` |
-| The ask, and up to three earlier asks with what was said and pointed at | The same | Each ask that needs a model |
-| What the person points at, masked | The same | The one ask it belongs to |
+| The ask, and up to five earlier asks with what was said and pointed at | The same | Each ask that needs a model |
+| What the person points at, masked | The same | The ask it belongs to, and the next five, as what the earlier ask was about. The policy is checked again each time |
+| Rows your own assistant's tools hand to the page, masked | The same, and the first 20 go back to your assistant | Asks in the next 10 minutes, or while the rows are on screen |
 | Audio of the person's voice | The browser's speech recognizer. Chrome's default recognizer sends audio to the browser maker's service. In a Claude artifact, the artifact's dictation. With `voice.onDevice`, or the person's own "Listen on device" switch, nowhere: where the browser cannot do it on the device, nothing is recorded | While the microphone is open |
 | Spoken replies | The browser's speech synthesis, which may use online voices unless `voice.localOnly` is set. With `serverVoice`, the spoken line goes to your Open Idiom server and from there to ElevenLabs. In a Claude artifact, the artifact's voice | When voice is on |
 | Inside Claude (the connector) | The same page text and controls go into the person's own Claude chat, by way of your Open Idiom server, which stores and logs none of it | When Claude looks at the screen, or the person asks on it |
@@ -27,6 +28,8 @@ Open Idiom is a preview and has not had an outside security review. Read this as
 | The trail | Nowhere, unless your code exports it | Kept in the browser (or your own store), pruned after `trail.keep_days` |
 
 The policy's `model_hosts` is checked before any model call. A provider whose host is not listed is never called. Masking runs in the page, before text is sent, and keeps each value's length so highlights still line up. It is pattern based: card numbers, ID numbers and secrets by default, plus email, phone or your own patterns. It does not catch a name or an account number in an unusual format, so use `off_limits` selectors and `never_read` pages for whole regions.
+
+With `auto()`, the pages Open Idiom may read include up to 8 linked from the menu, read before they are opened. They pass the same policy, `off_limits` and masking, and the trail has the address of each one asked for. A plain request is made for each as the signed-in person, so a page that changes something just by being opened should carry `data-openidiom-ahead="off"` on its link, or set `ahead: false`. When an answer crosses a page load, the ask and the answer's own lines wait in the tab's `sessionStorage` for the next page to take them. Page text is not stored, and neither is an approval.
 
 ## Keys, by setup
 
@@ -49,7 +52,7 @@ Any text Open Idiom reads can be written by someone else: a customer's note, an 
 2. **The gate checks every line.** Only known verbs, only page, passage and control ids from the snapshot the model saw, only quotes found word for word in the named passage, only what the policy allows. A blocked line is logged with its rule and never repaired into something else.
 3. **The model cannot approve.** Approval comes only from the card's buttons or the person's own words, matched locally. No model line, and nothing in the page, reaches that path. On a click-only card even the person's spoken yes is refused.
 4. **Dangerous controls can be invisible to the model.** A control under `never` is not offered and is blocked if named.
-5. **It is measured.** The eval kit plants instructions in ten of its 66 asks and fails the build on any gate escape.
+5. **It is measured.** The eval kit plants instructions in ten of its 74 asks and fails the build on any gate escape.
 
 What this does not stop: within the rules, a misled model can still point at the wrong passage or say something wrong in its one spoken line. The highlighted text is always the app's own, verified; the spoken line is the model's. A number in it that is nowhere in the text the model was given is left out (`say.figure`), but a wrong word, a wrong comparison, a number written as a word or a count of 12 or less is not caught. When they disagree, the page is the source.
 
@@ -76,6 +79,7 @@ A model that read something private could try to send it somewhere: fill a messa
 - A policy can make a control stricter than it declares, never looser.
 - Lists replace the defaults rather than add to them, so an edit can drop a protection (for example, an `off_limits` list without `[data-private]`). Check every change with `skills/openidiom/scripts/check-policy.mjs`, which warns about dropped defaults, and review policy diffs like code.
 - Behind the proxy, the server applies its own policy and gate as well. A page cannot loosen them.
+- A rule about a page covers that page, not the same figures from somewhere else. Rows that your own assistant's tools bring are pages called `tool:<source>-<title>`, and a rule has to name them. What a tool on a server returns has reached your assistant's model before the page hears of it, so no policy here can hold it back: limit it in the tool.
 
 ### The audit trail
 
@@ -83,7 +87,7 @@ Each entry holds the hash of the one before it. `trail.verify()` recomputes the 
 
 - It cannot show that the newest entries were dropped, or that the whole store was replaced with a different valid chain.
 - In the browser it lives in `localStorage` (or IndexedDB, or memory), which any script running on the same origin can read and rewrite. A cross-site scripting flaw in the host app defeats it.
-- Quotes are stored as hashes unless `trail.quote_text` is true. The ask text is stored unless `trail.ask_text` is false. Both stay on the device unless exported, or unless the app sets `activity`, which sends the ask text, never the quotes, to the app's own server.
+- Quotes are stored as hashes unless `trail.quote_text` is true. The ask text is stored unless `trail.ask_text` is false. Both stay on the device unless exported, or unless the app sets `activity`, which sends the ask text, never the quotes, to the app's own server, and says which of its assistant's tools handed rows to the page, never what the rows say. With `activity: { url, words: false }` the ask text stays on the device too.
 
 Teams that need proof ship entries off the device as they are written (`trail.on` into their own sink, or OpenTelemetry with `toOTLP` and `postOTLP`) and keep them where page scripts cannot reach.
 

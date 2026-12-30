@@ -62,7 +62,7 @@ const SCHEMA = {
   license: { '@type': 'CreativeWork', name: 'MIT License' },
   featureList: [
     'Goes to the right page and highlights the exact words that answer',
-    'Says one short line of 14 words or fewer',
+    'Says the answer out loud in 24 words or fewer',
     'Works the app’s own controls in plain view',
     'Stops at an approval card before anything is sent, paid, changed or deleted',
     'One policy file for what it may read, mask, ask about and never do',

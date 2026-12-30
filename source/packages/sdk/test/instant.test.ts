@@ -48,6 +48,25 @@ describe('matchInstant', () => {
     expect(matchInstant('back', ctx)).toMatchObject({ kind: 'back' });
   });
 
+  it('goes forward, says and shows the answer again, and helps', async () => {
+    const ctx = { pages: await pages(), pending: false };
+    const kind = (raw: string) => matchInstant(raw, ctx)?.kind ?? null;
+    for (const q of ['go forward', 'Forward']) expect(kind(q), q).toBe('forward');
+    for (const q of ['go back a page', 'the last page', 'take me back']) expect(kind(q), q).toBe('back');
+    for (const q of ['say that again', 'Can you repeat that?', 'what did you say', 'repeat that please']) expect(kind(q), q).toBe('repeat');
+    for (const q of ['show me again', 'show me that again', 'where was that?', 'highlight it again']) expect(kind(q), q).toBe('reshow');
+    for (const q of ['help', 'What can you do?', 'what can I say', 'how does this work']) expect(kind(q), q).toBe('help');
+    expect(matchInstant('scroll down a lot', ctx)).toMatchObject({ cmd: { kind: 'by', pages: 3 } });
+    expect(matchInstant('scroll down some more', ctx)).toMatchObject({ cmd: { kind: 'by', pages: 1 } });
+    expect(matchInstant('all the way down', ctx)).toMatchObject({ cmd: { kind: 'bottom' } });
+    expect(matchInstant('back to the top of the page', ctx)).toMatchObject({ cmd: { kind: 'top' } });
+    for (const q of ['go back to deals', 'let me see the deals page', "let's go to deals", 'pull up deals', 'go to deals please']) expect(matchInstant(q, ctx), q).toMatchObject({ kind: 'open', page: 'deals' });
+    // A page called Help is a page.
+    expect(matchInstant('help', { pages: [{ id: 'h', name: 'Help' }], pending: false })).toMatchObject({ kind: 'open', page: 'h' });
+    // Anything longer is a question for the model.
+    for (const q of ['help me find the Acme invoice', 'what can you do about Acme', 'show me again which deals are late', 'say that again about Globex', 'repeat customers', 'back orders', 'forward the invoice', 'what did you say Acme owes', 'go back to the deal with Globex', 'top deals', 'bottom line', 'show the last page of the contract']) expect(kind(q), q).toBeNull();
+  });
+
   it('opens a page by name and by alias, with or without a verb', async () => {
     const ctx = { pages: await pages(), pending: false };
     expect(matchInstant('open deals', ctx)).toEqual({ kind: 'open', page: 'deals', name: 'open deals' });

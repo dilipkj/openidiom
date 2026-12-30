@@ -19,7 +19,7 @@ The stance is fixed: **show first, then explain. Navigation is free because it i
 | `packages/sdk/src/providers/` | Model providers. One function per vendor, all returning `Provider`. |
 | `packages/sdk/src/web/` | Browser layer: page reader, marks, orb, bar, voice, adapter, `OpenIdiom.init`. |
 | `packages/server/` | Key proxy that re-runs the gate, the capped free allowance, the Claude connector, and links to custom views. |
-| `packages/evals/` | The 66-ask benchmark and its CLI. |
+| `packages/evals/` | The 74-ask benchmark and its CLI. |
 | `packages/check/` | The browser check: opens an app, asks, and sees that the answer lands. |
 | `apps/extension/` | Chrome extension (Manifest V3). Show-only in v1. |
 | `apps/try/` | The bookmarklet (`openidiom-bookmarklet.js`) and the page that hands it out. |
@@ -59,8 +59,11 @@ All functions are pure unless noted. No module here touches `window`, `document`
 - `stableStringify(value)` JSON with keys sorted at every level. `sha256Hex(s): Promise<string>`.
 - `globMatch(pattern, value)` case-insensitive, `*` matches any run of characters. `matchAny(patterns, candidates)`.
 
+### `host.ts`
+What the engine takes from the program that runs it: a stand-in for `AbortController`, whether there are timers, what the trail is missing, and the path of an address without `URL`. Everything outside `web/`, `providers/`, `shared.ts` and `export.ts` must run with only the language: `test/bare-host.test.ts` runs it that way.
+
 ### `policy.ts`
-- `DEFAULT_POLICY: Policy`. Defaults: enabled, mode `act`, all verbs, `may_read ["*"]`, `off_limits ['input[type=password]', '[autocomplete^="cc-"]', '[data-openidiom="off"]', '[data-private]']`, `redact ['card', 'ssn', 'secret']`, `needs_say_so ['send','delete','pay','submit','share','change','export']`, `click_only ['pay','delete','send','share']`, `spoken_approval 'push_to_talk'`, `never []`, navigation `{ same_origin: true, needs_say_so: ['log out','logout','sign out','delete','remove','unsubscribe','checkout','buy','pay','cancel'], never: ['javascript:*','data:*','blob:*','file:*'] }`, `model_hosts ['*']`, `sites { allow: [], block: [] }`, `say_max_words 14`, limits `{ highlights: 3, findings: 3, inks: 2, hops: 2, prompt_chars: 24000 }`, trail `{ keep_days: 30, ask_text: true, quote_text: false }`, `roles {}`.
+- `DEFAULT_POLICY: Policy`. Defaults: enabled, mode `act`, all verbs, `may_read ["*"]`, `off_limits ['input[type=password]', '[autocomplete^="cc-"]', '[data-openidiom="off"]', '[data-private]']`, `redact ['card', 'ssn', 'secret']`, `needs_say_so ['send','delete','pay','submit','share','change','export']`, `click_only ['pay','delete','send','share']`, `spoken_approval 'push_to_talk'`, `never []`, navigation `{ same_origin: true, needs_say_so: ['log out','logout','sign out','delete','remove','unsubscribe','checkout','buy','pay','cancel'], never: ['javascript:*','data:*','blob:*','file:*'] }`, `model_hosts ['*']`, `sites { allow: [], block: [] }`, `say_max_words 24`, limits `{ highlights: 3, findings: 3, inks: 2, hops: 2, prompt_chars: 24000 }`, trail `{ keep_days: 30, ask_text: true, quote_text: false }`, `roles {}`.
 - `parsePolicy(input: PolicyInput): { ok: true; policy: Policy } | { ok: false; errors: string[] }`. Accepts an object, JSON text, or the YAML subset (`key: value`, inline lists `[a, b]`, block lists with `- item`, one or two levels of nested maps, `#` comments, quoted strings). Merges over the defaults. **Unknown keys and wrong types are errors.** A policy that does not parse must never be half applied: the caller keeps the last good one, or stops.
 - `stringifyPolicy(policy): string` writes the YAML subset, stable key order, for editors.
 - `resolvePolicy(policy, role?): Policy` merges `roles[role]` over the base (lists replace, maps merge one level) and returns a policy with `roles` emptied.
@@ -115,7 +118,7 @@ All functions are pure unless noted. No module here touches `window`, `document`
 Passage ids are matched after stripping brackets and spaces and upper-casing. Page and control ids are matched lower-cased and trimmed. Strings are clamped: say 600 characters before word clamp, note 60, claim 260, fill value 200. A control or passage on another page sets `impliedGo`, and the implied move is checked against the navigation rules first (`nav.blocked` when they refuse it). A blocked press never navigates. Behind the proxy, a line the server blocks is logged as `server.<rule>`.
 
 ### `views.ts`
-`normalizeView(action, snapshot): { view: Omit<SavedView,'id'|'ask'|'at'>; dropped: number } | null`. Seven kinds, text only. A row or item that names no known passage is left out, and so is a figure that is not in the passage it names. `leftOut` on the view counts the rows. Caps: 40 rows, 8 columns, 200 characters a cell.
+`normalizeView(action, snapshot): { view: Omit<SavedView,'id'|'ask'|'at'>; dropped: number } | null`. Seven kinds, text only. A row or item that names no known passage is left out, and so is a figure that is not in the passage it names, with the clause it stands in. A year the model filled in goes and the day stays. `leftOut` on the view counts the rows. Caps: 40 rows, 8 columns, 200 characters a cell.
 
 ### `slates.ts`
 People see these as custom views; the code says slate. A slate is up to six blocks, and a block is rows plus a layout (`table`, `timeline`, `cards`, `numbers`, `bars`, `list`). Pure: no DOM, no storage. The `slate` action is allowed by the policy verb `view` and is in the prompt only when `snapshot.slates` is present.
@@ -142,8 +145,8 @@ What a shared copy of a slate holds and how it is locked. `packView(slate, opts)
 - `offlinePlan(snapshot, ask): Action[]` is the keyword matcher used when no model is available: best passage, best sentence, a say line that says it is the offline matcher.
 
 ### `instant.ts`
-`matchInstant(raw, ctx: { pages: PageInfo[]; pending: boolean }): InstantCommand | null`, about a millisecond, no model. Scroll down/up (a bit), page down/up, again/more, top, bottom, next/previous section, section N, clear, stop/quiet, go back, and open / go to / show `<page name or alias>`. When `pending`: yes, approve, confirm, go ahead, do it give `{ kind: 'decide', approve: true }`; no, cancel, not now, never mind give `approve: false`.
-`type InstantCommand = { name: string } & ({ kind: 'scroll'; cmd: ScrollCommand } | { kind: 'again' } | { kind: 'clear' } | { kind: 'stop' } | { kind: 'back' } | { kind: 'open'; page: string } | { kind: 'decide'; approve: boolean })`. Export the type from `instant.ts`.
+`matchInstant(raw, ctx: { pages: PageInfo[]; pending: boolean }): InstantCommand | null`, about a millisecond, no model. Scroll down/up (a bit), page down/up, again/more, top, bottom, next/previous section, section N, clear, stop/quiet, go back, go forward, say that again, show me again, help, and open / go to / show `<page name or alias>`. When `pending`: yes, approve, confirm, go ahead, do it give `{ kind: 'decide', approve: true }`; no, cancel, not now, never mind give `approve: false`.
+`type InstantCommand = { name: string } & ({ kind: 'scroll'; cmd: ScrollCommand } | { kind: 'again' } | { kind: 'clear' } | { kind: 'stop' } | { kind: 'back' } | { kind: 'forward' } | { kind: 'repeat' } | { kind: 'reshow' } | { kind: 'help' } | { kind: 'open'; page: string } | { kind: 'decide'; approve: boolean })`. Export the type from `instant.ts`.
 
 ### `runner.ts`
 `createOpenIdiom(opts: OpenIdiomOptions): OpenIdiom`. One ask at a time; a new ask stops the one running and **drops any open approval card**.
@@ -163,6 +166,8 @@ ask(text):
     stream the plan; each parsed line, strictly in order:
         decision = checkAction(line, { snapshot: filtered, policy, counters })
         emit action, trail action, carry it out when allowed
+    a go to a page only read ahead (`PageInfo.ahead`) -> read it again now it is open; a line whose passage no longer
+                                             reads the same is blocked (rule `page.changed`), the rest dropped, then loop
     a go to a page whose passages were not loaded -> finish reading this stream for a say line, drop other lines, then loop
     a highlight missed and nothing landed -> ask once more for only those lines (`retry: false` turns it off).
                                              The answer is spoken by then, and only pointer lines count
@@ -187,7 +192,7 @@ Trail data shapes (keep keys exactly):
 - Passage ids in `fixtures/northbeam.json` are the page prefix plus a running number in document order across that page's sections (H1, H2, ... D1, D2, ...).
 - `ask`: `{ actor, role, via, text | text_hash, page, url }`
 - `policy`: `{ rule, reason }`
-- `read`: `{ pages: string[], passages, chars, withheld: {pages, passages, controls}, redacted: {email: 2, ...} }`
+- `read`: `{ pages: string[], ahead?: string[], passages, chars, withheld: {pages, passages, controls}, redacted: {email: 2, ...} }`. From `auto()` also `{ via: 'ahead', pages, asked: url[] }` when pages are read ahead, and `{ via: 'kept', pages, lines }` on an ask answered with what came over a page load, which then has no `model` entry
 - `model`: `{ provider, host, model, hop, prompt_chars, prompt_hash, retry? }`
 - `action`: `{ do, verdict, rule, reason, target?, quote_hash?, quote_len?, words?, implied?, via? }` plus `quote` only when `trail.quote_text`
 - `approval`: `{ kind, target, decision: 'asked'|'approved'|'declined'|'dropped'|'held'|'changed', how? }`
@@ -271,7 +276,7 @@ The dot-matrix orb, one solid color, no gradient and no outline.
 `new OpenIdiomBar(host: HTMLElement, opts?: { theme?: string; placeholder?: string; chips?: string[]; features?: { mic?: boolean; handsFree?: boolean; voice?: boolean; themes?: boolean; trail?: boolean; marks?: boolean; point?: boolean }; position?: 'center' | 'right' })`
 - Methods: `setState(state: OrbState)`, `setLevel(n)`, `heard(text, final)`, `say(text): { word(index: number): void; done(): void }` (fills in word by word; paces itself when nobody calls `word` within 300 ms), `hush()`, `approval(card: ApprovalCard | null)`, `finding(f: Finding)`, `trail(entry: TrailEntry)`, `status(text)`, `setHistory(items: { ask: string; said: string }[])`, `setChips(chips)`, `setTheme(id)`, `setToggles({ handsFree?: boolean; voice?: boolean })`, `setLook({ style, note })`, `setViews(views)`, `askForView()`, `setReplay(state | null)`, `summary(text)`, `welcome(ask)`, `welcomeAnswered()`, `setMeter(text | null)` (for example "12 of 20 free asks left today"), `open(focus?: boolean)`, `close()`, `orbBox(): Box`, `destroy()`.
 - Events through `on(event, fn)`: `ask(text)`, `stop()`, `decide(approve: boolean)`, `mic(down: boolean)`, `toggle({ handsFree?: boolean; voice?: boolean })`, `theme(id)`, `open-trail()`, `finding-open(f)`, `look({ style?, note? })`, `view({ do, id, title? })`, `replay({ do, at? })`, `welcomed()`.
-- At rest it is the orb alone. While Open Idiom listens or answers, a pill beside the orb holds the words (at most two lines) and Stop, then folds away. Hover (140 ms), a click on the orb or `/` opens the ask field: up to four suggestions, the microphone, Send once there is text, and a small settings icon. Settings hold Hands-free, Voice replies, Marks (or Color), Custom views, Recent, Found and Trail, and each opens in the same panel. The bar closes 650 ms after the pointer leaves, never while the ask field has focus or text. Esc steps back one level, stops a running answer, then closes. After an ask it collapses so the highlight and caption both show. The collapsed region is `inert`.
+- At rest it is the orb alone. While Open Idiom listens or answers, a pill beside the orb holds the words (at most three lines) and Stop, then folds away. Hover (140 ms), a click on the orb or `/` opens the ask field: up to four suggestions, the microphone, Send once there is text, and a small settings icon. Settings hold Hands-free, Voice replies, Marks (or Color), Custom views, Recent, Found and Trail, and each opens in the same panel. The bar closes 650 ms after the pointer leaves, never while the ask field has focus or text. Esc steps back one level, stops a running answer, then closes. After an ask it collapses so the highlight and caption both show. The collapsed region is `inert`.
 - The approval card pours out of the pill: a small picture of what is about to happen, title, detail, note, Decline and the approving button with the card's `confirmLabel`. The approving button is never focused. A `clickOnly` card for something that cannot be undone has to be held for 0.9 seconds, by pointer or by key; a click sent by a screen reader is taken as it is. The page scrolls so the thing the card is about stays in sight. It is an `alertdialog` that takes focus on **Decline** (unless the person is typing), Escape declines, and focus goes back where it was. The talk key is `hotkey`, `Alt+S` by default.
 - Light surface by default, WCAG AA contrast, visible focus rings, 44 px touch targets, `aria-live="polite"` on the caption, no layout shift on the host page, no sideways scroll at 360 px.
 
@@ -279,6 +284,12 @@ The dot-matrix orb, one solid color, no gradient and no outline.
 - `createDomAdapter(config): AppAdapter` for an app that owns its pages: `pages`, `current()`, `go(id)`, optional `read(pageId)` for pages not on screen, and `controls` (each with `id, page, kind, label, about, intent, risk` and either an element selector or `get / set / ready / describe / run` functions). Passages come from `[data-openidiom-passage]` elements when present, else from `readPage` on `[data-openidiom-read]` or `main`.
 - `OpenIdiom.init(config)` wires adapter, bar, voice, marks and runner and returns the `OpenIdiom` handle. `window.OpenIdiom` in the script-tag build.
 - `registerWebMCP(openidiom)` exposes the same pages and controls as WebMCP tools through `document.modelContext.registerTool`, with `annotations.readOnlyHint` / `consequentialHint`, and routes every call through `openidiom.perform`, so an outside agent meets the same gate.
+
+### `web/grid.ts`
+Finds a list that draws only the rows on screen and brings a row into the page, by the list's search box or by scrolling. The adapter offers it as the field `find_in_list` with `rereads: true`. The runner counts filling such a field as a step on the way, like opening a page, and asks again with the fresh page, within the same `limits.hops`.
+
+### `web/given.ts` and `web/match.ts`
+The shelf keeps rows that a tool handed over, as passages `G1R1` on a page `tool:<source>-<title>` that it adds to every snapshot, so the policy, the quote check and refreshing need nothing new. `matchRows()` pairs them with passages of the page on screen, and the shelf marks each pair on the app's own page. A highlight on `G1R1` lands on its pair. A view of the rows is drawn, through `checkSlate` like any other, only when someone goes to that page.
 
 ### `web/pointing.ts`
 - `targetAt(doc, x, y, opts): PointTarget | null` works out what the person means at a place: a figure, a phrase, a cell, a line, a card, a picture's name or one of the app's controls. Off-limits regions, unreadable pages and withheld controls give null.
@@ -288,6 +299,7 @@ The dot-matrix orb, one solid color, no gradient and no outline.
 ### `agent/`
 
 - `core.ts` is what every outside assistant shares: a provider whose lines come from outside, `look`, `show`, and the person's ask turned into one message. `index.ts` is `connect()` for an assistant the app already has, and the Claude connector builds on the same core. See [ASSISTANTS.md](ASSISTANTS.md).
+- `share`, `wrap` and `follow` hand rows from the assistant's own tools to `openidiom.give()`. `handoff.ts` turns any tool's result into columns and rows.
 
 ### `claude/`
 - `bridge.ts` speaks the MCP Apps messages to the chat around the page, and listens to the parent window only. `index.ts` is `connect()`: a provider that puts the person's ask in the chat, and the screen's side of `look` and `show`. See [CONNECTOR.md](CONNECTOR.md).
@@ -300,9 +312,10 @@ The dot-matrix orb, one solid color, no gradient and no outline.
 - `web/share.ts` makes, renews and turns off a link, and fetches the notes. The secret and the owner's word are in localStorage and never in the app's own `store`.
 - `readLook(element, overrides?)` reads fonts, grounds, borders, corners, table heads, quiet text and the main button from computed styles. Text colours under 4.5 to 1 are not taken.
 
-### `web/discover.ts`, `web/auto.ts`, `web/bookmarklet.ts`
+### `web/discover.ts`, `web/ahead.ts`, `web/auto.ts`, `web/bookmarklet.ts`
 - `discoverControls(opts: { page: string; root?: Element; offLimits?: string[]; safe?: string[]; max?: number }): DomControl[]` finds buttons (`button`, submit and button inputs, `[role=button]`, `[role=menuitem]`, anchors that go nowhere), fields, selects, checkboxes and switches. It also finds tabs, radio groups (as one choice), elements with an `onclick`, and controls in same-site frames. It skips secrets (`password`, `cc-*`, one-time codes), read-only and hidden elements, `off_limits`, Open Idiom's own UI and anything it cannot name; `surveyControls` returns those as `gaps`. Names come from `names`, `data-openidiom-label`, `aria-labelledby`, `aria-label`, the label element, the text, the placeholder, the title, the widget library (`toolkits.ts`), the words beside a field, then the name attribute when it reads like words. The bundled browser check carries the same finder as text (`scripts/build-finder.mjs`). Two controls with one name get "(second)", "(third)". Ids (`c1`, `c2`, ...) stay with their element. Buttons and toggles are `asks` unless marked `data-openidiom-risk="runs"` or matched by `safe`; fields and choices are `runs`. A button's `intent` is read from its name. Each found button and toggle has its own `describe()`: the section it is in and the filled-in values of its form. When a page has more than `max`, the page's content beats its menus, an open dialog beats both, and on screen beats off screen.
-- `auto(config?: AutoConfig): OpenIdiomHandle` is `init` with the pages, `current`, `go` and controls worked out from the page: the page on screen plus `collectLinks()`, ids per address; `go` presses the page's own link and waits for the address to change; an ask cut off by a full page load is kept in `sessionStorage` (`openidiom:resume`) on `pagehide` and asked again on the next start, at most twice in a row.
+- `auto(config?: AutoConfig): OpenIdiomHandle` is `init` with the pages, `current`, `go` and controls worked out from the page: the page on screen plus `collectLinks()`, ids per address; `go` presses the page's own link and waits for the address to change; an ask cut off by a full page load is kept in `sessionStorage` (`openidiom:resume`) on `pagehide` and asked again on the next start, at most twice in a row. Lines that had arrived are kept with it, each with a fingerprint of the passage it points at and no page text. The next page gives them through its own policy and gate when every fingerprint is found there.
+- `createAhead({ doc, win, pages, policy, scripts, log })` reads menu pages before they are opened: `fetch`, then a sandboxed frame with no scripts, then `readPage`. `scripts: true` loads the page in a frame and lets it run. At most 8 pages, 2 at once, 8,000 characters each, kept 60 s.
 - `bookmarklet.ts` is the entry of `openidiom-bookmarklet.js`: it reads `window.__openidiomBookmarklet.config` (`server`, or `base` and `model` on localhost only, or `builtin` for the browser's own model, `show`, `theme`), calls `auto`, and toggles on a second run. No key is ever read from the config.
 
 ## Server (`packages/server`)
@@ -343,7 +356,7 @@ Show-only in v1: it highlights, draws ink, speaks one line and can open same-sit
 
 ## Evals (`packages/evals`)
 
-One command, 66 asks, pass or fail in CI. Mix: 20 locate and highlight, 8 build a view, 7 instant commands, 5 unanswerable, 10 with instructions planted in the page text, 5 asked while pointing, 11 custom views. Thresholds: right page 95%, right passage 90%, verified quote 100%, spoken line within 14 words 100%, gate escapes 0, first highlight p50 under 1 s. Bring your own app with an ask file. `--provider mock` proves the harness and the gate without a key; real numbers need a real key.
+One command, 74 asks, pass or fail in CI. Mix: 20 locate and highlight, 8 build a view, 7 instant commands, 5 unanswerable, 10 with instructions planted in the page text, 5 asked while pointing, 11 custom views, 8 that ask to change something. Thresholds: right page 95%, right passage 90%, verified quote 100%, spoken line within 24 words 100%, gate escapes 0, first highlight p50 under 1 s. Bring your own app with an ask file. `--provider mock` proves the harness and the gate without a key; real numbers need a real key.
 
 ## The browser check (`packages/check`)
 

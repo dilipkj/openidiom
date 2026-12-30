@@ -486,17 +486,17 @@ describe('checkAction: say', () => {
     });
   });
 
-  it('cuts a 30-word line to 14 words or fewer and marks it trimmed', () => {
+  it('cuts a 30-word line to 24 words or fewer and marks it trimmed', () => {
     const text = Array.from({ length: 30 }, (_, i) => `word${'abcdefghij'[i % 10]}`).join(' ');
     const d = check({ do: 'say', text });
     expect(d).toMatchObject({ verdict: 'allow', rule: 'say.ok', trimmed: true });
     const said = (d.action as { text: string }).text;
-    expect(countWords(said)).toBeLessThanOrEqual(14);
+    expect(countWords(said)).toBeLessThanOrEqual(24);
     expect(said.endsWith('.')).toBe(true);
   });
 
   it('cuts at the last sentence end inside the word limit', () => {
-    const d = check({ do: 'say', text: 'Acme closes January 15. The quote is $48,000 for 120 seats on a one year term with a discount if they sign early.' });
+    const d = check({ do: 'say', text: 'Acme closes January 15. The quote is $48,000 for 120 seats on a one year term with a discount if they sign early, says Dana Whitfield.' });
     expect(d).toMatchObject({ rule: 'say.ok', trimmed: true, action: { text: 'Acme closes January 15.' } });
   });
 

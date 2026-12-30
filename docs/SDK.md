@@ -106,12 +106,15 @@ saveButton.addEventListener('click', () => openidiom.personPress('acme-save'));
 | `current()` | Id of the page on screen now. |
 | `go(id)` | Opens a page with your router. Open Idiom waits for the page to settle before reading it. |
 | `read(id, { ask, reason })` | Passages of a page that is not on screen. `ask` is what the person asked, so a long list can hand over [only the rows that match](#long-lists). Leave it out and such pages are listed as not loaded. |
+| `isAhead(id)` | For a `read` that hands over copies fetched earlier: true for such a page, so an answer from it is held against the real page once it is open. |
+| `browse(where)` | `'back'` or `'forward'` through the browser's history, for apps whose pages load whole. Used when Open Idiom opened no page itself. Return false when there is nowhere to go. |
 | `controls` | Fields, choices, switches and buttons Open Idiom may use. An array, or a function. |
 | `unlisted` | What to do with a button on the page that `controls` does not list. `'ask'` (default): the model may name it, and an approval card asks "Are you sure?" every time. `'off'`: it is never offered. See [Buttons you did not list](#buttons-you-did-not-list). |
 | `policy` | A policy object, or the text of a policy file in JSON or the YAML subset. |
 | `provider` | Where the model call goes. A provider, `null` for the offline matcher, or a function called on each ask. |
 | `app` | One line about the app, for the planner. |
 | `actor`, `role` | Who is asking, for the trail, and which policy role applies. |
+| `now` | A function that returns the date the assistant goes by, for an app whose "today" isn't the browser's. |
 | `voice` | `{ speak, handsFree, lang, onDevice, localOnly, source }`. See [Voice](#voice). |
 | `customViews` | Lets people ask for pages of their own, made from what the app shows. `true`, or options. Default off. See [Custom views](#custom-views). `slates` is its earlier name and still works. |
 | `onUnanswered(ask, about)` | Called when nothing on the pages answered, before anything is said. Return `true` to take the ask. See [When the pages do not answer](#when-the-pages-do-not-answer). |
@@ -123,7 +126,7 @@ saveButton.addEventListener('click', () => openidiom.personPress('acme-save'));
 | `showView(view)` | Draws a saved view, such as a table. Left out, a small built-in panel shows it. |
 | `root`, `scroller` | Where the current page is read (default `[data-openidiom-read]`, then `main`, then the body) and the element that scrolls, when it is not the document. |
 | `back()` | Your router's back. Without it, Open Idiom goes back through the pages it opened, with `go`. |
-| `activity` | `{ url, token }`: sends what is asked here to your Open Idiom server, for its [activity page](MANAGE.md#3-see-what-people-ask). The bar's settings tell the person. Default: nothing is sent. |
+| `activity` | `{ url, token, words }`: sends what is asked here to your Open Idiom server, for its [activity page](MANAGE.md#3-see-what-people-ask). With `words: false` it counts how the app is used and leaves out what was asked. The bar's settings tell the person. Default: nothing is sent. |
 | `trail` | Where the trail is kept. Default: this browser's localStorage, or memory when that is refused. |
 | `storageKey` | Prefix of the localStorage keys. Default `openidiom`. |
 | `mount` | The bar's host element. Default: a new element at the end of the body. |
@@ -144,6 +147,7 @@ saveButton.addEventListener('click', () => openidiom.personPress('acme-save'));
 | --- | --- |
 | `ask(text, { via })` | Asks, as if the person typed it (`via: 'typed'`) or said it (`'voice'`). Resolves with what happened: lines said, passages pointed at, gate decisions, timings. |
 | `perform(action)` | Runs one action from your own code under the same gate as a model's line. A press on an `asks` control only opens the card. |
+| `give({ source, title, data, show? })`, `forget(source)` | Marks rows a tool of yours brought back on the app's own page, and lets go of them. With an assistant, use [`share` or `wrap`](ASSISTANTS.md#rows-your-assistants-own-tools-bring-back), which call it. |
 | `confirm(request)` | Shows the card for something your own code does, and resolves with how it ended. See [Ask before your own code acts](#ask-before-your-own-code-acts). |
 | `personPress(id)` | The person pressed an `asks` control by hand. Shows the same card. |
 | `decide(approve, how)` | `decide(false, 'click')` declines the open card. `decide(true, …)` does nothing here and returns `false`, because any script on the page could call it: the person approves on the card, or by typing or saying yes in the bar. A yes sent through `ask()` is held back the same way. For a card of your own, use the engine, `createOpenIdiom`, and keep it out of reach of other scripts. |
@@ -229,6 +233,17 @@ read: (page, { ask }) => store.passagesFor(page, { matching: ask }),   // ask is
 ```
 
 A row keeps the same id whatever is asked. `reason` is `'ask'` when a model is about to answer and `'check'` when Open Idiom looks again before or after a change. When you are not sure that a row matters, hand it over: one you leave out cannot be found.
+
+### Grids that draw only the rows on screen
+
+A grid of 5,000 rows often keeps 30 of them in the page. Nothing can read the rest there. There are two ways to reach them:
+
+1. **Your assistant's own tool brings the rows.** Best, and the only way to a right total. The rows are marked in the grid as it is, also those that are drawn later as the person scrolls. See [Rows your assistant's own tools bring back](ASSISTANTS.md#rows-your-assistants-own-tools-bring-back). `read`, above, does the same from your app's own store.
+2. **Open Idiom looks for the row.** This is what happens when you do nothing, also with `auto()`. When the row someone asks about is not in the page, it is looked for and the ask is answered from it.
+
+The look uses the grid's own search box when that box is one of your controls with `risk: 'runs'`, or `auto()` found it as one. Without such a box it scrolls the grid, and stops after about 6 seconds. In AG Grid, with 30 rows drawn, that is some 3,000 rows. A search box goes further and is quicker, so list it. When no row has the words, the search box and the scroll position are put back.
+
+It shows up as a control called `find_in_list`, so a policy can rule it out with `never: ["find_in_list"]`. It needs `mode: act` and the `fill` verb. It finds rows and never counts or adds them up. It needs real rows (`table`, or the `grid`, `treegrid` and `table` roles): a sheet painted on a canvas, as Google Sheets does, has none, and rows that take long to load while scrolling can be missed.
 
 ## Controls
 
@@ -453,16 +468,18 @@ A person can show Open Idiom what they mean by "this".
 - **Point while talking.** While the talk key is held, the ring follows the pointer. What it rests on counts only when the person says a word such as "this" or "that".
 - **With the keyboard**, the arrow keys move from passage to passage, Enter picks and Escape cancels.
 
-What was pointed at goes to the model as page text, under the same policy and the same masking. Off-limits regions, pages that may not be read and controls the policy withholds cannot be pointed at. It belongs to one ask and is then forgotten. `features: { point: false }` turns it off.
+What was pointed at goes to the model as page text, under the same policy and the same masking. Off-limits regions, pages that may not be read and controls the policy withholds cannot be pointed at. The next five asks are told what an earlier one was about, so "January 22" can answer "To what date?". The policy is checked again each time. `features: { point: false }` turns it off.
 
 ## Instant commands
 
 These run on the device in about a millisecond, with no model call:
 
 - "open deals", "go to pipeline": any page name, id or alias
-- "back", "scroll down", "a bit more", "top", "bottom"
+- "back", "forward", "scroll down", "scroll down a lot", "a bit more", "top", "bottom"
 - "next section", "previous section", "section 3"
+- "say that again", and "show me again" to mark the last answer once more on its own page. Words that are gone by then are not marked
 - "clear" (removes highlights), "stop"
+- "help" says what can be asked. `lines.help` is the line
 - "yes" or "no" while a card is open
 
 Each is written to the trail like any other ask.
@@ -509,7 +526,7 @@ It is called when nothing was marked, made or changed. It is not called when the
 
 A finding is a claim Open Idiom kept, tied to the passage that supports it. A receipt is a finding your `run()` returns after an approved action, such as "Saved the Acme Corp renewal. Close date from January 15, 2027 to January 30, 2027." Both are in `openidiom.findings` and in the bar, and clicking one opens its page and flashes the passage.
 
-A view is a table, timeline, list or set of figures the model saved, built only from passages. A row that names no passage is left out, and so is a figure that is not in the passage it names. `leftOut` on the view says how many. Give `showView` to draw it in your own design. Without it, a small built-in panel shows it.
+A view is a table, timeline, list or set of figures the model saved, built only from passages. A row that names no passage is left out, and so is a figure that is not in the passage it names, with the clause it stands in. A year the model filled in goes and the day stays. `leftOut` on the view says how many. Give `showView` to draw it in your own design. Without it, a small built-in panel shows it.
 
 ## Custom views
 
@@ -565,7 +582,7 @@ customViews: {
 
 ### What keeps it honest
 
-- Every row names the passages it came from, up to four. A row with no passage is dropped, and a figure or date that is in none of its passages is left out. Each value is read again from the passage it was copied from, and one from a page this person may no longer read goes blank while the rest of the row stays.
+- Every row names the passages it came from, up to four. A row with no passage is dropped, and a figure or date that is in none of its passages is left out, with the clause it stands in. Each value is read again from the passage it was copied from, and one from a page this person may no longer read goes blank while the rest of the row stays.
 - Totals, sorting and grouping are done by code, not by the model. A total is only shown when every value behind it can be read.
 - Your model gets the shape of the person's view with each ask, and what they had asked for when it was made, and never the values in it.
 - Opening a saved view reads the values again from the app, with no model call. A changed value is marked with what it was. A row whose passage is gone or was reworded says so, and a row this person may no longer read is blank.
@@ -661,8 +678,9 @@ const openidiom = OpenIdiom.auto({ provider: OpenIdiom.proxy({ url: '/api/openid
 
 `auto` takes the same options as `init` except `pages`, `current`, `go` and `read`, which it works out itself:
 
-- **Pages** are the page on screen and the same-site links on it. An address keeps its id for the whole visit.
-- **Moving** presses the page's own link, so an app with a router stays in one document and the ask carries on. When a link loads a new document, the ask is kept in this tab's `sessionStorage` and asked again as soon as Open Idiom starts on the new page. `resume: false` turns that off.
+- **Pages** are the page on screen and the same-site links on it. An address keeps its id for the whole visit. Links such as `#/deals` count as pages. So does `#deals`, unless something on the page has that name, because then it is a link to a spot on the page.
+- **Moving** presses the page's own link, so an app with a router stays in one document and the ask carries on. When only the part after `#` changes, it sets the address and does not press the link. Then it waits for the new page to draw before reading it, up to 4 seconds while the page is loading. When a link loads a new document, the ask is kept in this tab's `sessionStorage` and carried on as soon as Open Idiom starts on the new page. An answer that had already arrived is kept with it, without the page's text, and is shown there with no second model call. It is shown only when the passage it points at still reads the same; otherwise the ask is asked again. An open approval card is never kept. `resume: false` turns that off.
+- **Reading ahead:** when the person reaches for the bar or starts to talk, up to 8 pages linked from the menu are read in the background, so an answer on another page takes one model call and not two. See [Reading pages ahead](#reading-pages-ahead).
 - **Controls** are found on the page: buttons (and links built as buttons), tabs, pictures and other elements with an `onclick`, text fields, selects, checkboxes, switches and groups of radio buttons. Each is named the way a screen reader would name it. A field with no label is named from the words beside it, such as the table cell before it. A button never is, because its name goes on the approval card. Password fields, card fields, read-only fields, anything hidden and anything under `off_limits` are never offered. File inputs, sliders and drag and drop are not found yet.
 - **Older apps:** on a page built with Ext JS, Dojo or SAP UI5, it asks the library for names, dropdown options and how to set a value. Controls in a frame from the same site are found too. The words in such a frame are not read, so add Open Idiom to the page inside it for answers.
 
@@ -702,6 +720,23 @@ OpenIdiom.auto({ provider, names: { 'input[name="ctl00$Main$btnSave"]': 'Save in
 `auto` is for getting started and for apps that will never write an integration. Declare pages and controls with `init` when you want ids that never move, pages read before they are opened, your own approval cards and receipts, or `ready()` reasons.
 
 `OpenIdiom.discoverControls({ page, root, offLimits, safe, names, max })` is the finder on its own. It returns controls in the shape `init` takes. `OpenIdiom.surveyControls` takes the same and returns `{ controls, guessed, gaps, frames }`: `gaps` are the controls it cannot use, each with a `why` (`no-name`, `dropdown` or `frame`) and a `selector`.
+
+### Reading pages ahead
+
+Only `auto()` does this, and only for links in a `nav`, `header` or `aside`. Each page is fetched as the person, with the header `x-openidiom: ahead`, and drawn where nobody sees it and none of its scripts run.
+
+- **What is left alone:** pages the policy does not allow without asking, links whose name or address sounds like it does something (sign out, delete, new), and downloads. A page that sends the reader somewhere else, or that does not load Open Idiom itself, is dropped. `off_limits` and masking apply as on the open page.
+- **How fresh it is:** a copy is kept for a minute, in memory only, and dropped when a form is sent or a control is filled or pressed. When the page opens, the answer is held against the real page. When the words have changed, it is asked again.
+- **In the trail:** a `read` entry with `via: 'ahead'` has the pages that were read, and in `asked` the address of every page asked for, also where nothing came of it. The person sees "Read 3 pages ahead" among the steps in the bar. The [activity page](MANAGE.md#3-see-what-people-ask) shows only how many. To see which ones on your server, look for the header in its request log. `ahead: 'scripts'` loads pages the way a browser does, without the header.
+
+An app that draws its pages with scripts has nothing to read in the fetched page, so nothing is read ahead. With `ahead: 'scripts'` each page is loaded in a hidden frame and allowed to run. Use it only when opening a page in your app changes nothing, because the app's own scripts and requests run for each.
+
+```js
+OpenIdiom.auto({ provider, ahead: false });      // never read ahead
+OpenIdiom.auto({ provider, ahead: 'scripts' });  // for an app that draws its own pages
+```
+
+Put `data-openidiom-ahead="off"` on a link to leave that page out. With `init`, give a page's [passages](#passages) yourself and they are there from the start.
 
 ### The bookmarklet
 
@@ -766,6 +801,23 @@ it('highlights the Acme amount on Deals', async () => {
 ```
 
 The memory adapter records every call (`calls`), the marks on the page (`marks`), the views shown (`shown`) and the controls that ran (`ran`). The scripted provider records every request, so a test can check exactly what was sent. A script can also be a function of the request, to answer each ask differently.
+
+### In a native app, with no browser
+
+The engine (`createOpenIdiom` from `openidiom`) needs only the JavaScript language, so it runs in a bare JavaScriptCore or QuickJS context inside a native app. Your app hands over its own adapter and provider. This is what each part needs from the host:
+
+| Part | What the host needs |
+|---|---|
+| Asks, instant commands, highlights, approvals, the policy | Nothing beyond ES2022 and promises |
+| Stopping an ask | Nothing. The provider is handed a `signal` either way. Without `AbortController` it is a small stand-in with `aborted`, `reason`, and `addEventListener` and `removeEventListener` for `abort` |
+| Declining a change that is still being filled in | `setTimeout`, to go on after 2 seconds. Without it, Open Idiom waits until your `fill` has finished |
+| The trail, its export, and the activity page | `crypto.subtle` and `TextEncoder`. Without them asks still work, no entries are written, and an `error` event with the code `trail` names what is missing |
+| A policy's list of sites (`siteAllowed`) | `URL`. Without it, no site is allowed |
+| The built-in model providers | `fetch` with streaming, `AbortController`, `TextDecoder` and timers. Or write a provider that calls your native code |
+| Sharing a view | `crypto` with `subtle`, `TextEncoder` and `btoa` |
+| `OpenIdiom.init`, the bar, voice and drawing on the page | A browser |
+
+A highlight's `range` counts UTF-16 units in the passage exactly as your app handed it over, from zero, with the end left out, so `text.slice(start, end)` is the quote. In Swift that is an `NSRange` with `length: end - start`. An accent written as its own character counts as one more: "12 points" is 14 to 23 in "🪁 Café 112 · 12 points" and 15 to 24 when the é is written as e and U+0301.
 
 ### In a real browser
 

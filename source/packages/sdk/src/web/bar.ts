@@ -59,7 +59,13 @@ export interface OpenIdiomBarView { id: string; title: string; changed?: number 
 export interface OpenIdiomBarViewEvent { do: 'open' | 'rename' | 'copy' | 'remove' | 'undo' | 'up' | 'down'; id: string; title?: string }
 
 /** What the person pointed at, as the pill shows it. */
-export interface OpenIdiomBarAbout { text: string; kind: 'figure' | 'words' | 'control' }
+export interface OpenIdiomBarAbout {
+  text: string;
+  /** several: more than one thing on the page. The last three are parts of the open custom view. */
+  kind: 'figure' | 'words' | 'control' | 'several' | 'column' | 'row' | 'block';
+  /** Each thing, when there is more than one. */
+  all?: string[];
+}
 
 /** The last ask, step by step, for watching it again. */
 export interface OpenIdiomBarReplay { steps: { name: string; text: string }[]; at: number; playing: boolean; speed: number }
@@ -73,8 +79,8 @@ export interface OpenIdiomBarEvents {
   stop: void;
   decide: boolean;
   mic: boolean;
-  /** True: the person wants to show what they mean on the page. False: never mind, or what was shown is dropped. */
-  point: boolean;
+  /** True: the person wants to show what they mean on the page. more: another thing beside the one shown. False: never mind, or what was shown is dropped. */
+  point: boolean | 'more';
   toggle: OpenIdiomBarToggles;
   theme: string;
   'open-trail': void;
@@ -128,7 +134,13 @@ const ABOUT: Record<OpenIdiomBarAbout['kind'], string[]> = {
   figure: ['Where does this come from?', 'What does this include?'],
   words: ['What is this?', 'Explain this simply'],
   control: ['What does this do?'],
+  several: ['Compare these', 'What is different?'],
+  column: ['Drop this column', 'Sort by this'],
+  row: ['What is this?', 'Take this row out'],
+  block: ['Make this a chart', 'Make these cards'],
 };
+/** The suggestion that asks nothing yet: it lets the person show one more thing. */
+const ANOTHER = 'Point at one more';
 const NEW_VIEW = 'Make a custom view: ';
 const FIELD = 'input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role=textbox],[role=searchbox],[role=combobox]';
 /** Where the person types. An iframe hides its own focus, so it counts as one. */
@@ -184,13 +196,13 @@ button{appearance:none;margin:0;padding:0;border:0;background:none;font:inherit;
 
 /* The caption stays in the page when it is not on show, because it is what a screen reader listens to. */
 .cap{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
-.dock[data-show=cap] .cap{position:static;display:flex;flex-direction:column;justify-content:center;flex:0 1 auto;width:auto;height:auto;min-width:0;max-width:min(340px,calc(100vw - 110px - var(--fw,0px)));margin:0 14px 0 10px;clip-path:none;overflow:visible;overflow-wrap:anywhere;animation:show .14s ease-out}
+.dock[data-show=cap] .cap{position:static;display:flex;flex-direction:column;justify-content:center;flex:0 1 auto;width:auto;height:auto;min-width:0;max-width:min(400px,calc(100vw - 110px - var(--fw,0px)));margin:0 14px 0 10px;clip-path:none;overflow:visible;overflow-wrap:anywhere;animation:show .14s ease-out}
 .dock[data-show=cap][data-busy=true]{--fw:62px}
 .k{display:block;font-size:13px;line-height:17px;font-weight:500;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .k.need{color:var(--acc);font-weight:700}
-.m{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:16px;line-height:21px;font-weight:500}
-/* A spoken line longer than the two lines rolls up as it is said, so the word being said stays in view. */
-.m.roll{display:block;max-height:42px;scroll-behavior:smooth}
+.m{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:16px;line-height:21px;font-weight:500}
+/* A spoken line longer than the three lines rolls up as it is said, so the word being said stays in view. */
+.m.roll{display:block;max-height:63px;scroll-behavior:smooth}
 .w,.heard{color:var(--dim);transition:color .16s linear}
 .w.on,.heard.final{color:var(--ink)}
 .m .heard{font-weight:500}
@@ -206,7 +218,7 @@ button{appearance:none;margin:0;padding:0;border:0;background:none;font:inherit;
 .dock[data-show=none] .stop{margin-left:4px}
 .fr{display:none;color:var(--mut);touch-action:none;-webkit-user-select:none;user-select:none}
 .dock[data-free=true]:is([data-show=cap],[data-show=none]):not([data-point=true]) .fr{display:grid}
-.dock[data-free=true][data-show=cap] .cap{max-width:min(340px,calc(100vw - 148px - var(--fw,0px)))}
+.dock[data-free=true][data-show=cap] .cap{max-width:min(400px,calc(100vw - 148px - var(--fw,0px)))}
 .badge{margin-left:-8px}
 .badge>span{min-width:26px;height:26px;padding:0 8px;border-radius:13px;border:1px solid transparent;background:var(--pap);font-size:12.5px;font-weight:600;line-height:24px;text-align:center;font-variant-numeric:tabular-nums}
 .stop{margin:0 3px 0 -6px}
@@ -244,6 +256,8 @@ button{appearance:none;margin:0;padding:0;border:0;background:none;font:inherit;
 .about{position:relative;display:flex;align-items:center;gap:2px;flex:none;min-width:0;max-width:min(200px,30vw);height:34px;margin-right:10px;padding:0 5px 0 13px;border-radius:17px;font-size:14.5px;font-weight:600;animation:show .14s ease-out}
 .about::after{content:"";position:absolute;inset:-5px 0}
 .aw{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;unicode-bidi:plaintext}
+.aw.two{display:flex;white-space:pre}
+.aw.two span{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .about>svg:last-child{flex:none;width:18px;height:18px;color:var(--mut)}
 .about:hover>svg:last-child{color:var(--ink)}
 .ring{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
@@ -492,7 +506,12 @@ function stepText(e: TrailEntry): string {
   const join = (...parts: string[]): string => parts.filter(Boolean).join(' ');
   switch (e.type) {
     case 'ask': return join('You asked:', s('text'));
-    case 'read': return `Read ${s('passages') || 0} passages on ${Array.isArray(d.pages) ? d.pages.length : 0} page${Array.isArray(d.pages) && d.pages.length === 1 ? '' : 's'}`;
+    case 'read': {
+      const n = Array.isArray(d.pages) ? d.pages.length : 0;
+      const pages = `${n} page${n === 1 ? '' : 's'}`;
+      if (d.via === 'kept') return 'Gave the answer brought from the page before';
+      return d.via === 'ahead' ? `Read ${pages} ahead` : `Read ${s('passages') || 0} passages on ${pages}`;
+    }
     case 'model': return join('Asked', s('model') || 'the model', s('host') && `at ${s('host')}`);
     case 'action': {
       const [does, did] = ACTIONS[s('do')] ?? [s('do'), s('do')];
@@ -865,12 +884,12 @@ export class OpenIdiomBar {
     this.paintFinds();
   }
 
-  /** Keeps the last 30 entries of the current ask. An entry from another ask starts the list again. */
+  /** Keeps the last 30 entries of the current ask. An entry from another ask starts the list again, but reading ahead belongs to none and only adds a line. */
   trail(entry: TrailEntry): void {
     if (this.dead || !entry) return;
     // An ask can also come from the app. Its answer should not have to share the page with the first step.
     if (entry.type === 'ask' && this.hi && this.hi.step < 2) this.hello(2);
-    if (entry.ask !== this.stepsAsk) { this.stepsAsk = entry.ask; this.steps = []; }
+    if (entry.data?.via !== 'ahead' && entry.ask !== this.stepsAsk) { this.stepsAsk = entry.ask; this.steps = []; }
     this.steps.push(entry);
     if (this.steps.length > 30) this.steps.shift();
     if (this.pop === 'trail') this.paintPop();
@@ -910,9 +929,9 @@ export class OpenIdiomBar {
   }
 
   /** What is asked goes to whoever runs the app, and the person should know. */
-  setSeen(on: boolean): void {
+  setSeen(what: 'words' | 'counts' | null): void {
     if (this.dead) return;
-    this.seenEl.textContent = on ? 'The people who run this app can see what you ask here.' : '';
+    this.seenEl.textContent = what === 'words' ? 'The people who run this app can see what you ask here.' : what === 'counts' ? 'The people who run this app count how it is used. They do not see what you ask.' : '';
     this.paintInfo();
   }
 
@@ -974,13 +993,14 @@ export class OpenIdiomBar {
 
   /** What the person points at has suggestions of its own. */
   private paintChips(): void {
-    const list = this.about ? ABOUT[this.about.kind] : this.chips;
+    const kind = this.about?.kind;
+    const list = kind ? [...ABOUT[kind], ...(kind === 'figure' || kind === 'words' || kind === 'several' ? [ANOTHER] : [])] : this.chips;
     this.chipsEl.hidden = !list.length;
     this.chipsEl.replaceChildren(...list.map((c) => {
       const b = el('button', 'chip sf');
       b.type = 'button';
       b.append(el('span', '', c));
-      b.addEventListener('click', (e) => this.submit(c, e.isTrusted));
+      b.addEventListener('click', (e) => (c === ANOTHER ? this.emit('point', 'more') : this.submit(c, e.isTrusted)));
       return b;
     }));
     this.flow();
@@ -1054,10 +1074,15 @@ export class OpenIdiomBar {
   /** What was picked. It sits in the pill as a chip, and the next ask is about it. Null takes it out. */
   setAbout(about: OpenIdiomBarAbout | null): void {
     if (this.dead || (!about && !this.about)) return;
-    this.about = about && { kind: about.kind, text: clip(about.text, 200) };
+    const all = (about?.all ?? []).map((t) => clip(t, 200));
+    this.about = about && { kind: about.kind, text: all.length > 1 ? all.join(' and ') : clip(about.text, 200), all };
     this.aboutEl.hidden = !this.about;
-    this.aboutWords.textContent = this.about?.text ?? '';
+    // Two fit side by side. More than that are counted.
+    this.aboutWords.replaceChildren(...(all.length === 2 ? [el('span', '', all[0]), ' + ', el('span', '', all[1])] : [all.length > 2 ? `${all.length} things` : this.about?.text ?? '']));
+    this.aboutWords.classList.toggle('two', all.length === 2);
     this.aboutEl.setAttribute('aria-label', this.about ? `About: ${this.about.text}. Remove` : '');
+    if (this.pointBtn) this.pointBtn.title = this.about ? ANOTHER : 'Point at something';
+    this.pointBtn?.setAttribute('aria-label', this.about ? ANOTHER : 'Point at something');
     this.paintChips();
     if (!this.about) { this.setField(this.field); return; }
     this.pinned = true;
@@ -1195,7 +1220,7 @@ export class OpenIdiomBar {
     if (f.point === true) {
       this.pointBtn = hit('pt', icon(POINT), 'Point at something');
       this.pointBtn.title = 'Point at something';
-      this.pointBtn.addEventListener('click', () => this.emit('point', true));
+      this.pointBtn.addEventListener('click', () => this.emit('point', this.about ? 'more' : true));
       form.append(this.pointBtn);
       this.dock.classList.add('points');
     }
@@ -1607,7 +1632,7 @@ export class OpenIdiomBar {
     this.field = on;
     this.form.inert = !on;
     if (!on) this.prefix = '';
-    if (!this.prefix) this.box.placeholder = this.about ? 'Ask about this' : this.hint;
+    if (!this.prefix) this.box.placeholder = this.about ? (this.about.all?.length ? 'Ask about these' : 'Ask about this') : this.hint;
     this.show();
   }
 
@@ -1679,10 +1704,10 @@ export class OpenIdiomBar {
     if (!word || !box) return;
     const lh = parseFloat(this.win.getComputedStyle(box).lineHeight) || 21;
     const row = Math.round((word.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop) / lh);
-    if (row < 2 && !line.rolled) return;
+    if (row < 3 && !line.rolled) return;
     line.rolled = true;
     box.classList.add('roll');
-    box.scrollTop = Math.max(0, row - 1) * lh;
+    box.scrollTop = Math.max(0, row - 2) * lh;
   }
 
   /** The orb and the Stop button follow the state, with two exceptions: an open card always asks, and a line still filling is still speaking. */

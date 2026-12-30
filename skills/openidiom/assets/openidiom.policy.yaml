@@ -40,7 +40,7 @@ sites:                   # the Chrome extension only. An empty allow list means 
   block: []
 
 # How much one answer may do
-say_max_words: 14
+say_max_words: 24
 limits:
   highlights: 3
   findings: 3

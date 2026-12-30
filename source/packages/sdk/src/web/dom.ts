@@ -1,4 +1,4 @@
-import { linkAction } from './links';
+import { linkAction, pageUrl, staysHere } from './links';
 import type { PageInfo, Passage, Snapshot, TextRange } from '../types';
 
 /*
@@ -42,6 +42,8 @@ export interface CollectLinksOptions {
   root?: Element;
   /** Default 40. */
   max?: number;
+  /** Count links such as "#/deals" and "#deals" as pages, for an app whose router uses the fragment. Default false. */
+  hashPages?: boolean;
 }
 
 /* ------------------------------------------------------------------ */
@@ -878,14 +880,9 @@ export function collectLinks(opts: CollectLinksOptions = {}): PageInfo[] {
     const max = intOr(opts?.max, 40, 0, 1000);
     if (!max) return out;
     const origin = loc.origin;
-    let here = '';
-    try {
-      const u = new URL(loc.href);
-      u.hash = '';
-      here = u.href;
-    } catch {
-      here = loc.href;
-    }
+    const hashPages = opts?.hashPages === true;
+    const bare = (href: string): string => href.split('#')[0]!;
+    const here = hashPages ? pageUrl(loc.href, doc) : bare(loc.href);
     const seen = new Set<string>([here]);
     const take = (el: Element): boolean => {
       if (el.closest(NOT_LINKS) || linkAction(el, doc.baseURI)) return false;
@@ -898,13 +895,14 @@ export function collectLinks(opts: CollectLinksOptions = {}): PageInfo[] {
         return false;
       }
       if ((u.protocol !== 'http:' && u.protocol !== 'https:') || u.origin !== origin) return false;
-      u.hash = '';
-      const key = u.href;
+      if (hashPages && staysHere(el, href, doc)) return false;
+      const key = hashPages ? pageUrl(href, doc) : bare(u.href);
       if (seen.has(key)) return false;
       const name = linkName(el);
       if (!name) return false;
       seen.add(key);
-      let about = u.pathname;
+      // What follows "?" in a fragment is the app's own business, the same as a query.
+      let about = u.pathname + new URL(key).hash.split('?')[0]!;
       try {
         about = decodeURI(about);
       } catch {

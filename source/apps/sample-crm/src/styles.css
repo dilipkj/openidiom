@@ -340,6 +340,23 @@ main:focus {
   outline: none;
 }
 
+/* Inside the site's Home page (play.ts): no scroll bar, less room under the page, and no scrolling until it is clicked. */
+.in-play {
+  scrollbar-width: none;
+}
+
+.in-play main {
+  padding-bottom: 104px;
+}
+
+.in-play:not(.play-awake):not(.play-full) {
+  overflow: hidden;
+}
+
+.in-play:not(.play-awake):not(.play-full) .side {
+  overflow: hidden;
+}
+
 /* ---- search ---- */
 
 .search {

@@ -57,7 +57,8 @@ export interface ControlSurvey {
   frames: number;
 }
 
-const ALWAYS_OFF = '[data-openidiom-ui],[data-openidiom="off"],[data-private]';
+/** The menu links a view adds look like the app's own, but there are asks for them already. */
+const ALWAYS_OFF = '[data-openidiom-ui],[data-openidiom-slate-link],[data-openidiom-slate-new],[data-openidiom="off"],[data-private]';
 const SECRET = 'input[type=password],[autocomplete^="cc-"],[autocomplete="one-time-code"],[autocomplete$="password"]';
 const HIDDEN = '[hidden],[inert],[aria-hidden="true"]';
 // An anchor that goes nowhere is a button somebody built out of a link.

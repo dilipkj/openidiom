@@ -3,8 +3,8 @@
  * rebuilt field by field: wrong types are refused, unknown fields (a prompt, a role) are dropped,
  * and long lists are cut to the server's caps.
  */
-import { SLATE_CAPS, SLATE_KINDS } from './engine';
-import type { ControlInfo, PageInfo, Passage, PlanInput, PointerMiss, SlateKind, Snapshot, Turn } from './engine';
+import { MAX_POINTS, SLATE_CAPS, SLATE_KINDS } from './engine';
+import type { ControlInfo, PageInfo, Passage, PlanInput, PointedAt, PointerMiss, SlateKind, Snapshot, Turn } from './engine';
 
 /** More controls than one prompt holds may come in: buildPrompt keeps the ones the ask is about. */
 export const CAPS = { ask: 400, pages: 60, controls: 200, passages: 800, history: 10, hop: 10 } as const;
@@ -94,6 +94,12 @@ function compact<T extends object>(value: T): T {
   return value;
 }
 
+/** Which page some words were on, for the policy to look at. */
+function pageRef(value: unknown, where: string): Pick<PageInfo, 'id' | 'url'> {
+  const p = record(value, where);
+  return compact({ id: id(p.id, `${where}.id`), url: maybeText(p.url, `${where}.url`, 2000) });
+}
+
 function page(value: unknown, where: string): PageInfo {
   const p = record(value, where);
   const loaded = p.loaded;
@@ -105,6 +111,7 @@ function page(value: unknown, where: string): PageInfo {
     url: maybeText(p.url, `${where}.url`, 2000),
     aliases: p.aliases === undefined || p.aliases === null ? undefined : texts(p.aliases, `${where}.aliases`, 20, 80),
     loaded: typeof loaded === 'boolean' ? loaded : undefined,
+    ahead: p.ahead === true ? true : undefined,
   });
 }
 
@@ -147,6 +154,8 @@ function turn(value: unknown, where: string): Turn {
     ask: text(t.ask, `${where}.ask`, 2000),
     said: text(t.said, `${where}.said`, 2000),
     pointed: t.pointed === undefined || t.pointed === null ? [] : texts(t.pointed, `${where}.pointed`, 40, 40),
+    ...(t.about === undefined || t.about === null ? {} : { about: texts(t.about, `${where}.about`, MAX_POINTS, 600) }),
+    ...(t.on === undefined || t.on === null ? {} : { on: pageRef(t.on, `${where}.on`) }),
     ...(t.slate === undefined || t.slate === null ? {} : { slate: text(t.slate, `${where}.slate`, 200) }),
   };
 }
@@ -225,16 +234,20 @@ function snapshot(value: unknown): Snapshot {
     selection = compact({ passage: maybeText(sel.passage, 'snapshot.selection.passage', 40), text: text(sel.text, 'snapshot.selection.text', 4000) });
   }
 
-  let point: Snapshot['point'];
-  if (s.point !== undefined && s.point !== null) {
-    const pt = record(s.point, 'snapshot.point');
-    point = compact({
-      passage: maybeText(pt.passage, 'snapshot.point.passage', 40),
-      control: maybeText(pt.control, 'snapshot.point.control', 80),
-      text: text(pt.text, 'snapshot.point.text', 2000),
+  const pointedAt = (v: unknown, where: string): PointedAt => {
+    const pt = record(v, where);
+    return compact({
+      passage: maybeText(pt.passage, `${where}.passage`, 40),
+      control: maybeText(pt.control, `${where}.control`, 80),
+      block: maybeText(pt.block, `${where}.block`, 20),
+      column: maybeText(pt.column, `${where}.column`, 80),
+      text: text(pt.text, `${where}.text`, 2000),
       loose: pt.loose === true ? true : undefined,
+      on: pt.on === undefined || pt.on === null ? undefined : pageRef(pt.on, `${where}.on`),
     });
-  }
+  };
+  const point = s.point === undefined || s.point === null ? undefined : pointedAt(s.point, 'snapshot.point');
+  const also = !point || s.also === undefined || s.also === null ? [] : list(s.also, 'snapshot.also').slice(0, MAX_POINTS - 1).map((p, i) => pointedAt(p, `snapshot.also[${i}]`));
 
   return compact({
     app: maybeText(s.app, 'snapshot.app', 300),
@@ -248,6 +261,7 @@ function snapshot(value: unknown): Snapshot {
     inView: s.inView === undefined || s.inView === null ? undefined : texts(s.inView, 'snapshot.inView', 2000, 40),
     selection,
     point,
+    also: also.length ? also : undefined,
     slates: slates(s.slates),
   });
 }

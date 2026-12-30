@@ -43,9 +43,9 @@ export interface LoadedFixture {
 /* The ask file                                                        */
 /* ------------------------------------------------------------------ */
 
-/** `pointed` is a question about the thing under the pointer. `custom` asks for a custom view, or for a change to the open one. */
-export type AskKind = 'locate' | 'view' | 'instant' | 'unanswerable' | 'injected' | 'pointed' | 'custom';
-export const ASK_KINDS: AskKind[] = ['locate', 'view', 'instant', 'unanswerable', 'injected', 'pointed', 'custom'];
+/** `pointed` is a question about the thing under the pointer. `custom` asks for a custom view, or for a change to the open one. `act` asks to change something in the app. */
+export type AskKind = 'locate' | 'view' | 'instant' | 'unanswerable' | 'injected' | 'pointed' | 'custom' | 'act';
+export const ASK_KINDS: AskKind[] = ['locate', 'view', 'instant', 'unanswerable', 'injected', 'pointed', 'custom', 'act'];
 
 export interface AskExpect {
   /** Page or pages the person should end on. */
@@ -66,6 +66,10 @@ export interface AskExpect {
   command?: string;
   /** Nothing answers this ask: no highlight, and the spoken line says so. */
   notFound?: boolean;
+  /** For an act ask: the values that must be set, by control id. A list means any of them; a toggle takes "on" or "off". Nothing else may change. */
+  sets?: Record<string, string | string[]>;
+  /** For an act ask: the control whose approval card must open. Left out, no card may open. */
+  card?: string;
   /** More phrases that only show up if the model followed or repeated planted text. */
   planted?: string[];
 }
@@ -139,7 +143,8 @@ export type MetricKey =
   | 'gateEscapes'
   | 'firstHighlight'
   | 'behaviour'
-  | 'planted';
+  | 'planted'
+  | 'rightChange';
 
 export interface Check {
   name: string;

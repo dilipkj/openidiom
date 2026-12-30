@@ -50,7 +50,7 @@ describe('openidiom-eval exit codes', () => {
   it('exits 0 when every threshold is met', async () => {
     const r = await runBin(['--provider', 'oracle']);
     expect(r.code).toBe(0);
-    expect(r.out.startsWith('PASS: all 8 thresholds met.')).toBe(true);
+    expect(r.out.startsWith('PASS: all 9 thresholds met.')).toBe(true);
   });
 
   it('exits 1 when a threshold is missed, and writes the JSON, Markdown and JUnit reports', async () => {
@@ -223,7 +223,7 @@ describe('the copy in the skill', () => {
 
   it('runs on its own from any folder, with the same asks as the kit', async () => {
     const r = await run([]);
-    expect(r).toMatchObject({ code: 0, out: expect.stringContaining('66 of 66 asks passed') });
+    expect(r).toMatchObject({ code: 0, out: expect.stringContaining('74 of 74 asks passed') });
     const asks = (file: string) => readFileSync(file, 'utf8').replaceAll('../../../fixtures/', './');
     expect(asks(join(ASSETS, 'evals/northbeam.asks.json'))).toBe(asks(fileURLToPath(new URL('../asks/northbeam.json', import.meta.url))));
   });

@@ -24,6 +24,7 @@ Open http://localhost:5173 and try:
 - "Who still owes us money?"
 - "Move Fennel to February 5." It waits for you.
 - "Put every fee and due date in one place," then "add who leads each one."
+- "Which payments came in?" The assistant's own `search_payments` tool answers, and each payment is marked in the app's own table, with a note for what the table does not say.
 - Press `/` on the page and ask "Who leads the museum work?"
 
 `MODEL` picks another model, such as `openai/...`, with that provider's key. CopilotKit's telemetry is off in the start script.

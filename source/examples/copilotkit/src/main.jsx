@@ -16,8 +16,17 @@ const INVOICES = [
   { no: 'Invoice 221', to: 'Fennel & Co', amount: '$4,875', state: 'Overdue since December 18, 2026' },
 ];
 const PAGES = [{ id: 'projects', name: 'Projects', about: 'Client work, who leads it, fees and due dates.' }, { id: 'invoices', name: 'Invoices', about: 'What was billed, paid and is owed.' }];
-const lines = () => ({ projects: PROJECTS.map((p) => `${p.name}. ${p.work}. Lead: ${p.lead}. Fee: ${p.fee}. Due ${p.due}.`), invoices: INVOICES.map((i) => `${i.no} to ${i.to}. ${i.amount}. ${i.state}.`) });
+const HEADS = { projects: ['Client', 'Work', 'Lead', 'Fee', 'Due'], invoices: ['Invoice', 'Client', 'Amount', 'State'] };
+const rows = () => ({ projects: PROJECTS.map((p) => [p.name, p.work, p.lead, p.fee, p.due]), invoices: INVOICES.map((i) => [i.no, i.to, i.amount, i.state]) });
+const idOf = (page, i) => `${page[0].toUpperCase()}${i + 1}`;
 const here = () => (location.hash === '#invoices' ? 'invoices' : 'projects');
+
+const Grid = ({ page }) => (
+  <table className="card">
+    <thead><tr>{HEADS[page].map((h) => <th key={h}>{h}</th>)}</tr></thead>
+    <tbody>{rows()[page].map((cells, i) => <tr key={cells[0]} data-openidiom-passage={idOf(page, i)}>{cells.map((c, n) => <td key={n}>{c}</td>)}</tr>)}</tbody>
+  </table>
+);
 
 function Harbor() {
   const [page, setPage] = useState(here);
@@ -34,12 +43,13 @@ function Harbor() {
     pages: PAGES,
     current: here,
     go: (id) => { location.hash = id; },
-    read: (id) => lines()[id].map((text, i) => ({ id: `${id[0].toUpperCase()}${i + 1}`, text, heading: id })),
+    read: (id) => rows()[id].map((cells, i) => ({ id: idOf(id, i), text: cells.join(' | '), heading: HEADS[id].join(' | ') })),
     controls: [
       { id: 'fennel-due', page: 'projects', kind: 'field', label: 'Fennel & Co due date', risk: 'runs', el: '#due' },
       { id: 'fennel-save', page: 'projects', kind: 'button', label: 'Save due date', risk: 'asks', el: '#save' },
     ],
-    slates: true,
+    customViews: true,
+    tools: { search_payments: { source: 'Ledger', title: 'Payments' } },
   });
 
   return (
@@ -52,7 +62,7 @@ function Harbor() {
         {page === 'projects' ? (
           <>
             <h1>Projects</h1>
-            <div className="card">{PROJECTS.map((p, i) => <p key={p.name} data-openidiom-passage={`P${i + 1}`}><b>{p.name}</b>. {p.work}. Lead: {p.lead}. Fee: {p.fee}. Due {p.due}.</p>)}</div>
+            <Grid page="projects" />
             <h2>Fennel & Co</h2>
             <div className="card form">
               <label>Due date <input id="due" value={day} onChange={(e) => setDay(e.target.value)} /></label>
@@ -62,7 +72,7 @@ function Harbor() {
         ) : (
           <>
             <h1>Invoices</h1>
-            <div className="card">{INVOICES.map((v, i) => <p key={v.no} data-openidiom-passage={`I${i + 1}`}><b>{v.no}</b> to {v.to}. {v.amount}. {v.state}.</p>)}</div>
+            <Grid page="invoices" />
           </>
         )}
       </main>

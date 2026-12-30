@@ -46,7 +46,8 @@ tfoot td{border-top:1px solid var(--line);border-bottom:0;font-weight:700}
 .amount{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .date{white-space:nowrap}
 th.amount,td.amount{padding-right:28px}
-th:last-child,td:last-child{padding-right:0;text-align:right}
+th:last-child,td:last-child{padding-right:0}
+th:last-child:not(.text,.date),td:last-child:not(.text,.date){text-align:right}
 .src{appearance:none;padding:2px 0;min-height:24px;border:0;background:none;color:var(--muted);font-size:12.5px;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;cursor:pointer;white-space:nowrap}
 .src:hover{color:var(--ink);text-decoration-color:currentColor}
 .ico{display:inline-grid;place-items:center;width:24px;padding:0;text-decoration:none;border-radius:6px}
@@ -58,6 +59,7 @@ th:last-child,td:last-child{padding-right:0;text-align:right}
 .was{display:block;color:var(--muted);font-size:12px;font-weight:500;white-space:nowrap}
 .now{padding:0 4px;margin:0 -4px;border-radius:4px;background:color-mix(in srgb,var(--mark) 24%,transparent)}
 .st{display:block;color:var(--muted);font-size:12px}
+.r.hit{background:color-mix(in srgb,var(--mark) 34%,transparent);border-radius:4px}
 .r.gone .v{text-decoration:line-through;color:var(--muted)}
 ol,ul{list-style:none;margin:0;padding:0}
 .tl li{position:relative;display:grid;grid-template-columns:minmax(104px,auto) 1fr auto;gap:2px 28px;padding:0 0 18px;align-items:start}
@@ -183,6 +185,8 @@ export interface DrawerOptions {
   pageName(id: string): string;
   /** Opens the row's source in the app. Left out where there is no app to open. */
   onSource?(row: SlateViewRow): void;
+  /** Whether a row of this page has a place to open. Default: every one has. */
+  canOpen?(page: string): boolean;
   /** Another layout was picked for a block. Left out where the view cannot be changed. */
   onKind?(block: string, kind: SlateKind): void;
   /** The app's own drawing of a block, or null to have it drawn here. */
@@ -215,7 +219,7 @@ export function createDrawer(o: DrawerOptions): Drawer {
   function source(row: SlateViewRow): HTMLElement | null {
     if (row.state === 'hidden' || row.state === 'gone') return null;
     // Someone else's copy cannot open the app, so it only says where the row is from.
-    if (!o.onSource) return onePage ? null : el('span', 'from', o.pageName(row.page));
+    if (!o.onSource || o.canOpen?.(row.page) === false) return onePage ? null : el('span', 'from', o.pageName(row.page));
     const b = button(onePage ? '' : o.pageName(row.page), onePage ? 'src ico' : 'src', () => o.onSource!(row));
     if (onePage) b.append(arrow());
     b.setAttribute('aria-label', `Show where this comes from, on ${o.pageName(row.page)}`);
@@ -230,6 +234,7 @@ export function createDrawer(o: DrawerOptions): Drawer {
   const state = (row: SlateViewRow): HTMLElement | null => (row.state ? el('span', 'st', STATE_TEXT[row.state](o.pageName(row.page))) : null);
   function rowOf<T extends HTMLElement>(node: T, row: SlateViewRow, n: number): T {
     node.classList.add('r');
+    node.setAttribute('data-chunk', row.chunk);
     spots.set(node, { block: drawing, row: row.key, about: aboutRow(row) });
     if (row.state) node.classList.add(row.state);
     node.style.setProperty('--n', String(Math.min(n, 14)));
@@ -253,7 +258,7 @@ export function createDrawer(o: DrawerOptions): Drawer {
       th.scope = 'col';
       head.append(th);
     }
-    const sourced = !onePage || !!o.onSource;
+    const sourced = !onePage || (!!o.onSource && rows.some((r) => o.canOpen?.(r.page) !== false));
     if (sourced) {
       const where = el('th', onePage ? 'vh' : '', onePage ? 'Source' : 'From');
       where.scope = 'col';
