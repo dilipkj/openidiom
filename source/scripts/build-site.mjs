@@ -171,7 +171,7 @@ async function main() {
 
 /** The outside places the page links to: the repository and the author's contact page. A link loads nothing until someone presses it. */
 const REPO_LINK =
-  /<a href="https:\/\/(?:github\.com\/dilipkj\/openidiom(?:\/[^"]*)?|www\.linkedin\.com\/in\/dilipkj\/)" target="_blank" rel="noopener">/g;
+  /<a href="https:\/\/(?:github\.com\/openidiom\/openidiom(?:\/[^"]*)?|www\.linkedin\.com\/in\/dilipkj\/)" target="_blank" rel="noopener">/g;
 
 /** Nothing on a page may load from another host: every src and href is relative, a fragment or data. */
 function checkLocal(page, name) {

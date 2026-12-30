@@ -4,7 +4,7 @@
 import './oi.js';
 import { START, vals } from './vals.js';
 
-const PROMPT = 'Read https://raw.githubusercontent.com/dilipkj/openidiom/main/docs/SETUP.md and add Open Idiom to this app. Then show me it working.';
+const PROMPT = 'Read https://raw.githubusercontent.com/openidiom/openidiom/main/docs/SETUP.md and add Open Idiom to this app. Then show me it working.';
 const state = { ...START };
 const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 let held = false;

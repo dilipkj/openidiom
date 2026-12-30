@@ -1,4 +1,4 @@
-// Builds what the public repository holds (https://github.com/dilipkj/openidiom), into dist/public:
+// Builds what the public repository holds (https://github.com/openidiom/openidiom), into dist/public:
 //   skills/openidiom   the skill, as it is here
 //   sdk            the SDK built as ES modules that share their code, its types and four commands
 //   docs           the guides someone needs to use it

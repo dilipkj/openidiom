@@ -9,7 +9,7 @@ Open Idiom was called Sayso until December 2026, and Slate before that. If you a
 **The shortest way:** paste this into your coding agent, in your app's folder.
 
 ```
-Read https://raw.githubusercontent.com/dilipkj/openidiom/main/docs/SETUP.md and add Open Idiom to this app. Then show me it working.
+Read https://raw.githubusercontent.com/openidiom/openidiom/main/docs/SETUP.md and add Open Idiom to this app. Then show me it working.
 ```
 
 It installs Open Idiom, starts it with no key, then opens your app in a real browser and checks that an answer lands. [This is the page it reads.](docs/SETUP.md)
@@ -63,7 +63,7 @@ OpenIdiom.auto({
 **Claude Code, Codex, Cursor and other coding agents**
 
 ```
-npx skills add dilipkj/openidiom
+npx skills add openidiom/openidiom
 ```
 
 If you added it before, run the same command again to get the new version.
@@ -105,7 +105,7 @@ To test your own app, [write a few asks for it](skills/openidiom/references/test
 
 > Write Open Idiom evals for this app with made-up data, run them, and tell me what failed.
 
-**Tell me what happened.** [Open an issue](https://github.com/dilipkj/openidiom/issues/new) with what you asked, what you expected, what it did, and your browser and model. Leave out keys and real customer data.
+**Tell me what happened.** [Open an issue](https://github.com/openidiom/openidiom/issues/new) with what you asked, what you expected, what it did, and your browser and model. Leave out keys and real customer data.
 
 ## Change it, or check it yourself
 

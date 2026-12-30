@@ -25,12 +25,12 @@ npm install openidiom
 # or: pnpm add openidiom
 # or: yarn add openidiom
 # or: bun add openidiom
-# if the registry does not have it: npm install github:dilipkj/openidiom
+# if the registry does not have it: npm install github:openidiom/openidiom
 ```
 
 The code imports it as `openidiom`. It installs from GitHub, because this is a preview.
 
-With no build step, save [openidiom.js](https://raw.githubusercontent.com/dilipkj/openidiom/main/skills/openidiom/assets/openidiom.js) next to the page. Everything is then on the global `OpenIdiom`.
+With no build step, save [openidiom.js](https://raw.githubusercontent.com/openidiom/openidiom/main/skills/openidiom/assets/openidiom.js) next to the page. Everything is then on the global `OpenIdiom`.
 
 ## 3. Start it once, in the browser
 

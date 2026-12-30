@@ -8,7 +8,7 @@ import { render } from './md.mjs';
 import { dress } from './shell.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const SKILL_REPO = 'https://github.com/dilipkj/openidiom/blob/main/';
+const SKILL_REPO = 'https://github.com/openidiom/openidiom/blob/main/';
 
 /**
  * The guides that are published, in reading order. `name` and `about` together are the words of each

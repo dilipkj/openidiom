@@ -5,10 +5,10 @@
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
-  "repository": { "type": "git", "url": "git+https://github.com/dilipkj/openidiom.git" },
+  "repository": { "type": "git", "url": "git+https://github.com/openidiom/openidiom.git" },
   "homepage": "https://openidiom.com",
   "keywords": ["voice", "voice-ui", "assistant", "copilot", "in-app-assistant", "ai", "llm", "claude", "highlight", "custom-views", "mcp", "sdk"],
-  "bugs": "https://github.com/dilipkj/openidiom/issues",
+  "bugs": "https://github.com/openidiom/openidiom/issues",
   "engines": { "node": ">=20" },
   "files": ["sdk", "docs", "skills/openidiom/assets", "skills/openidiom/references", "skills/openidiom/scripts"],
   "exports": {

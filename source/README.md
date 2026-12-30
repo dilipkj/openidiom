@@ -4,19 +4,19 @@ Open Idiom is an open-source layer that makes any web app voice driven, without 
 
 Open Idiom was called Sayso until December 2026, and Slate before that. If you added it before then, see [moving from Sayso](docs/SETUP.md#moving-from-sayso).
 
-**Status: preview.** This is the source. In [dilipkj/openidiom](https://github.com/dilipkj/openidiom) it sits in the `source` folder, beside what is built from it: the SDK, its guides and the skill. The package is `openidiom` on npm. The extension is in no browser store.
+**Status: preview.** This is the source. In [openidiom/openidiom](https://github.com/openidiom/openidiom) it sits in the `source` folder, beside what is built from it: the SDK, its guides and the skill. The package is `openidiom` on npm. The extension is in no browser store.
 
 ## Let your agent add it
 
 Paste this into any coding agent, in your app's folder:
 
-> Read https://raw.githubusercontent.com/dilipkj/openidiom/main/docs/SETUP.md and add Open Idiom to this app. Then show me it working.
+> Read https://raw.githubusercontent.com/openidiom/openidiom/main/docs/SETUP.md and add Open Idiom to this app. Then show me it working.
 
 It installs the SDK, starts it with no key, then opens your app in a real browser and checks that an answer lands. The page it reads is [docs/SETUP.md](docs/SETUP.md).
 
 Or add the skill, which carries the whole SDK and more on doing it well:
 
-- **Claude Code, Codex, Cursor and others:** `npx skills add dilipkj/openidiom`
+- **Claude Code, Codex, Cursor and others:** `npx skills add openidiom/openidiom`
 - **Claude or ChatGPT:** download [the zip](https://openidiom.com/skill/) and upload it under Skills.
 
 Then ask: "Use the openidiom skill to build me a small expense tracker with Open Idiom inside." The skill carries the whole SDK, and a first look needs no key.
