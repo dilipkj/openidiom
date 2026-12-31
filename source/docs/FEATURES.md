@@ -10,6 +10,7 @@ Each feature, whether it is on, and where its guide is. All of it is a preview.
 | Talking | Hold Alt+S (⌥S on a Mac) or the microphone button, and let go to send | Yes, where the browser can listen | [Voice](SDK.md#voice) |
 | Hands-free | The microphone stays open, and each pause sends the ask | Off until the person turns it on | [Voice](SDK.md#voice) |
 | Listen on device | The sound of a voice never leaves the computer, or the microphone is refused | A switch, where the browser has it | [Voice](SDK.md#voice) |
+| TinyASR | Talk on the device even when the browser has no speech recognizer | Off until the app hosts the files and sets `voice.tinyASR` | [TinyASR](SDK.md#tinyasr) |
 | Pointing | Point at a figure, a line or a button and ask "what is this?" | Yes | [Pointing](SDK.md#pointing) |
 | Suggestions | A few asks to try on each page | When you give `chips` | [SDK](SDK.md#every-field) |
 | Instant commands | "open deals", "scroll down", "go back", "say that again", "show me again", with no model call | Yes | [Instant commands](SDK.md#instant-commands) |

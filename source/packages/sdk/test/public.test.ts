@@ -1,6 +1,7 @@
 /** The public package: it builds, its guides name nothing private, and each import works outside a page. */
 import { execFile } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
@@ -49,5 +50,13 @@ describe('the public package', () => {
   it('has commands that run', async () => {
     const { stdout } = await run(process.execPath, [join(out, 'sdk/bin/openidiom-check-policy.js'), join(out, 'skills/openidiom/assets/openidiom.policy.yaml')]);
     expect(stdout).toContain('PASS');
+  });
+
+  it('ships the TinyASR worker and worklet beside the script build', async () => {
+    const fromPackage = createRequire(join(out, 'package.json'));
+    for (const name of ['tinyasr-worker.js', 'tinyasr-audio.js']) {
+      const published = await readFile(fromPackage.resolve(`openidiom/${name}`), 'utf8');
+      expect(published).toBe(await readFile(join(root, 'packages/sdk/dist', name), 'utf8'));
+    }
   });
 });

@@ -3,6 +3,7 @@
 //   packages/sdk/dist/openidiom.esm.js        the same as an ES module
 //   packages/sdk/dist/openidiom-engine.esm.js the engine alone, no DOM
 //   packages/sdk/dist/openidiom-engine.js     script tag, for a page with a prompt box of its own: engine, DOM adapter, orb. Not minified, so it can be read
+//   packages/sdk/dist/tinyasr-*.js            optional worker and audio worklet, served beside the speech model
 // The script build must never carry @anthropic-ai/sdk: a page that holds a team's key is the wrong place for it.
 import { build } from 'esbuild';
 import { mkdir, readFile, stat } from 'node:fs/promises';
@@ -47,6 +48,8 @@ export const outputs = {
   esm: join(dist, 'openidiom.esm.js'),
   engine: join(dist, 'openidiom-engine.esm.js'),
   readable: join(dist, 'openidiom-engine.js'),
+  worker: join(dist, 'tinyasr-worker.js'),
+  audio: join(dist, 'tinyasr-audio.js'),
 };
 
 /** Markers that only appear when the Claude SDK's own code is in a file. */
@@ -79,6 +82,13 @@ export async function buildSdk({ quiet = false } = {}) {
   await build({ ...common, entryPoints: [join(sdk, 'src/web/index.ts')], format: 'esm', outfile: outputs.esm, plugins: [noClaudeSdk] });
   await build({
     ...common,
+    entryPoints: ['tinyasr-worker', 'tinyasr-audio'].map((name) => join(sdk, `src/web/${name}.ts`)),
+    format: 'iife',
+    outdir: dist,
+    plugins: [noClaudeSdk],
+  });
+  await build({
+    ...common,
     entryPoints: [join(sdk, 'src/index.ts')],
     format: 'esm',
     platform: 'neutral',
@@ -96,7 +106,7 @@ export async function buildSdk({ quiet = false } = {}) {
     plugins: [noClaudeSdk],
   });
 
-  for (const file of [outputs.script, outputs.readable]) {
+  for (const file of [outputs.script, outputs.readable, outputs.worker, outputs.audio]) {
     const leaked = await claudeSdkMarkers(file);
     if (leaked.length) throw new Error(`${relative(dist, file)} carries Claude SDK code (${leaked.join(', ')}).`);
   }

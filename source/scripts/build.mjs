@@ -45,15 +45,18 @@ function run(script, ...args) {
 async function skill() {
   const parts = [
     ['packages/sdk/dist/openidiom.js', 'build-sdk.mjs'],
+    ['packages/sdk/dist/tinyasr-worker.js', 'build-sdk.mjs'],
+    ['packages/sdk/dist/tinyasr-audio.js', 'build-sdk.mjs'],
     ['packages/sdk/dist/openidiom-engine.js', 'build-sdk.mjs'],
     ['packages/server/dist/openidiom-server.mjs', 'build-server.mjs'],
   ];
   for (const [from, script] of parts) {
-    const file = join(root, from);
-    await stat(file).catch(() => run(script));
-    await copyFile(file, join(root, 'skills/openidiom/assets', basename(file)));
+    await stat(join(root, from)).catch(() => run(script));
   }
-  console.log('skill: copied openidiom.js, openidiom-engine.js and openidiom-server.mjs to skills/openidiom/assets');
+  for (const [from] of parts) {
+    await copyFile(join(root, from), join(root, 'skills/openidiom/assets', basename(from)));
+  }
+  console.log(`skill: copied ${parts.map(([from]) => basename(from)).join(', ')} to skills/openidiom/assets`);
   run('build-evals.mjs');
   run('build-check.mjs');
   run('validate-skill.mjs', join(root, 'skills/openidiom'));

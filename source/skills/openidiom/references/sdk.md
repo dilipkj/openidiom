@@ -86,6 +86,7 @@ Passages come from `[data-openidiom-passage]` elements when the page has them (t
 | Field | Notes |
 |---|---|
 | `voice` | `{ speak?, handsFree?, lang? }`. `speak: false` starts with spoken replies off; `handsFree: false` hides the hands-free toggle; `lang` defaults to the page's `lang` |
+| `voice.tinyASR` | Optional local recognition. Set `{ model: '/speech/en-ru-uk.tzf.gz', hints: ['Acme'] }` with a matching `voice.lang`. Serve the two `assets/tinyasr-*.js` scripts next to the model, TinyASR v10 WASM and Silero VAD on the app's origin. See the [setup guide](https://github.com/openidiom/openidiom/blob/main/docs/SDK.md#tinyasr) |
 | `features` | `{ mic, handsFree, voice, themes, trail, point }`, each on unless set to false. `mic` covers the button and the talk key. `themes` is the choice of color in Settings: the person's pick wins over `theme`, and `themes: false` keeps everyone on yours |
 | `hotkey` | The talk key, held to speak. Default `'Alt+S'` (⌥S on a Mac). `false` turns it off; `'Space'` is opt-in |
 | `mode` | What the bar says is answering, such as `'Live model'`. Default: the provider's label |

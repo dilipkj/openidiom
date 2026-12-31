@@ -1,4 +1,5 @@
 import type { VoiceSource } from '../providers/speech.js';
+import type { TinyASROptions } from './tinyasr.js';
 type Loose = any;
 export type ListenMode = 'hold' | 'handsfree';
 export type ListenerState = 'idle' | 'listening' | 'denied' | 'unsupported';
@@ -7,8 +8,8 @@ export type ListenerState = 'idle' | 'listening' | 'denied' | 'unsupported';
  * once it has fetched the language. unavailable: it cannot, for this language or at all.
  */
 export type DeviceState = 'unknown' | 'unavailable' | 'needs-download' | 'downloading' | 'ready';
-/** quiet: the microphone is open and nothing comes in. no-microphone: there is none to open. */
-export type ListenTrouble = 'quiet' | 'no-microphone';
+/** Unclear means the recognizer withdrew its tentative words without settling on an ask. */
+export type ListenTrouble = 'quiet' | 'no-microphone' | 'unclear';
 export interface ListenerEvents {
     /** The phrase so far, with its unsettled tail. */
     partial: string;
@@ -23,8 +24,10 @@ export interface ListenerEvents {
     trouble: ListenTrouble | null;
 }
 export interface ListenerOptions {
-    /** BCP 47 tag. Left to the browser when missing. */
+    /** BCP 47 tag. Defaults to the browser language. */
     lang?: string;
+    /** Always local. Takes precedence over browser recognition. */
+    tinyASR?: TinyASROptions;
     /** A SpeechRecognition constructor. Default: the browser's. */
     Recognition?: Loose;
     /** Hands-free: how long a phrase must stay settled before it is sent. Default 1100 ms. */
@@ -54,6 +57,8 @@ export interface Listener {
     /** Hands-free only: shut the microphone, drop what is unsent, stay in the mode. */
     pause(): void;
     resume(): void;
+    /** Discard any unfinished phrase and release the microphone and any local model. */
+    destroy(): void;
     on<K extends keyof ListenerEvents>(event: K, fn: (payload: ListenerEvents[K]) => void): () => void;
 }
 export declare function createListener(opts?: ListenerOptions): Listener;

@@ -115,7 +115,7 @@ saveButton.addEventListener('click', () => openidiom.personPress('acme-save'));
 | `app` | One line about the app, for the planner. |
 | `actor`, `role` | Who is asking, for the trail, and which policy role applies. |
 | `now` | A function that returns the date the assistant goes by, for an app whose "today" isn't the browser's. |
-| `voice` | `{ speak, handsFree, lang, onDevice, localOnly, source }`. See [Voice](#voice). |
+| `voice` | `{ speak, handsFree, lang, onDevice, tinyASR, localOnly, source }`. See [Voice](#voice). |
 | `customViews` | Lets people ask for pages of their own, made from what the app shows. `true`, or options. Default off. See [Custom views](#custom-views). `slates` is its earlier name and still works. |
 | `onUnanswered(ask, about)` | Called when nothing on the pages answered, before anything is said. Return `true` to take the ask. See [When the pages do not answer](#when-the-pages-do-not-answer). |
 | `chips` | Suggested asks per page id. `'*'` covers pages with none of their own, and `slate` covers an open custom view. |
@@ -459,6 +459,42 @@ The voice key goes in the server's environment (`ELEVENLABS_API_KEY` and `OPENID
 When the microphone is open and no sound comes in for about 4 seconds, Open Idiom says it cannot hear anything and to check the microphone.
 
 Where the browser cannot listen, the microphone and hands-free controls are hidden and typing still works. Where it cannot speak, the voice toggle is hidden.
+
+### TinyASR
+
+Use [TinyASR](https://github.com/dkaraush/tinyasr) to turn speech into text on the device, even in browsers without Web Speech recognition. The microphone works the same way for hold to talk and hands-free. Audio stays in the browser. The resulting text follows the usual rules for [asks, model calls and the trail](SECURITY.md).
+
+Serve the five runtime files together on your app's own origin and keep the two license notices with them. For an app that serves `public/` at `/`, run this from the app folder after installing the SDK. The two scripts also come with the script build, beside `openidiom.js`.
+
+```sh
+mkdir -p public/speech
+cp "$(node -p "require.resolve('openidiom/tinyasr-worker.js')")" public/speech/
+cp "$(node -p "require.resolve('openidiom/tinyasr-audio.js')")" public/speech/
+base=https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84
+curl -fL "$base/web/tinyasr.wasm" -o public/speech/tinyasr.wasm
+curl -fL "$base/models/silero_vad.onnx.gz" -o public/speech/silero_vad.onnx.gz
+curl -fL "$base/models/en-ru-uk.tzf.gz" -o public/speech/en-ru-uk.tzf.gz
+curl -fL "$base/LICENSE" -o public/speech/TinyASR-LICENSE.txt
+curl -fL https://raw.githubusercontent.com/snakers4/silero-vad/446da2ad95fc90d67a3b12e12ea3f5410b9b3ec4/LICENSE -o public/speech/Silero-LICENSE.txt
+```
+
+Pass the model URL to `auto` or `init`. For example, to recognize English and help with the names of two companies in the sample app, use
+
+```js
+import * as OpenIdiom from 'openidiom/web';
+
+OpenIdiom.auto({
+  voice: {
+    lang: 'en-US',
+    tinyASR: { model: '/speech/en-ru-uk.tzf.gz', hints: ['Acme', 'Globex'] },
+  },
+});
+```
+
+- **Choose one language.** `voice.lang` defaults to the page language, then the browser language. Use a matching [language pack](https://github.com/dkaraush/tinyasr/tree/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models) from the same revision as the WebAssembly file (API version 10). For Spanish, for example, download `en-es-it-pt.tzf.gz`, change `model` to its URL and set `lang: 'es-ES'`.
+- **Wait for listening to start.** The first press loads the files from your site, about 35 MiB for this example. Letting go while they load leaves the microphone closed. Hold again when ready. The worker keeps the model for later asks until `destroy()`. Browser caching depends on your server.
+- **Test your vocabulary.** `hints` is optional. Give it a few uncommon names your app expects. Hints can also lead to wrong words. Open Idiom never fills them from the page. Very short replies can be missed. Only words the recognizer settles on are submitted, and the usual approval rules still apply.
+- **Check your browser and site.** Use HTTPS or localhost, microphone permission, Web Audio with AudioWorklet, Web Workers, WebAssembly SIMD and gzip decompression. Serve both scripts as JavaScript. A content security policy must allow your own worker, scripts and files, and WebAssembly compilation in the worker. `tinyASR` takes precedence over `voice.onDevice` and hides the browser's switch. If loading or recognition fails, the person can retry or type. Open Idiom never switches to a speech service.
 
 ## Pointing
 
@@ -862,7 +898,7 @@ The same list is part of every check. It does not make a check fail.
 - **A preview.** Options may still change, so pin the version you install.
 - **Text only.** Open Idiom reads text in the DOM. It cannot read images, canvas or text inside cross-origin frames.
 - **Highlights** use the CSS Custom Highlight API. Where a browser lacks it, Open Idiom draws boxes over the text instead.
-- **Voice** depends on the browser's speech recognition and speech synthesis. Some browsers send the audio to their maker's service to recognise it. Typing works everywhere.
+- **Voice** uses browser speech recognition by default. Some browsers send audio to their maker's service. [TinyASR](#tinyasr) is an optional local recognizer. Typing works everywhere.
 - **Blocked controls are never offered.** Controls the policy never allows are dropped before the model sees anything. If a model still names one, by its id or its intent, the gate refuses it under the policy's own rule (`policy.never` in the trail). The read entry of that ask counts the withheld controls. Nothing runs.
 - **A person's own key in the browser** is for local testing only. A page used by a team must use the proxy.
 - **Trail in the browser** is local to that browser and can be cleared by the person. Post it to a collector to keep it.

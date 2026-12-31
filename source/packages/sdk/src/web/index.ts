@@ -34,6 +34,7 @@ import { DEFAULT_THEME, themeId, themeOf, themeStops } from './tokens';
 import { Pointer } from './pointing';
 import type { PointTarget } from './pointing';
 import { createListener, createSpeaker } from './voice';
+import type { TinyASROptions } from './tinyasr';
 import { DEFAULT_INK, DEFAULT_MARK, INKS, MARK_STYLES, Marks } from './marks';
 import type { InkId, MarkStyle } from './marks';
 import { createReplay } from './replay';
@@ -68,6 +69,7 @@ export { OrbEngine, OrbFlight, defineOrbElement } from './orb';
 export { THEMES, INK, PAPER, DEFAULT_THEME, applyTheme, themeId, themeStops } from './tokens';
 export { createListener, createSpeaker } from './voice';
 export type { Listener, Speaker, ListenerOptions, SpeakerOptions } from './voice';
+export type { TinyASROptions } from './tinyasr';
 export { readPage, collectLinks, readSelection } from './dom';
 export { INKS, MARK_STYLES, Marks } from './marks';
 export type { InkId, MarkStyle } from './marks';
@@ -100,6 +102,8 @@ export interface OpenIdiomVoiceConfig {
   handsFree?: boolean;
   /** BCP 47 language for listening and speaking. Default: the page's lang attribute. */
   lang?: string;
+  /** Runs speech recognition on this device, even without Web Speech. Takes precedence over onDevice. */
+  tinyASR?: TinyASROptions;
   /**
    * A natural voice, such as `serverVoice({ url })`, or a function that picks one per line. The
    * browser's voice speaks when it is left out, fails, or is on a host the policy does not allow.
@@ -376,8 +380,8 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
   let dead = false;
   const accent = (): string => themeOf(theme).accent;
 
-  const deviceSwitch = voice.onDevice === undefined;
-  const listener = createListener({ lang, onDevice: voice.onDevice ?? saved.get(`${key}:ondevice`) === 'on' });
+  const deviceSwitch = voice.tinyASR === undefined && voice.onDevice === undefined;
+  const listener = createListener({ lang, tinyASR: voice.tinyASR, onDevice: voice.onDevice ?? saved.get(`${key}:ondevice`) === 'on' });
   const speaker = createSpeaker({
     lang,
     localOnly: voice.localOnly,
@@ -682,8 +686,8 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
   function sayLine(text: string): void {
     const line = bar.say(text);
     if (!speak || !speaker.supported) return;
-    // A browser recognizer hears the voice too. Hands-free closes the microphone while Open Idiom talks.
-    if (handsFree && listener.listening) {
+    // Pause even while the model is loading, so the mic cannot open halfway through a spoken reply.
+    if (handsFree && listener.mode === 'handsfree') {
       listener.pause();
       resumeAfterSpeech = true;
     }
@@ -946,8 +950,9 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
         pressed = null;
         if (tap) { setHandsFree(false); return; }
         backToFree = true;
-        if (listener.mode === null) freeEnded();
-        else listener.stop();
+        listener.stop();
+        // A release during loading or a permission prompt can end the hold without a state change.
+        if (listener.mode === null) queueMicrotask(() => { if (backToFree) freeEnded(); });
         return;
       }
       followVoice(down);
@@ -1041,19 +1046,30 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
     listener.on('device', (s) => {
       if (s === 'downloading') {
         deviceFetched = true;
-        bar.status('Getting your language ready, just this once.');
+        bar.status(voice.tinyASR ? 'Loading speech recognition. Wait for the microphone before you speak.' : 'Getting your language ready, just this once.');
       } else if (s === 'ready') {
-        if (deviceFetched) bar.status('Ready. Your voice stays on this device.');
+        if (deviceFetched) bar.status(voice.tinyASR && listener.mode ? '' : 'Ready. Your voice stays on this device.');
         deviceFetched = false;
       } else if (s === 'unavailable') {
         if (handsFree) bar.setToggles({ handsFree: handsFree = false });
+        if (voice.tinyASR) {
+          bar.heard('', true);
+          bar.status('Speech recognition failed on this device. Try again or type your ask.');
+          return;
+        }
         bar.status(`This browser cannot listen on this device, so nothing was recorded. Type instead${deviceSwitch ? ', or turn off Listen on device in the settings' : ''}.`);
       }
     }),
     listener.on('trouble', (t) => {
       troubled = t !== null;
       if (t === 'quiet') bar.status('I can\u2019t hear you. Check that the right microphone is on and not muted.');
-      else if (t === 'no-microphone') bar.status('I can\u2019t find a microphone. Plug one in, or type instead.');
+      else if (t === 'no-microphone') {
+        if (handsFree) setHandsFree(false);
+        bar.status('I can\u2019t find a microphone. Plug one in, or type instead.');
+      } else if (t === 'unclear') {
+        bar.heard('', true);
+        bar.status('I didn\u2019t catch that. Try again or type your ask.');
+      }
       // There is sound after all.
       else bar.status('');
     }),
@@ -1084,7 +1100,7 @@ export function init(config: OpenIdiomConfig): OpenIdiomHandle {
     local.clear();
     win.removeEventListener('hashchange', pageMaybeChanged);
     win.removeEventListener('popstate', pageMaybeChanged);
-    listener.stop();
+    listener.destroy();
     speaker.cancel();
     unpad?.();
     replay.destroy();

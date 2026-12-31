@@ -3,6 +3,7 @@ import type { VoiceSource } from '../providers/speech.js';
 import type { ActivityConfig } from './activity.js';
 import { OpenIdiomBar } from './bar.js';
 import type { ColorScheme, OpenIdiomBarFeatures } from './bar.js';
+import type { TinyASROptions } from './tinyasr.js';
 import type { InkId, MarkStyle } from './marks.js';
 import type { DomAdapter, DomAdapterConfig, DomControl, DomPage } from './adapter.js';
 import type { SharedData, SharedResult } from '../handoff.js';
@@ -27,6 +28,7 @@ export { OrbEngine, OrbFlight, defineOrbElement } from './orb.js';
 export { THEMES, INK, PAPER, DEFAULT_THEME, applyTheme, themeId, themeStops } from './tokens.js';
 export { createListener, createSpeaker } from './voice.js';
 export type { Listener, Speaker, ListenerOptions, SpeakerOptions } from './voice.js';
+export type { TinyASROptions } from './tinyasr.js';
 export { readPage, collectLinks, readSelection } from './dom.js';
 export { INKS, MARK_STYLES, Marks } from './marks.js';
 export type { InkId, MarkStyle } from './marks.js';
@@ -58,6 +60,8 @@ export interface OpenIdiomVoiceConfig {
     handsFree?: boolean;
     /** BCP 47 language for listening and speaking. Default: the page's lang attribute. */
     lang?: string;
+    /** Runs speech recognition on this device, even without Web Speech. Takes precedence over onDevice. */
+    tinyASR?: TinyASROptions;
     /**
      * A natural voice, such as `serverVoice({ url })`, or a function that picks one per line. The
      * browser's voice speaks when it is left out, fails, or is on a host the policy does not allow.
