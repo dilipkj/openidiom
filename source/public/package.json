@@ -19,6 +19,8 @@
     "./agent": { "types": "./sdk/types/sdk/src/agent/index.d.ts", "default": "./sdk/agent.js" },
     "./server": { "types": "./sdk/types/server/src/app.d.ts", "default": "./sdk/server.js" },
     "./openidiom.js": "./skills/openidiom/assets/openidiom.js",
+    "./tinyasr-worker.js": "./skills/openidiom/assets/tinyasr-worker.js",
+    "./tinyasr-audio.js": "./skills/openidiom/assets/tinyasr-audio.js",
     "./openidiom-claude.js": "./sdk/openidiom-claude.js",
     "./openidiom-agent.js": "./sdk/openidiom-agent.js",
     "./openidiom.policy.yaml": "./skills/openidiom/assets/openidiom.policy.yaml",

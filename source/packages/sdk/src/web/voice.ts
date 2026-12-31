@@ -1,11 +1,13 @@
 /*
- * Voice in and voice out, on the browser's own speech services. A line can also be spoken by a
- * VoiceSource, such as an Open Idiom server with a natural voice; the browser's voice is then the backup.
+ * Voice uses the browser's own speech services by default. TinyASR can listen on this device.
+ * A VoiceSource can speak a line, with the browser's voice as a backup.
  * Both sides take stand-ins (opts.Recognition, opts.synth, opts.Utterance), so they can be driven
  * without a microphone or a speaker. Those are duck-typed, which is why they are typed loosely.
  */
 
 import type { VoiceSource } from '../providers/speech';
+import { TinyASR } from './tinyasr';
+import type { TinyASROptions } from './tinyasr';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Loose = any;
@@ -25,8 +27,8 @@ export type ListenerState = 'idle' | 'listening' | 'denied' | 'unsupported';
  */
 export type DeviceState = 'unknown' | 'unavailable' | 'needs-download' | 'downloading' | 'ready';
 
-/** quiet: the microphone is open and nothing comes in. no-microphone: there is none to open. */
-export type ListenTrouble = 'quiet' | 'no-microphone';
+/** Unclear means the recognizer withdrew its tentative words without settling on an ask. */
+export type ListenTrouble = 'quiet' | 'no-microphone' | 'unclear';
 
 export interface ListenerEvents {
   /** The phrase so far, with its unsettled tail. */
@@ -43,8 +45,10 @@ export interface ListenerEvents {
 }
 
 export interface ListenerOptions {
-  /** BCP 47 tag. Left to the browser when missing. */
+  /** BCP 47 tag. Defaults to the browser language. */
   lang?: string;
+  /** Always local. Takes precedence over browser recognition. */
+  tinyASR?: TinyASROptions;
   /** A SpeechRecognition constructor. Default: the browser's. */
   Recognition?: Loose;
   /** Hands-free: how long a phrase must stay settled before it is sent. Default 1100 ms. */
@@ -75,11 +79,15 @@ export interface Listener {
   /** Hands-free only: shut the microphone, drop what is unsent, stay in the mode. */
   pause(): void;
   resume(): void;
+  /** Discard any unfinished phrase and release the microphone and any local model. */
+  destroy(): void;
   on<K extends keyof ListenerEvents>(event: K, fn: (payload: ListenerEvents[K]) => void): () => void;
 }
 
 /** After stop() the recognizer still owes its last words. Wait this long for them, no longer. */
 const CLOSE_WAIT_MS = 600;
+/** Give a local decoder time to finish on a slow device. Never submit a partial on timeout. */
+const LOCAL_CLOSE_WAIT_MS = 5000;
 /** A recognizer that ends this soon after opening did not really open. Three in a row and we stop trying. */
 const QUICK_END_MS = 400;
 const QUICK_END_LIMIT = 3;
@@ -103,22 +111,33 @@ function langsFor(lang: string | undefined): string[] {
   return [...new Set(out)];
 }
 
-const join = (a: string, b: string): string => `${a} ${b}`.replace(/\s+/g, ' ').trim();
+const join = (a: string, b: string, joined = false): string => (a + (joined ? '' : ' ') + b).replace(/\s+/g, ' ').trim();
 
 export function createListener(opts: ListenerOptions = {}): Listener {
   const g = globalThis as Loose;
-  const Recognition: Loose = opts.Recognition ?? g.SpeechRecognition ?? g.webkitSpeechRecognition;
-  const supported = typeof Recognition === 'function';
+  const tiny = opts.tinyASR === undefined ? null : new TinyASR(opts.tinyASR, opts.lang || g.navigator?.language || 'en-US', {
+    ready() {
+      setDevice('ready');
+      if (mode && !closing && !paused && !rec) open();
+    },
+    open() { micOpen(); setState('listening'); },
+    result: accept,
+    end: onEnd,
+    error: (error) => onError({ error }),
+  });
+  const Recognition: Loose = tiny ? null : opts.Recognition ?? g.SpeechRecognition ?? g.webkitSpeechRecognition;
+  const supported = tiny ? tiny.supported : typeof Recognition === 'function';
   const pauseMs = opts.pauseMs ?? 1100;
-  const canLocal = supported && !!Recognition.prototype && 'processLocally' in Recognition.prototype && typeof Recognition.available === 'function';
-  let onDevice = opts.onDevice === true;
-  let device: DeviceState = canLocal ? 'unknown' : 'unavailable';
+  const canLocal = !tiny && supported && !!Recognition.prototype && 'processLocally' in Recognition.prototype && typeof Recognition.available === 'function';
+  let onDevice = !!tiny || opts.onDevice === true;
+  let device: DeviceState = tiny?.supported ? 'needs-download' : canLocal ? 'unknown' : 'unavailable';
   let localLang = '';
 
   const subs: { [K in keyof ListenerEvents]: Set<(payload: ListenerEvents[K]) => void> } = {
     partial: new Set(), final: new Set(), submit: new Set(), state: new Set(), device: new Set(), trouble: new Set(),
   };
   let state: ListenerState = 'idle';
+  let destroyed = false;
   let mode: ListenMode | null = null;
   let rec: Loose = null;
   let heard = '';
@@ -138,7 +157,8 @@ export function createListener(opts: ListenerOptions = {}): Listener {
     for (const fn of [...subs[event]]) fn(payload);
   }
   function setState(next: ListenerState): void {
-    if (next === state) return;
+    // Every refusal must turn hands-free back off, even if no attempt reached 'listening'.
+    if (next === state && next !== 'denied') return;
     state = next;
     emit('state', next);
   }
@@ -215,7 +235,7 @@ export function createListener(opts: ListenerOptions = {}): Listener {
   }
 
   function setOnDevice(on: boolean): void {
-    if (on === onDevice) return;
+    if (destroyed || tiny || on === onDevice) return;
     onDevice = on;
     if (on) {
       // Known already, the download can start inside the click itself.
@@ -230,6 +250,7 @@ export function createListener(opts: ListenerOptions = {}): Listener {
     const r = rec;
     rec = null;
     if (!r) return;
+    if (tiny) { tiny.abort(); return; }
     r.onresult = r.onerror = r.onend = r.onstart = r.onaudiostart = r.onsoundstart = r.onspeechstart = null;
     try {
       if (typeof r.abort === 'function') r.abort();
@@ -255,6 +276,11 @@ export function createListener(opts: ListenerOptions = {}): Listener {
   }
 
   function open(): void {
+    if (tiny) {
+      rec = tiny;
+      void tiny.start();
+      return;
+    }
     const r = new Recognition();
     rec = r;
     openedAt = Date.now();
@@ -311,18 +337,30 @@ export function createListener(opts: ListenerOptions = {}): Listener {
       if (result?.isFinal) settled += ` ${text}`;
       else loose += ` ${text}`;
     }
+    accept(settled, loose);
+  }
+
+  function accept(settled: string, loose: string, joined = false): void {
     tail = loose.replace(/\s+/g, ' ').trim();
     if (tail || settled.trim()) heardSound();
     if (settled.trim()) {
-      heard = join(heard, settled);
+      heard = join(heard, settled, joined);
       emit('final', heard);
     }
-    if (tail) emit('partial', join(heard, tail));
+    if (tail) emit('partial', join(heard, tail, joined));
     settleSoon();
   }
 
   function onError(e: Loose): void {
     const code = e?.error;
+    if (code === 'tinyasr') {
+      drop();
+      tiny?.destroy();
+      reset();
+      setState('idle');
+      setDevice('unavailable');
+      return;
+    }
     if (code === 'audio-capture') {
       drop();
       reset();
@@ -358,11 +396,14 @@ export function createListener(opts: ListenerOptions = {}): Listener {
   }
 
   function close(): void {
-    const text = join(heard, tail);
+    // TinyASR's partial can change on the last pass. Only its commits can become asks.
+    const text = tiny ? heard : join(heard, tail);
+    const unclear = tiny && mode === 'hold' && sound && !text;
     drop();
     reset();
     setState('idle');
     if (text) emit('submit', text);
+    else if (unclear) emit('trouble', 'unclear');
   }
 
   function resume(): void {
@@ -373,6 +414,11 @@ export function createListener(opts: ListenerOptions = {}): Listener {
   }
 
   function begin(): void {
+    if (tiny) {
+      if (device === 'ready') open();
+      else if (device !== 'downloading') { setDevice('downloading'); tiny.load(); }
+      return;
+    }
     if (!onDevice || device === 'ready') {
       open();
       if (rec) setState('listening');
@@ -388,14 +434,15 @@ export function createListener(opts: ListenerOptions = {}): Listener {
   }
 
   function start(next: ListenMode): void {
+    if (destroyed) return;
     if (!supported) { setState('unsupported'); return; }
     if (next !== 'hold' && next !== 'handsfree') return;
     if (mode === next && !closing) {
       resume();
       return;
     }
-    // A new session while the last one is still handing over its words: let it finish first.
-    if (closing) close();
+    // Web Speech can use its last tail. A new press cancels an unfinished TinyASR pass.
+    if (closing && !tiny) close();
     drop();
     reset();
     mode = next;
@@ -408,11 +455,12 @@ export function createListener(opts: ListenerOptions = {}): Listener {
     clearTimeout(flushTimer);
     if (!rec) { close(); return; }
     closing = true;
-    closeTimer = setTimeout(close, CLOSE_WAIT_MS);
+    closeTimer = tiny ? setTimeout(() => onError({ error: 'tinyasr' }), LOCAL_CLOSE_WAIT_MS) : setTimeout(close, CLOSE_WAIT_MS);
     try {
       rec.stop();
     } catch {
-      close();
+      if (tiny) onError({ error: 'tinyasr' });
+      else close();
     }
   }
 
@@ -424,6 +472,14 @@ export function createListener(opts: ListenerOptions = {}): Listener {
     tail = '';
     drop();
     setState('idle');
+  }
+
+  function destroy(): void {
+    destroyed = true;
+    drop();
+    reset();
+    tiny?.destroy();
+    for (const set of Object.values(subs)) set.clear();
   }
 
   function on<K extends keyof ListenerEvents>(event: K, fn: (payload: ListenerEvents[K]) => void): () => void {
@@ -439,7 +495,7 @@ export function createListener(opts: ListenerOptions = {}): Listener {
     get onDevice() { return onDevice; },
     get device() { return device; },
     checkDevice, setOnDevice,
-    start, stop, pause, resume, on,
+    start, stop, pause, resume, destroy, on,
   };
 }
 

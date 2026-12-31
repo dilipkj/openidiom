@@ -26,6 +26,7 @@ describe('the guides', () => {
     ['packages/sdk/src/web/index.ts', 'OpenIdiomConfig'],
     ['packages/sdk/src/web/index.ts', 'OpenIdiomHandle'],
     ['packages/sdk/src/web/index.ts', 'OpenIdiomVoiceConfig'],
+    ['packages/sdk/src/web/tinyasr.ts', 'TinyASROptions'],
     ['packages/sdk/src/types.ts', 'OpenIdiom'],
     ['packages/sdk/src/web/bar.ts', 'OpenIdiomBarFeatures'],
     ['packages/sdk/src/web/adapter.ts', 'DomPage'],

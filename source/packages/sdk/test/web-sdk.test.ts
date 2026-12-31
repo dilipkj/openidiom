@@ -10,6 +10,7 @@ import type { IncomingHttpHeaders, Server } from 'node:http';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { gzipSync } from 'node:zlib';
 import { chromium } from 'playwright';
 import type { Browser, BrowserContext, Locator, Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -1008,6 +1009,88 @@ describe('hands-free', () => {
 });
 
 describe('listening on this device', () => {
+  it('streams through the TinyASR worklet and worker and keeps a spoken yes behind a click-only card', async () => {
+    // Only the WASM exports and the microphone are stand-ins. No model download or microphone permission.
+    const wasm = `
+      const memory = new WebAssembly.Memory({ initial: 1 });
+      const str = text => { new Uint8Array(memory.buffer, 8).set(new TextEncoder().encode(text + '\\0')); return 8; };
+      let heard = false, context = '';
+      WebAssembly.instantiate = async () => ({ instance: { exports: {
+        memory, tinyasr_version: () => 10, tinyasr_alloc: () => 1024, tinyasr_dealloc() {},
+        tinyasr_load: (m, n, v, size) => n === 3 && size === 3 ? 1 : 0,
+        tinyasr_lang_count: () => 1, tinyasr_lang: () => str('en'), tinyasr_clock: () => 0,
+        tinyasr_session_new: () => 1, tinyasr_session_free() {},
+        tinyasr_session_set_context(s, p) { context = new TextDecoder().decode(new Uint8Array(memory.buffer, p, 4)); },
+        tinyasr_session_push(s, p, n) {
+          if (heard || context !== 'Acme' || n !== 640 || !new Float32Array(memory.buffer, p, n).some(x => x > 0.1)) return str('[]');
+          heard = true;
+          return str(JSON.stringify([{type:'partial', open:[{text:'Ye'}], tail:[{text:'s', join:true}]}]));
+        },
+        tinyasr_session_finish: () => str(JSON.stringify([{type:'commit', words:[{text:'Yes.'}]}]))
+      } } });
+    `;
+    type Test = Window & {
+      OpenIdiom: typeof import('../src/web');
+      handle: import('../src/web').OpenIdiomHandle;
+      input: MediaStreamAudioDestinationNode;
+      words: string[];
+      ran: boolean;
+      __recogStarts: number;
+    };
+    const requests: string[] = [];
+    const worker = await readFile(join(root, 'packages/sdk/dist/tinyasr-worker.js'), 'utf8');
+    const worklet = await readFile(join(root, 'packages/sdk/dist/tinyasr-audio.js'), 'utf8');
+    const server = createServer((req, res) => {
+      if (req.url === '/') return res.writeHead(200, { 'content-type': 'text/html' }).end('<!doctype html><title>Test</title><p>Deals</p>');
+      if (!req.url?.startsWith('/speech/')) return res.writeHead(404).end();
+      const name = req.url.slice('/speech/'.length);
+      requests.push(req.method + ' ' + name);
+      if (name === 'tinyasr-worker.js') return res.writeHead(200, { 'content-type': 'text/javascript' }).end(wasm + worker);
+      if (name === 'tinyasr-audio.js') return res.writeHead(200, { 'content-type': 'text/javascript' }).end(worklet);
+      res.end(gzipSync('abc'));
+    });
+    servers.push(server);
+    const page = await browser.newPage();
+    contexts.push(page.context());
+    await page.addInitScript({ content: FAKE_VOICE });
+    await page.goto(await listen(server));
+    await page.addScriptTag({ path: scriptBuild });
+    await page.evaluate(() => {
+      const w = window as unknown as Test;
+      w.words = [];
+      w.ran = false;
+      navigator.mediaDevices.getUserMedia = async () => {
+        const ctx = new AudioContext();
+        w.input = ctx.createMediaStreamDestination();
+        const tone = ctx.createConstantSource();
+        tone.connect(w.input);
+        tone.start();
+        await ctx.resume();
+        return w.input.stream;
+      };
+      w.handle = w.OpenIdiom.auto({ ahead: false, welcome: false, voice: { tinyASR: { model: '/speech/test.tzf.gz', hints: ['Acme'] }, lang: 'en-US', speak: false } });
+      w.handle.on('heard', ({ text }) => w.words.push(text));
+      void w.handle.confirm({ title: 'Save?', clickOnly: true, run() { w.ran = true; } });
+    });
+    await page.waitForFunction(() => !!(window as unknown as Test).handle.pending);
+    expect(requests).toEqual([]);
+    await page.keyboard.down('Alt');
+    await page.keyboard.down('s');
+    await page.waitForFunction(() => (window as unknown as Test).words.includes('Yes'), null, { timeout: 5000 });
+    await page.keyboard.up('s');
+    await page.keyboard.up('Alt');
+    await expect.poll(() => page.evaluate(async () => (await (window as unknown as Test).handle.trail.entries())
+      .some((e) => e.type === 'approval' && e.data.decision === 'held' && e.data.how === 'word'))).toBe(true);
+    expect(await page.evaluate(() => {
+      const w = window as unknown as Test;
+      const result = [w.words, w.input.stream.getTracks()[0]?.readyState, w.__recogStarts, w.ran, w.handle.pending?.clickOnly];
+      w.handle.destroy();
+      void (w.input.context as AudioContext).close();
+      return result;
+    })).toEqual([['Yes', 'Yes.'], 'ended', 0, false, true]);
+    expect(requests.sort()).toEqual(['GET silero_vad.onnx.gz', 'GET test.tzf.gz', 'GET tinyasr-audio.js', 'GET tinyasr-worker.js', 'GET tinyasr.wasm']);
+  });
+
   const LOCAL_VOICE = `
 (() => {
   const says = ['downloadable'];

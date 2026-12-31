@@ -19,6 +19,7 @@ You need Node 20 or later. Run `npm ci`, then `npx playwright install chromium` 
 
 ## Build outputs and ports
 - `node scripts/build-sdk.mjs` writes `packages/sdk/dist/openidiom.js` (IIFE, global `OpenIdiom`, engine + web layer + fetch-based providers, no Anthropic SDK), `openidiom.esm.js` and `openidiom-engine.esm.js`.
+- The same build writes `tinyasr-worker.js` and `tinyasr-audio.js`. The skill build copies both into its assets. Models stay out of the package. To try real speech, follow [TinyASR](SDK.md#tinyasr) and copy the two scripts from `packages/sdk/dist/`.
 - `node scripts/build-server.mjs` writes `packages/server/dist/openidiom-server.mjs`; run it with `node packages/server/dist/openidiom-server.mjs` (default `127.0.0.1:8787`).
 - `node scripts/build-extension.mjs` writes the unpacked extension to `apps/extension/dist/`.
 - `node scripts/build-try.mjs` writes `apps/try/dist/` (the bookmarklet and its page); `npm run serve` serves it on `127.0.0.1:4175`.
